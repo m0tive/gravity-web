@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { BUILD } from '../../build.ts';
+import { NO_INPUT } from '../../game/types.ts';
 import { FakeNet } from '../../net/fake.testing.ts';
 import { joinRoom } from '../../net/room.ts';
 import {
@@ -25,11 +26,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Frame by frame until `done`, with the host's ship left to sit. */
+/** Frame by frame until `done`. The host's engine is always on, so it soon loses its ships. */
 function run(ms: number, done: () => boolean = () => false): void {
   for (let t = 0; t < ms && !done(); t += 1000 / 60) {
     net.clock.advance(1000 / 60);
     vi.advanceTimersByTime(1000 / 60);
+    getGame()?.drive(() => ({ ...NO_INPUT, thrust: true }));
     getGame()?.frame(1 / 60);
   }
 }

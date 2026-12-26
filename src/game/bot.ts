@@ -12,25 +12,25 @@ import { NO_INPUT, type Point, type Ship, type ShipInput, type World } from './t
 /** How good it is. Times in ticks, distances in pixels, angles in radians. */
 const BOT = {
   /** Flying speed. */
-  speed: 60,
+  speed: 45,
   /** It shoots from this close, and likes to stay about this far off. */
   range: 180,
   keep: 110,
   /** Before the first burst at somebody just seen, and between bursts. */
-  react: 30,
-  pause: 35,
+  react: 80,
+  pause: 120,
   /** Ticks of firing in a burst, and at a ship that sits (its pad mends it meanwhile). */
-  burst: 60,
-  longBurst: 150,
+  burst: 30,
+  longBurst: 170,
   /** Aiming error at a ship that is still, and how much more at one that is moving fast. */
-  error: 0.07,
-  movingError: 0.22,
+  error: 0.13,
+  movingError: 0.4,
   /** Share of the target's speed it allows for. */
-  lead: 0.6,
+  lead: 0.3,
   /** Ticks without a sight of the enemy before it tries from somewhere else. */
   search: 240,
   /** Goes home below this much fuel (seconds) or shield, and stays until this much. */
-  low: { fuel: 10, shield: 30 },
+  low: { fuel: 15, shield: 30 },
   full: { fuel: 35, shield: 90 },
 };
 
