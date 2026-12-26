@@ -19,8 +19,10 @@ export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/maps', element: <Maps /> },
   { path: '/play/:levelId', element: <GamePage /> },
-  online('/online', 'OnlineMenu'),
+  // There is no page of its own for playing together: the title screen has the ways in.
+  { path: '/online', element: <Navigate to="/" replace /> },
   online('/online/host/:players', 'HostPage'),
+  online('/online/host/:players/map', 'MapPage'),
   online('/online/match', 'MatchPage'),
   online('/join', 'CodeEntry'),
   online('/join/:code', 'JoinPage'),

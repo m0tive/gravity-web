@@ -31,11 +31,6 @@ export default function Maps() {
               </li>
             );
           })}
-          <li className="tone-orange">
-            <Link {...itemProps} to="/online">
-              Play together
-            </Link>
-          </li>
           <li className="tone-yellow">
             <Link {...itemProps} to="/">
               Back

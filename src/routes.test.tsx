@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { routes } from './routes.tsx';
 
 /** The markup of a page as it first shows, with its route's code loaded. */
@@ -14,27 +14,42 @@ async function page(path: string): Promise<string> {
 
 const NOTE = 'see your internet address';
 
-describe('online routes', () => {
-  it('leads there from the maps', async () => {
-    expect(await page('/maps')).toContain('Play together');
-  });
-
-  it('offers a game for two, and no teams yet', async () => {
-    const html = await page('/online');
-    expect(html).toContain('Start a game');
-    expect(html).toContain('Join with a code');
-    expect(html).toContain(NOTE);
+describe('the menus', () => {
+  it('has the ways to play on the title screen, then the options', async () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('navigator', { maxTouchPoints: 0 });
+    const html = await page('/');
+    const order = ['Single player', 'Host game', 'Join game', 'Sound', 'GitHub'];
+    const places = order.map((words) => html.indexOf(`>${words}`));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(html).toContain('href="/online/host/2"');
+    expect(html).toContain('href="/join"');
     expect(html).not.toContain('2 against 2');
+    vi.unstubAllGlobals();
   });
 
-  it('links to the check of this phone', async () => {
-    expect(await page('/online')).toContain('Check this phone');
+  it('lists only solo maps under single player', async () => {
+    const html = await page('/maps');
+    expect(html).not.toContain('Play together');
+    expect(html).not.toContain('Dust Up');
+  });
+
+  it('has no page between the title and the game: the old address goes home', () => {
+    const old = routes.find((route) => route.path === '/online');
+    expect(old?.element).toMatchObject({ props: { to: '/', replace: true } });
+  });
+});
+
+describe('online routes', () => {
+  it('links to the check of this phone from the code page', async () => {
+    expect(await page('/join')).toContain('Check this phone');
     expect(await page('/check')).toContain('Playing the test matches');
   });
 
   it('connects nothing when opened by address: it asks first', async () => {
     for (const [path, button] of [
-      ['/online/host/2', 'Start'],
+      ['/online/host/2', 'Host game'],
       ['/join/k7tqm', 'Join'],
     ] as const) {
       const html = await page(path);
@@ -42,6 +57,7 @@ describe('online routes', () => {
       expect(html).toContain(`>${button}</button>`);
     }
     expect(await page('/join/k7tqm')).toContain('K7TQM');
+    expect(await page('/join')).toContain(NOTE);
   });
 
   it('asks for the code, and again for one that cannot be', async () => {

@@ -34,6 +34,13 @@ export function saveBest(levelId: string, seconds: number): boolean {
   return true;
 }
 
+const ONLINE_MAP = 'gravity-web:online-map';
+
+/** The map last hosted online, as saved: the caller checks it against the maps there are. */
+export const getOnlineMap = (): string | null => read(ONLINE_MAP);
+
+export const setOnlineMap = (id: string): void => write(ONLINE_MAP, id);
+
 const TOUCH = 'gravity-web:touch';
 
 export function getTouchScheme(): TouchScheme {

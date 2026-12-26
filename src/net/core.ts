@@ -146,6 +146,7 @@ export abstract class RoomCore implements Room {
 
   abstract setReady(ready: boolean): void;
   abstract moveTo(seat: Seat): void;
+  abstract setLevel(levelId: string): void;
   start(): void {}
   backToLobby(): void {}
 
@@ -441,14 +442,17 @@ export abstract class RoomCore implements Room {
 
   // Leaving
 
-  leave = (): void => {
+  leave = (): void => this.quit(null);
+
+  /** Say goodbye and close, with what went wrong if anything did. */
+  protected quit(problem: RoomProblem | null): void {
     if (this.phase === 'closed') return;
     for (const m of this.targets('all')) {
       this.sendFrame(m, Uint8Array.of(BYE));
       this.tell(m, { t: 'bye' });
     }
-    this.close(null);
-  };
+    this.close(problem);
+  }
 
   protected close(problem: RoomProblem | null): void {
     if (this.phase === 'closed') return;

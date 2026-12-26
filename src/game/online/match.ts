@@ -7,7 +7,7 @@ import { createSound } from '../audio/index.ts';
 import { DT, DUEL_KILLS, TEAM_KILLS } from '../config.ts';
 import type { TouchScheme } from '../input/index.ts';
 import { findArena } from '../levels/arenas.ts';
-import { compileLevel, findLevel } from '../levels/index.ts';
+import { compileLevel } from '../levels/index.ts';
 import { startFrames } from '../loop.ts';
 import { createNetplay, type FrameResult, type Netplay } from '../netplay/index.ts';
 import { createRenderer } from '../render/index.ts';
@@ -74,7 +74,9 @@ export interface OnlineMatch {
 }
 
 export function createMatch(room: Room, match: Match): OnlineMatch {
-  const source = findArena(match.levelId) ?? findLevel(match.levelId)!;
+  // The room has already turned away a level that isn't one of these.
+  const source = findArena(match.levelId);
+  if (!source) throw new Error(`No arena '${match.levelId}'`);
   const world = createWorld(compileLevel(source), match.seed, match.seats.length);
   /** A ship's number is its place among the seats of the match. */
   const seat = Math.max(0, match.seats.indexOf(room.state().seat ?? -1));

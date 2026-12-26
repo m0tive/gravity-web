@@ -46,7 +46,7 @@ function check(done: (outcome: Outcome) => void): () => void {
 export default function CheckPage() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const navigate = useNavigate();
-  const back = useCallback(() => void navigate('/online'), [navigate]);
+  const back = useCallback(() => void navigate('/join'), [navigate]);
   const menu = useMenuKeys(back);
   useEffect(() => check(setOutcome), []);
 

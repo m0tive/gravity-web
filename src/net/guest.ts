@@ -9,6 +9,8 @@ import type { RoomProblem, Seat } from './types.ts';
 export interface GuestOptions {
   code: string;
   build: string;
+  /** Whether the game has this level. A host naming another is left. */
+  knowsLevel?: (levelId: string) => boolean;
 }
 
 const RETRY_MS = 1500;
@@ -28,6 +30,7 @@ const guestId = (random: RandomBytes): string =>
 
 export class GuestRoom extends RoomCore {
   private readonly build: string;
+  private readonly knows: (levelId: string) => boolean;
   private id = '';
   private join = -1;
   private tries = 0;
@@ -46,6 +49,7 @@ export class GuestRoom extends RoomCore {
   constructor(options: GuestOptions, deps: RoomDeps) {
     super('guest', deps);
     this.build = options.build;
+    this.knows = options.knowsLevel ?? (() => true);
     const code = parseCode(options.code);
     this.code = code ?? '';
     if (code) this.tryToJoin();
@@ -168,6 +172,11 @@ export class GuestRoom extends RoomCore {
     }
     // Everything else is the host's to say.
     if (m !== this.hub) return;
+    // Only another version of the game could name a level we don't have.
+    if ('levelId' in message && !this.knows(message.levelId)) {
+      this.quit('version');
+      return;
+    }
     switch (message.t) {
       case 'welcome':
         if (this.phase !== 'joining') return;
@@ -181,8 +190,13 @@ export class GuestRoom extends RoomCore {
       case 'seats':
         if (this.join >= 0) this.seatList(message.epoch, message.members);
         break;
+      case 'level':
+        this.levelId = message.levelId;
+        this.publish();
+        break;
       case 'start':
         if (this.phase !== 'lobby' || !this.me || !message.seats.includes(this.me.seat)) return;
+        this.levelId = message.levelId;
         this.started({
           matchId: message.matchId,
           levelId: message.levelId,
@@ -253,6 +267,9 @@ export class GuestRoom extends RoomCore {
   moveTo(seat: Seat): void {
     if (this.phase === 'lobby') this.tell(this.hub, { t: 'move', seat });
   }
+
+  /** The host's to choose. */
+  setLevel(): void {}
 
   protected override deadlines(now: number): void {
     if (this.retryAt !== null) {

@@ -11,6 +11,8 @@ export interface HostOptions {
   capacity: 2 | 4;
   levelId: string;
   build: string;
+  /** Whether the game has this level. Without it, any goes. */
+  knowsLevel?: (levelId: string) => boolean;
 }
 
 const MAX_NEWCOMERS = 8;
@@ -18,6 +20,7 @@ const MAX_CODES = 5;
 
 export class HostRoom extends RoomCore {
   private readonly build: string;
+  private readonly knows: (levelId: string) => boolean;
   private newcomers = new Map<Link, number>();
   /** Guests whose links to each other are settled. */
   private linked = new Set<Member>();
@@ -33,6 +36,7 @@ export class HostRoom extends RoomCore {
     this.capacity = options.capacity;
     this.levelId = options.levelId;
     this.build = options.build;
+    this.knows = options.knowsLevel ?? (() => true);
     this.me = this.member(0, '', 0, 'self');
     this.open();
   }
@@ -199,6 +203,14 @@ export class HostRoom extends RoomCore {
 
   moveTo(seat: Seat): void {
     this.move(this.me!, seat);
+  }
+
+  setLevel(levelId: string): void {
+    if (this.phase !== 'lobby' || levelId === this.levelId || !this.knows(levelId)) return;
+    this.levelId = levelId;
+    // Newcomers hear of it in their welcome.
+    for (const m of this.members) if (!m.gone) this.tell(m, { t: 'level', levelId });
+    this.publish();
   }
 
   protected override canStart(): boolean {

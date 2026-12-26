@@ -357,6 +357,8 @@ function mirror(level: Level): void {
   const left = <T extends Point>(list: readonly T[]) => list.filter((item) => item.x < half);
   const flip = <T extends Point>(item: T): T => ({ ...item, x: width - item.x });
   const pads = level.pads.filter((pad) => pad.x + pad.width <= half);
+  // A pad across the middle, centred on it, is its own reflection.
+  const middle = level.pads.filter((pad) => pad.x < half && pad.x + pad.width / 2 === half);
   level.pads = [
     ...pads,
     ...pads.map((pad) => ({
@@ -364,6 +366,7 @@ function mirror(level: Level): void {
       x: width - pad.x - pad.width,
       owner: pad.owner === null ? null : 1 - pad.owner,
     })),
+    ...middle,
   ];
   level.pods = [...left(level.pods), ...left(level.pods).map(flip)];
   level.turrets = [

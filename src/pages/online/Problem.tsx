@@ -16,7 +16,7 @@ export default function Problem(props: {
 }) {
   const { problem, role, code } = props;
   const navigate = useNavigate();
-  const back = useCallback(() => void navigate('/online', { replace: true }), [navigate]);
+  const back = useCallback(() => void navigate('/', { replace: true }), [navigate]);
   const menu = useMenuKeys(back);
   const run: Record<Choice, () => void> = {
     retry: () => {

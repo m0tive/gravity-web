@@ -18,6 +18,7 @@ import {
   scoreText,
   WISH_TEXT,
 } from './matchText.ts';
+import { useRoomState } from './useRoom.ts';
 
 /** How long the end screen ignores presses, and the fire key with it. */
 const END_GUARD_MS = 600;
@@ -46,7 +47,7 @@ function useLeave() {
   return {
     leave: () => {
       leaveRoom();
-      void navigate('/online', { replace: true });
+      void navigate('/', { replace: true });
     },
     startAgain: () => {
       const intent: Intent = { kind: 'host', capacity: 2 };
@@ -126,13 +127,16 @@ export default function MatchScreens(props: Props) {
 function End({ game, state, ending }: Props & { ending: Ending }) {
   const { leave, startAgain } = useLeave();
   const again = canPlayAgain(ending, state.together);
+  const host = useRoomState()?.role === 'host';
   const actions: Action[] = again
     ? [
         { label: 'Play again', run: game.playAgain },
+        // Back to the waiting room, both of us, where the map is chosen.
+        ...(host ? [{ label: 'Change map', run: game.toLobby }] : []),
         { label: 'Leave', run: leave },
       ]
     : [
-        { label: 'Start a game', run: startAgain },
+        { label: 'Host game', run: startAgain },
         { label: 'Back', run: leave },
       ];
   const reason = END_REASON[ending] ?? (state.together ? null : GONE_TEXT);

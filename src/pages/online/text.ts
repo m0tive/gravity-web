@@ -1,12 +1,11 @@
 /** The words of the online pages that depend on what is happening. */
 import type { RoomProblem, RoomState, SeatState } from '../../net/room.ts';
 
-export const ADDRESS_NOTE =
-  "You connect straight to each other, so the other player's phone can see your internet address.";
+export const ADDRESS_NOTE = "The other player's phone can see your internet address.";
 
 export const PROBLEM_TEXT: Record<RoomProblem, string> = {
   'no-such-room': "No game with that code. Is it still open on your friend's screen?",
-  full: 'That game is full.',
+  full: 'That game is full. If you were just in it, try again in a few seconds.',
   started: 'That game has already started.',
   version: 'You have different versions of the game. Reload the page on both phones.',
   'cannot-connect': "Your networks won't let you connect. Try a hotspot or mobile data.",
@@ -20,7 +19,7 @@ export const CHOICE_LABEL: Record<Choice, string> = {
   retry: 'Try again',
   reload: 'Reload',
   code: 'Type a code',
-  start: 'Start a game',
+  start: 'Host game',
   back: 'Back',
 };
 

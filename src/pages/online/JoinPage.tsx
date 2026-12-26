@@ -15,7 +15,7 @@ export default function JoinPage() {
   if (!code) return <CodeEntry key={typed} bad={typed} />;
   const intent: Intent = { kind: 'join', code };
   if (!state || !roomIs(intent)) {
-    return <Gate title="Join a game" go="Join" code={code} run={() => createRoom(intent)} />;
+    return <Gate title="Join game" go="Join" code={code} run={() => createRoom(intent)} />;
   }
   return <RoomView state={state} />;
 }

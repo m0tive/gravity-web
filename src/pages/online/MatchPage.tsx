@@ -15,7 +15,7 @@ export default function MatchPage() {
   const game = useGame();
   useHold();
   const intent = getIntent();
-  if (!state || !intent) return <Navigate to="/online" replace />;
+  if (!state || !intent) return <Navigate to="/" replace />;
   // A new page for each match. It stays through the change to the next one.
   if (game) return <Playing key={game.matchId} game={game} />;
   if (state.phase === 'closed' && state.problem) {

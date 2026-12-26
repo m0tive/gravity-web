@@ -9,11 +9,11 @@ import { createWorld, hashWorld, startRecording, stepWorld } from './index.ts';
 import { randomPilots } from './known.ts';
 
 const compiled = compileLevel(findArena('the-bowl-duel')!);
-/** A fresh copy of the arena, quicker than compiling it again. */
-const arena = (): Level => structuredClone(compiled);
+const dustUp = compileLevel(findArena('dust-up')!);
 
-function start(players: number): World {
-  const world = createWorld(arena(), 3, players);
+/** A fresh copy of an arena, quicker than compiling it again. */
+function start(players: number, level: Level = compiled): World {
+  const world = createWorld(structuredClone(level), 3, players);
   startRecording(world);
   return world;
 }
@@ -110,15 +110,20 @@ const mirrorInput = (input: ShipInput): ShipInput => ({
   heading: input.heading === null ? null : -input.heading,
 });
 
-test.each([2, 4])('sides: %i ships mirrored stay mirrored', (players) => {
+test.each([
+  ['the Bowl', compiled, 2],
+  ['the Bowl', compiled, 4],
+  ['Dust Up', dustUp, 2],
+  ['Dust Up', dustUp, 4],
+])('sides: %s, %i ships mirrored stay mirrored', (_, level, players) => {
   const max = FRAGMENT.max;
   // Explosions throw fragments at random angles, which no mirror can follow.
   Object.assign(FRAGMENT, { max: 0 });
   let lost = 0;
   try {
     for (let run = 1; run <= 3; run++) {
-      const a = start(players);
-      const b = start(players);
+      const a = start(players, level);
+      const b = start(players, level);
       const width = a.level.terrain.width;
       const pilots = randomPilots(run + 10, players);
       const random = generator(run + 70);
