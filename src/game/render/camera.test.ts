@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { bottomRoom, createCamera, GLIDE, LINGER, updateCamera, viewOrigin } from './camera.ts';
+import {
+  bottomRoom,
+  createCamera,
+  GLIDE,
+  LINGER,
+  raise,
+  updateCamera,
+  viewOrigin,
+} from './camera.ts';
 
 const home = { x: 100, y: 100 };
 const ship = { x: 500, y: 300, vx: 0, vy: 0, alive: true, respawns: true };
@@ -23,6 +31,12 @@ describe('viewOrigin', () => {
     // A map that only just fits still scrolls; one with room to spare sits above the middle.
     expect(viewOrigin(600, 0, 650, 640, 80)).toBe(70);
     expect(viewOrigin(50, 0, 500, 300, 60)).toBe(-70);
+  });
+
+  test('draws a resting ship above the middle, but well inside the view', () => {
+    const y = 1000 - viewOrigin(1000, raise(340), 340, 2112);
+    expect(y).toBeLessThan(150);
+    expect(y).toBeGreaterThan(130);
   });
 
   test('keeps the ship on one screen pixel while it moves', () => {

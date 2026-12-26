@@ -270,6 +270,33 @@
   color: #000000;
 }
 
+/* On a phone on its side, a lower stack keeps FIRE below a ship that is beside the wall. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .gw-touch__pad--left,
+  .gw-touch__pad--right {
+    height: 100px;
+  }
+
+  .gw-touch__pad--burn {
+    height: 72px;
+  }
+
+  .gw-touch__pad--both {
+    bottom: 90px;
+    height: 28px;
+  }
+
+  .gw-touch__pad--fire {
+    bottom: 122px;
+    height: 52px;
+  }
+
+  .gw-touch__pad--bomb {
+    bottom: 122px;
+    height: 52px;
+  }
+}
+
 /* On the narrowest phones, keep the stick's ring and BOMB apart. */
 @media (max-width: 360px) {
   .gw-touch__hint {

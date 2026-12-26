@@ -30,4 +30,5 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
+- `the-bowl`: an easy, open first map without guns, with a duel version ready for later.
 - `first-descent` redrawn as a tall map, 48 by 132 tiles, after Gravity Power, with the zoom to match: digging is a real shortcut, a turret guards the third pod.

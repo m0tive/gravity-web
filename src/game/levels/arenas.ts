@@ -1,7 +1,9 @@
 import type { LevelSource } from '../types.ts';
+import { THE_BOWL_DUEL } from './training.ts';
 
 /** Duel arenas. */
 export const ARENAS: readonly LevelSource[] = [
+  THE_BOWL_DUEL,
   {
     id: 'dust-up',
     name: 'Dust Up',

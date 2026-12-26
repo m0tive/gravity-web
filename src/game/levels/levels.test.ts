@@ -35,12 +35,14 @@ function disc(radius: number): [number, number][] {
 
 /** Every position a circle of `radius` can fly to from `start`. */
 function flood(t: Terrain, start: Point, radius: number, digging: boolean): Point[] {
-  const offsets = disc(radius);
+  const whole = disc(radius);
+  // One step from a free place, only the rim can meet anything new.
+  const rim = whole.filter(([dx, dy]) => Math.hypot(dx + 0.5, dy + 0.5) > radius - STEP);
   const blocks = (m: number) => m !== Material.Empty && !(digging && m === Material.Dirt);
-  const free = (x: number, y: number) =>
+  const free = (x: number, y: number, offsets: readonly [number, number][]) =>
     offsets.every(([dx, dy]) => !blocks(cellAt(t, x + dx, y + dy)));
   const first = { x: Math.round(start.x), y: Math.round(start.y) };
-  if (!free(first.x, first.y)) return [];
+  if (!free(first.x, first.y, whole)) return [];
   const seen = new Set<number>([first.y * t.width + first.x]);
   const reached = [first];
   for (const p of reached) {
@@ -53,7 +55,7 @@ function flood(t: Terrain, start: Point, radius: number, digging: boolean): Poin
       const key = y * t.width + x;
       if (seen.has(key)) continue;
       seen.add(key);
-      if (free(x, y)) reached.push({ x, y });
+      if (free(x, y, rim)) reached.push({ x, y });
     }
   }
   return reached;
@@ -84,9 +86,9 @@ const sources: [string, LevelSource][] = [...LEVELS, ...ARENAS].map((source) => 
 const solos = sources.filter(([, source]) => source.mode === 'solo');
 
 describe('levels', () => {
-  it('are the main mission and one more, with unique ids', () => {
-    expect(LEVELS.map((l) => l.mode)).toEqual(['solo', 'solo']);
-    expect(LEVELS[0]?.id).toBe('first-descent');
+  it('are one-player maps, easiest first, with unique ids', () => {
+    expect(LEVELS.every((l) => l.mode === 'solo')).toBe(true);
+    expect(LEVELS.map((l) => l.id)).toEqual(['the-bowl', 'first-descent', 'watchtower']);
     expect(new Set(sources.map(([id]) => id)).size).toBe(sources.length);
     for (const source of LEVELS) expect(findLevel(source.id)).toBe(source);
     expect(findLevel('nowhere')).toBeUndefined();

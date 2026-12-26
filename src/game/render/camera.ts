@@ -116,6 +116,13 @@ export function updateCamera(
   cam.offsetY = cam.lookY + cam.lagY;
 }
 
+/** The ship is drawn this share of the view above its middle: more ground in sight, fewer thumbs. */
+const RAISE = 0.08;
+
+export function raise(viewH: number): number {
+  return viewH * RAISE;
+}
+
 /** Views no higher than this need no room; above it, a quarter of the extra, up to the limit. */
 const ROOM_FROM = 220;
 const ROOM_SHARE = 0.25;
