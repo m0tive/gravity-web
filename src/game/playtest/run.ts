@@ -1,5 +1,5 @@
 /** Flies a mission with the autopilot and counts what happened. */
-import { DT, SHIP } from '../config.ts';
+import { DT, SHIP, TURRET } from '../config.ts';
 import { compileLevel, findLevel } from '../levels/index.ts';
 import { createWorld, stepWorld } from '../sim/index.ts';
 import type { GameEvent, Level, World } from '../types.ts';
@@ -82,7 +82,7 @@ export function play(
     for (const e of world.events) {
       if (e.type === 'shipHit') {
         report.turretHits += 1;
-        report.turretDamage += Math.min(shield, 16);
+        report.turretDamage += Math.min(shield, TURRET.damage);
         note('turret hit');
       } else if (e.type === 'bump' && e.damage > 0 && !hit) {
         report.wallDamage += Math.min(shield, e.damage);

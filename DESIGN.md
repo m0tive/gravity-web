@@ -30,7 +30,7 @@ From the original README, in order:
 - **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
 - **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
-- All numbers are in `src/game/config.ts`.
+- The numbers that tune the game are in `src/game/config.ts`; those that matter to one file only sit in that file.
 - What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
 
 ## 5. Controls

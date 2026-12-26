@@ -26,7 +26,7 @@ export interface Terrain {
 
 export type Mode = 'solo' | 'duel';
 
-/** A level as written by hand (and, later, by the editor). See levels/README in DESIGN.md §6. */
+/** A level as written by hand (and, later, by the editor). See DESIGN.md §6. */
 export interface LevelSource {
   id: string;
   name: string;
