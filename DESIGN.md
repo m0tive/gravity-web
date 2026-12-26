@@ -70,7 +70,13 @@ Ships start resting at the middle of their own pad. The compiler roughens tile e
 - `types.ts` is the contract between the parts; events flow one way, from sim to renderer and sound.
 
 ## 8. Look
-Amiga demo colours: near-black violet background with a copper-bar gradient, orange-brown dirt, cold blue-grey rock. Palette from the first landing page: `#1E1E2C` background, `#E5E5E5` text, `#C37FFA` violet, `#E78F59` orange, `#00FFD1` cyan. Player 1 is cyan, player 2 orange.
+Retro and flat, in the manner of the Amiga originals (studied for style only; every pixel here is our own). Very few colours, flat areas, black space, one small repeating texture per material and hard jagged edges. No gradients, glow, soft light, transparency or parallax in the game world.
+
+- **One palette** of 20 colours in `src/game/render/palette.ts`; every world pixel comes from it, and a test holds the renderer to that.
+- **Ship:** a small triangle, nose up, with a notch in its base so that the two rear corners read as legs, `LANDING.legSpan` apart. Light 1px edge, flat body (cyan for player 1, orange for player 2), white nose. 32 headings from five hand-drawn ones (`shipArt.ts`), mirrored and turned.
+- **Terrain:** brown clods for dirt, grey-blue angular stones for rock, each a 16x16 tile. A 1px cream line marks ground flat enough to land on; fresh craters get a 1px dark edge. A few small plants on flat dirt, gone once dug.
+- **Objects:** pads are a flat metal line with a lamp at each end in the owner's colour; pods are square canisters with a blinking core. Explosions are flat discs and rings stepping white, yellow, orange, red, with square debris.
+- **HUD, menus and touch controls:** black panels, solid single-colour bars, 1px borders, square corners.
 
 ## 9. Milestones
 - **M1 (now):** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It has to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. The local duel, more missions and further sound work wait.

@@ -7,7 +7,7 @@ const GLYPHS: Record<string, readonly string[]> = {
   I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
   T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
   Y: ['11011', '11011', '11011', '01110', '00100', '00100', '00100'],
-  W: ['11011', '11011', '11011', '11111', '11111', '11011', '10001'],
+  W: ['11011', '11011', '11011', '11011', '11111', '11111', '01010'],
   E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
   B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
 };
@@ -32,19 +32,10 @@ export default function Title() {
   return (
     <h1 className="title">
       <svg viewBox="0 0 42 16" role="img" aria-label="Gravity Web" shapeRendering="crispEdges">
-        <defs>
-          <linearGradient id="copper" x1="0" y1="0" x2="0" y2="7" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#ffe0a8" />
-            <stop offset="0.45" stopColor="#e78f59" />
-            <stop offset="0.55" stopColor="#8a3f4a" />
-            <stop offset="0.65" stopColor="#c37ffa" />
-            <stop offset="1" stopColor="#e9ccff" />
-          </linearGradient>
-        </defs>
         {WORDS.map((word) => (
           <g key={word.y} transform={`translate(${word.x} ${word.y})`}>
-            <path d={word.d} transform="translate(0.45 0.45)" fill="#4b2a6e" />
-            <path d={word.d} fill="url(#copper)" />
+            <path d={word.d} transform="translate(0.45 0.45)" fill="#883311" />
+            <path d={word.d} fill="#ee8822" />
           </g>
         ))}
       </svg>

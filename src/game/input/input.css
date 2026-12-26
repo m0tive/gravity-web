@@ -1,4 +1,7 @@
-/* Touch controls (touch.ts). Everything is translucent: the game stays visible underneath. */
+/*
+ * Touch controls (touch.ts): flat, square, 1px lines, the game's colours. Fills are see-through so
+ * that the game stays visible underneath.
+ */
 .gw-touch {
   position: absolute;
   inset: 0;
@@ -46,14 +49,13 @@
 .gw-touch__ring,
 .gw-touch__knob {
   position: absolute;
-  border-radius: 50%;
   pointer-events: none;
 }
 
 .gw-touch__hint {
   left: 24px;
   bottom: 32px;
-  border: 1px solid rgb(0 255 209 / 38%);
+  border: 1px solid rgb(34 204 221 / 38%);
 }
 
 .gw-touch__hint-inner,
@@ -61,8 +63,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  border: 1px dashed rgb(0 255 209 / 40%);
-  border-radius: 50%;
+  border: 1px dashed rgb(34 204 221 / 40%);
   transform: translate(-50%, -50%);
 }
 
@@ -74,28 +75,28 @@
 }
 
 .gw-touch__ring {
-  border: 1.5px solid rgb(0 255 209 / 55%);
-  background: rgb(30 30 44 / 25%);
+  border: 1px solid rgb(34 204 221 / 55%);
+  background: rgb(0 0 0 / 25%);
 }
 
 .gw-touch__knob {
   width: 44px;
   height: 44px;
-  border: 1.5px solid #00ffd1;
-  background: rgb(0 255 209 / 22%);
+  border: 1px solid #22ccdd;
+  background: rgb(34 204 221 / 22%);
 }
 
 .gw-touch__ring.gw-touch--thrust {
-  border-color: rgb(231 143 89 / 85%);
+  border-color: rgb(238 136 34 / 85%);
 }
 
 .gw-touch__ring.gw-touch--thrust .gw-touch__ring-inner {
-  border-color: rgb(231 143 89 / 60%);
+  border-color: rgb(238 136 34 / 60%);
 }
 
 .gw-touch__knob.gw-touch--thrust {
-  border-color: #e78f59;
-  background: rgb(231 143 89 / 50%);
+  border-color: #ee8822;
+  background: rgb(238 136 34 / 50%);
 }
 
 .gw-touch--used .gw-touch__hint {
@@ -112,8 +113,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid;
-  border-radius: 50%;
+  border: 1px solid;
   font:
     bold 14px/1 ui-monospace,
     Menlo,
@@ -128,9 +128,9 @@
   bottom: 32px;
   width: 92px;
   height: 92px;
-  border-color: rgb(231 143 89 / 80%);
-  background: rgb(30 30 44 / 40%);
-  color: #e78f59;
+  border-color: rgb(238 136 34 / 80%);
+  background: rgb(0 0 0 / 40%);
+  color: #ee8822;
 }
 
 .gw-touch__button--bomb {
@@ -138,23 +138,23 @@
   bottom: 16px;
   width: 68px;
   height: 68px;
-  border-color: rgb(0 255 209 / 70%);
-  background: rgb(30 30 44 / 40%);
-  color: #00ffd1;
+  border-color: rgb(34 204 221 / 70%);
+  background: rgb(0 0 0 / 40%);
+  color: #22ccdd;
   font-size: 12px;
 }
 
 .gw-touch__button--fire.gw-touch--down {
-  border-color: #e78f59;
-  background: rgb(231 143 89 / 70%);
-  color: #1e1e2c;
+  border-color: #ee8822;
+  background: rgb(238 136 34 / 70%);
+  color: #000000;
   transform: scale(0.95);
 }
 
 .gw-touch__button--bomb.gw-touch--down {
-  border-color: #00ffd1;
-  background: rgb(0 255 209 / 65%);
-  color: #1e1e2c;
+  border-color: #22ccdd;
+  background: rgb(34 204 221 / 65%);
+  color: #000000;
   transform: scale(0.95);
 }
 
@@ -164,15 +164,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid;
-  border-radius: 12px;
+  border: 1px solid;
   font:
     bold 13px/1 ui-monospace,
     Menlo,
     Consolas,
     monospace;
   letter-spacing: 0.08em;
-  background: rgb(30 30 44 / 40%);
+  background: rgb(0 0 0 / 40%);
   pointer-events: none;
 }
 
@@ -181,8 +180,8 @@
   bottom: 14px;
   width: min(96px, 24%);
   height: 108px;
-  border-color: rgb(0 255 209 / 60%);
-  color: #00ffd1;
+  border-color: rgb(34 204 221 / 60%);
+  color: #22ccdd;
 }
 
 .gw-touch__pad--left {
@@ -199,8 +198,8 @@
   fill: none;
   stroke: currentcolor;
   stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
 
 .gw-touch__pad--burn,
@@ -213,29 +212,24 @@
 .gw-touch__pad--burn {
   bottom: 14px;
   height: 88px;
-  border-color: rgb(0 255 209 / 60%);
-  color: #00ffd1;
+  border-color: rgb(34 204 221 / 60%);
+  color: #22ccdd;
 }
 
 .gw-touch__pad--both {
   bottom: 106px;
   height: 34px;
-  border-color: rgb(231 143 89 / 60%);
-  border-radius: 6px;
-  color: #e5e5e5;
+  border-color: rgb(238 136 34 / 60%);
+  color: #ffffff;
   font-size: 11px;
-  background: repeating-linear-gradient(
-    135deg,
-    rgb(231 143 89 / 28%) 0 4px,
-    rgb(0 255 209 / 12%) 4px 10px
-  );
+  background: rgb(119 119 119 / 30%);
 }
 
 .gw-touch__pad--fire {
   bottom: 144px;
   height: 70px;
-  border-color: rgb(231 143 89 / 70%);
-  color: #e78f59;
+  border-color: rgb(238 136 34 / 70%);
+  color: #ee8822;
 }
 
 .gw-touch__pad--bomb {
@@ -243,31 +237,30 @@
   bottom: 144px;
   width: 56px;
   height: 56px;
-  border-color: rgb(231 143 89 / 70%);
-  border-radius: 50%;
-  color: #e78f59;
+  border-color: rgb(238 136 34 / 70%);
+  color: #ee8822;
   font-size: 11px;
 }
 
 .gw-touch__pad--left.gw-touch--down,
 .gw-touch__pad--right.gw-touch--down,
 .gw-touch__pad--burn.gw-touch--down {
-  border-color: #00ffd1;
-  background: rgb(0 255 209 / 60%);
-  color: #1e1e2c;
+  border-color: #22ccdd;
+  background: rgb(34 204 221 / 60%);
+  color: #000000;
 }
 
 .gw-touch__pad--fire.gw-touch--down,
 .gw-touch__pad--bomb.gw-touch--down {
-  border-color: #e78f59;
-  background: rgb(231 143 89 / 70%);
-  color: #1e1e2c;
+  border-color: #ee8822;
+  background: rgb(238 136 34 / 70%);
+  color: #000000;
 }
 
 .gw-touch__pad--both.gw-touch--down {
-  border-color: #e5e5e5;
-  background: rgb(231 143 89 / 75%);
-  color: #1e1e2c;
+  border-color: #ffffff;
+  background: rgb(238 136 34 / 75%);
+  color: #000000;
 }
 
 /*
