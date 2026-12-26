@@ -5,6 +5,8 @@ import { REPO } from '../build.ts';
 import { createSound, type Sound } from '../game/audio/index.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import Emblem from './Emblem.tsx';
+import { enterIfChosen } from './fullscreen.ts';
+import FullscreenLine from './FullscreenLine.tsx';
 import { itemProps } from './menu.ts';
 import { offerTeams } from './offer.ts';
 import Title from './Title.tsx';
@@ -44,24 +46,24 @@ export default function Home() {
       <nav aria-label="Main menu">
         <ul className="menu" ref={menu} data-menu>
           <li className="tone-green">
-            <Link {...itemProps} to="/maps">
+            <Link {...itemProps} to="/maps" onClick={enterIfChosen}>
               Single player
             </Link>
           </li>
           <li className="tone-cyan">
-            <Link {...itemProps} to="/online/host/2">
+            <Link {...itemProps} to="/online/host/2" onClick={enterIfChosen}>
               Host game
             </Link>
           </li>
           {offerTeams() && (
             <li className="tone-blue">
-              <Link {...itemProps} to="/online/host/4">
+              <Link {...itemProps} to="/online/host/4" onClick={enterIfChosen}>
                 Host 2 against 2
               </Link>
             </li>
           )}
           <li className="tone-orange">
-            <Link {...itemProps} to="/join">
+            <Link {...itemProps} to="/join" onClick={enterIfChosen}>
               Join game
             </Link>
           </li>
@@ -77,6 +79,7 @@ export default function Home() {
               {muted ? 'Sound off' : 'Sound on'}
             </button>
           </li>
+          <FullscreenLine />
           <li className="tone-red">
             <a {...itemProps} href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
               GitHub

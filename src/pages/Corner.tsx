@@ -1,31 +1,31 @@
-import { PauseIcon, SoundIcon } from './icons.tsx';
+import { MenuIcon, SoundIcon } from './icons.tsx';
 
 interface Props {
   /** Put them top left: the stick is on the right. */
   left: boolean;
   muted: boolean;
-  onPause: () => void;
+  onMenu: () => void;
   onMute: () => void;
 }
 
-/** Pause and mute, on the side away from the stick, where no thumb rests. */
-export default function Corner({ left, muted, onPause, onMute }: Props) {
+/** Menu and mute, on the side away from the stick, where no thumb rests. */
+export default function Corner({ left, muted, onMenu, onMute }: Props) {
   return (
     <div className={`corner${left ? ' corner--left' : ''}`}>
       <button
         type="button"
         className="icon-button"
-        aria-label="Pause"
-        // A second finger never makes a click, and pausing mid-flight takes one.
+        aria-label="Menu"
+        // A second finger never makes a click, and opening the menu mid-flight takes one.
         onPointerUp={(event) => {
-          if (event.pointerType !== 'mouse') onPause();
+          if (event.pointerType !== 'mouse') onMenu();
         }}
         onClick={(event) => {
           event.currentTarget.blur();
-          onPause();
+          onMenu();
         }}
       >
-        <PauseIcon />
+        <MenuIcon />
       </button>
       <button
         type="button"

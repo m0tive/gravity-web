@@ -46,6 +46,16 @@ Not in the first version. For a TV or other large screen, and for a player who s
 
 Order: watch a 1v1 by code; join in mid-match; swap seats between rounds; the TV as host.
 
+### Later: chat in the waiting room
+
+Not in the first version. For talking about maps and the like before a match and between matches.
+
+- **Quick phrases first:** a row to tap, such as "Another map?", "Dust Up?", "Ready?", "One moment", "Good game". Quick on a phone and no keyboard over the screen. Then a line to type in.
+- **Where:** in the waiting room, the last few lines above the menu, with a way to open the rest. Not during a match, where nobody has a hand free. On the end screen the quick phrases only.
+- **How:** over the reliable channel the room already has, straight between the phones. Nothing is kept: it is gone when the room closes. A newcomer sees only what is said from then on.
+- **Care:** plain text only, never markup or live links; at most about 120 characters and a few messages in ten seconds, checked by the one who receives; a way to mute a player.
+- **To settle:** who is talking. There are no names yet, only "Player 2"; a short name kept on the phone would serve the score and the watchers too.
+
 ## 1. Decisions
 
 | Question | Recommendation | What would change my mind |

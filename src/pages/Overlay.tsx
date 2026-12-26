@@ -17,7 +17,7 @@ interface Props {
   restart?: () => void;
   /** Above the menu: what has happened, or what to do. */
   intro?: ReactNode;
-  /** A small box over the game, which goes on behind it. */
+  /** A small box over the game, which stays in sight behind it. */
   light?: boolean;
   /** Below it: reference. */
   children?: ReactNode;

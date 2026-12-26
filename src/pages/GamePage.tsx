@@ -5,6 +5,7 @@ import { createSession, type Session } from '../game/session.ts';
 import type { LevelSource } from '../game/types.ts';
 import { exposeSession } from './debug.ts';
 import Emblem from './Emblem.tsx';
+import { followSession } from './fullscreen.ts';
 import Hud from './Hud.tsx';
 import { itemProps } from './menu.ts';
 import Screens from './Screens.tsx';
@@ -61,6 +62,8 @@ function Game({ source }: { source: LevelSource }) {
       session.enableTouch(touchHost.current, scheme);
     }
   }, [session, touch, source, scheme]);
+
+  useEffect(() => (session ? followSession(session) : undefined), [session]);
 
   return (
     <main className={`game game--${source.mode}`}>
