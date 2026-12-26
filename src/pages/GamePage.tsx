@@ -6,6 +6,7 @@ import type { LevelSource } from '../game/types.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import { exposeSession } from './debug.ts';
 import Emblem from './Emblem.tsx';
+import { followSession } from './fullscreen.ts';
 import Hud from './Hud.tsx';
 import { itemProps } from './menu.ts';
 import Screens from './Screens.tsx';
@@ -70,6 +71,8 @@ function Game({ source }: { source: LevelSource }) {
       session.enableTouch(touchHost.current, scheme);
     }
   }, [session, touch, source, scheme]);
+
+  useEffect(() => (session ? followSession(session) : undefined), [session]);
 
   const switchScheme = () => {
     setTouchScheme(nextScheme(scheme));

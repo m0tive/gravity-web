@@ -5,6 +5,8 @@ import { REPO } from '../build.ts';
 import { createSound, type Sound } from '../game/audio/index.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import Emblem from './Emblem.tsx';
+import { enterIfChosen } from './fullscreen.ts';
+import FullscreenLine from './FullscreenLine.tsx';
 import { itemProps } from './menu.ts';
 import Title from './Title.tsx';
 import { nextScheme, schemeLabel } from './touchScheme.ts';
@@ -43,7 +45,7 @@ export default function Home() {
       <nav aria-label="Main menu">
         <ul className="menu" ref={menu} data-menu>
           <li className="tone-green">
-            <Link {...itemProps} to="/maps">
+            <Link {...itemProps} to="/maps" onClick={enterIfChosen}>
               Play
             </Link>
           </li>
@@ -59,6 +61,7 @@ export default function Home() {
               {muted ? 'Sound off' : 'Sound on'}
             </button>
           </li>
+          <FullscreenLine />
           <li className="tone-red">
             <a {...itemProps} href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
               GitHub

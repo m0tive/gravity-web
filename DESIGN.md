@@ -81,6 +81,7 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 - **Canvas 2D** (`src/game/render/`): the world is drawn into a low-resolution canvas and scaled up by a whole number, for chunky Amiga pixels and low cost on phones.
 - **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
 - **Sound** is synthesised with Web Audio; no audio files.
+- **Full screen** (`src/pages/fullscreen.ts`) is a remembered choice, off by default, entered on the tap that starts play; if the browser takes it away the game pauses. iPhone allows it for videos only, so there the menu says how to add the game to the Home Screen (manifest and icons in `public/`, no service worker). The orientation is never locked.
 - `types.ts` is the contract between the parts; events flow one way, from sim to renderer and sound.
 
 ## 8. Look
