@@ -6,7 +6,7 @@ Marks used below: **[M]** measured now, **[D]** read in documentation or code, *
 
 These decisions came after the plan below and win where they differ.
 
-- **2v2 straight away,** with 1v1 as the same thing with fewer seats.
+- **Two players (1v1) first.** It is what the first version offers and what gets tried on real phones. The sim, rooms and rollback also handle 2v2, which is the same thing with four seats; the menu offers it once 1v1 has proved itself.
 - **No relay and no server of our own for now.** Phones meet through the public PeerJS broker, for the introduction only, then connect straight to each other. Some pairs of networks won't connect; the game says so and suggests a hotspot or mobile data. The list of connection servers sits in one place (`src/net/ice.ts`), so a relay can be added later.
 - When two guests can't reach each other but both reach the host, the host passes their inputs on.
 - Without our own server, "full" is answered by the host's page, and a wrong and an expired code get the same message. Rejoining is not in the first version: a player who is gone too long is out, and the match carries on without them.

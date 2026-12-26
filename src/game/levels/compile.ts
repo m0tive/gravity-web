@@ -148,6 +148,17 @@ function spline(t: number): [number, number, number] {
 }
 
 /**
+ * What fills a whole tile, given it and its eight neighbours row by row, or null if a rough edge
+ * between dirt and air runs through it.
+ */
+function flatMaterial(around: readonly Material[]): Material | null {
+  if (around[4] === Material.Rock) return Material.Rock;
+  if (!around.includes(Material.Dirt)) return Material.Empty;
+  if (!around.includes(Material.Empty)) return Material.Dirt;
+  return null;
+}
+
+/**
  * Rock is built: square blocks exactly on the tile grid. Dirt is soft: the dirt tiles are
  * blurred into round blobs, which fill into any block they touch.
  */
@@ -170,15 +181,7 @@ function shape(rows: readonly string[], seed: number): Terrain {
   for (let row = 0; row < rows.length; row++) {
     for (let col = 0; col < cols; col++) {
       for (let i = 0; i < 9; i++) around[i] = tile(col + (i % 3) - 1, row + Math.floor(i / 3) - 1);
-      const here = around[4] ?? Material.Empty;
-      const flat =
-        here === Material.Rock || !around.includes(Material.Dirt)
-          ? here === Material.Rock
-            ? Material.Rock
-            : Material.Empty
-          : around.every((m) => m !== Material.Empty)
-            ? Material.Dirt
-            : null;
+      const flat = flatMaterial(around);
       for (let y = row * TILE; y < (row + 1) * TILE; y++) {
         if (flat !== null) {
           cells.fill(flat, y * width + col * TILE, y * width + (col + 1) * TILE);

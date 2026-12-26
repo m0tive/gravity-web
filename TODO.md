@@ -3,7 +3,7 @@
 Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
-- **Online 2v2** (and 1v1), planned in [docs/multiplayer.md](docs/multiplayer.md): exact and fair sim, rollback, rooms by code, link and QR, then the screens.
+- **Online 1v1**, with 2v2 to be offered once two players works well on real phones. Planned in [docs/multiplayer.md](docs/multiplayer.md): exact and fair sim, rollback, rooms by code, link and QR, then the screens.
   - Screens to get into a match are built (two players; 2v2 hidden by `OFFER_TEAMS`). `#/online/match` is a placeholder until the match is.
   - **To check on a phone:** the QR scanned by another phone's camera, the share sheet, the code keyboard, and a link opened from a chat app.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
@@ -20,7 +20,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
-- Smaller review points: one `dig()` that also drops turrets; a test for the session or a browser smoke test; key bindings listed once; `src/game/playtest/run.ts` counts 16 damage a turret hit, not 22.
+- Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
 - Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.

@@ -7,9 +7,9 @@ import { play } from './run.ts';
 describe('watchtower, flown past its turrets', () => {
   const report = play({ ...CAREFUL, fightTurret: false }, undefined, 420, 'watchtower');
 
-  // Whether such a pilot wins hangs on tiny things: over eight flights with slightly different
-  // gravity, six were won. What held in all eight is that the guns took most of a shield or more.
-  it('costs a pilot who ignores them most of a shield', () => {
-    expect(report.turretDamage).toBeGreaterThan(SHIP.shield * 0.8);
+  // Whether such a pilot wins hangs on tiny things: the slightest change of gravity decides it. What
+  // holds either way is how much the guns take.
+  it('costs a pilot who ignores them more than a full shield', () => {
+    expect(report.turretDamage).toBeGreaterThan(SHIP.shield);
   });
 });

@@ -32,7 +32,7 @@ From the original README, in order:
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
 - **Teams.** A duel is one against one or two against two; seats 0 and 2 are the left team, 1 and 3 the right. The score is the team's: a ship lost, however it was lost, is a point for the other. First to 5, or 10 with four ships; level at the target in the same step is a draw. A team's two ships share its pad and start side by side. Bullets pass through a team-mate; bomb blasts hurt everyone near. A player who leaves is out for good and scores nobody a point.
 - **Nobody goes first.** Each step runs in phases: all ships move over the same ground, then crash holes and damage, then collisions between every pair, then all shots find their hits, and only then damage, digging, turrets and fragments. Exact ties (nearest pod or turret target) take turns by tick.
-- All numbers are in `src/game/config.ts`.
+- The numbers that tune the game are in `src/game/config.ts`; those that matter to one file only sit in that file.
 - What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
 
 ## 5. Controls
