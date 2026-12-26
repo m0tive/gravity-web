@@ -1,6 +1,7 @@
 export type ButtonName = 'fire' | 'bomb';
 
-export interface Circle {
+/** A square button: its centre and half its side. */
+export interface Square {
   name: ButtonName;
   x: number;
   y: number;
@@ -11,11 +12,14 @@ export interface Circle {
 export const BUTTON_SLOP = 14;
 
 /** The button under (x, y): the one whose edge is nearest, within the slop. */
-export function hitButton(x: number, y: number, circles: readonly Circle[]): ButtonName | null {
+export function hitButton(x: number, y: number, squares: readonly Square[]): ButtonName | null {
   let best: ButtonName | null = null;
   let bestGap: number = BUTTON_SLOP;
-  for (const c of circles) {
-    const gap = Math.hypot(x - c.x, y - c.y) - c.r;
+  for (const c of squares) {
+    const gap = Math.hypot(
+      Math.max(0, Math.abs(x - c.x) - c.r),
+      Math.max(0, Math.abs(y - c.y) - c.r),
+    );
     if (gap <= bestGap) {
       best = c.name;
       bestGap = gap;

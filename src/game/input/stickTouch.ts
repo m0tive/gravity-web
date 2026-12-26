@@ -1,6 +1,6 @@
 import { NO_INPUT } from '../types.ts';
 import { ButtonState, hitButton } from './buttons.ts';
-import type { ButtonName, Circle } from './buttons.ts';
+import type { ButtonName, Square } from './buttons.ts';
 import { createOverlay, el } from './overlay.ts';
 import type { InputSource } from './source.ts';
 import { moveStick, startStick, STICK } from './stick.ts';
@@ -20,7 +20,7 @@ export function createStickTouch(host: HTMLElement): InputSource {
   const overlay = createOverlay(host, {
     down(e) {
       if (e.target === buttonZone) {
-        buttons.set(e.pointerId, hitButton(e.clientX, e.clientY, circles()));
+        buttons.set(e.pointerId, hitButton(e.clientX, e.clientY, squares()));
         drawButtons();
         return true;
       }
@@ -38,7 +38,7 @@ export function createStickTouch(host: HTMLElement): InputSource {
         stick = moveStick(stick, p.x, p.y, p.bounds);
         drawStick();
       } else if (buttons.has(e.pointerId)) {
-        buttons.set(e.pointerId, hitButton(e.clientX, e.clientY, circles()));
+        buttons.set(e.pointerId, hitButton(e.clientX, e.clientY, squares()));
         drawButtons();
       }
     },
@@ -85,7 +85,7 @@ export function createStickTouch(host: HTMLElement): InputSource {
     };
   };
 
-  const circles = (): Circle[] =>
+  const squares = (): Square[] =>
     (['fire', 'bomb'] as const).map((name) => {
       const r = faces[name].getBoundingClientRect();
       return { name, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };

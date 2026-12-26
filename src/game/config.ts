@@ -21,11 +21,11 @@ export const SHIP = {
   maxSpeed: 160,
   turnRate: 4.4,
   /** Seconds of full thrust in a full tank. */
-  fuel: 45,
+  fuel: 30,
   shield: 100,
   bombs: 4,
   /** Extra mass per carried pod, as a fraction of the ship's own. */
-  podMass: 0.25,
+  podMass: 0.35,
   respawnDelay: 1.6,
   /** No damage for this long after a respawn. */
   spawnGrace: 2,
@@ -50,15 +50,18 @@ export const CRASH = { minSpeed: 70, craterPerSpeed: 0.07, maxCrater: 9, lostCra
 /** Per second, while landed on a pad you may use. */
 export const PAD_SERVICE = { fuel: 12, shield: 30, bombs: 1 } as const;
 
-/** A shot's crater is a little wider than the ship, so a player can shoot a tunnel and fly it. */
-export const GUN = { speed: 270, cooldown: 0.16, life: 1.4, damage: 14, crater: 9 } as const;
+/**
+ * A shot's crater is a little wider than the ship, so a player can shoot a tunnel and fly it.
+ * It reaches barely further than a turret does: no sniping from safety.
+ */
+export const GUN = { speed: 270, cooldown: 0.16, life: 0.75, damage: 14, crater: 9 } as const;
 export const BOMB = { speed: 60, cooldown: 0.5, life: 6, damage: 70, crater: 22 } as const;
 export const TURRET = {
   range: 190,
   cooldown: 1.5,
   speed: 120,
   life: 2.2,
-  damage: 16,
+  damage: 22,
   crater: 0,
   hp: 40,
   radius: 8,

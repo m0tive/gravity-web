@@ -28,9 +28,9 @@ export const REACH = { side: 20, above: 24, bomb: 10, strip: 5 } as const;
  * bottom edges, and the gap between the two thumbs is split between them.
  */
 export function hitZone(x: number, y: number, d: Drawn): Zone | null {
-  const radius = (d.bomb.right - d.bomb.left) / 2;
-  const fromBomb = Math.hypot(x - (d.bomb.left + radius), y - (d.bomb.top + radius));
-  if (fromBomb <= radius + REACH.bomb) return 'bomb';
+  const outX = Math.max(0, d.bomb.left - x, x - d.bomb.right);
+  const outY = Math.max(0, d.bomb.top - y, y - d.bomb.bottom);
+  if (Math.hypot(outX, outY) <= REACH.bomb) return 'bomb';
 
   const middle = (d.right.right + d.burn.left) / 2;
   if (x < Math.min(middle, d.right.right + REACH.side)) {

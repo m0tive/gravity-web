@@ -16,6 +16,8 @@ const BUMP_MIN = 25;
 const TANGENT_KEEP = 0.9;
 /** An unpowered ship slower than this on ground that would hold it stays put. */
 const REST_SPEED = 6;
+/** How fast a ship lying on its side gets up, radians per second. */
+const RIGHTING_RATE = 1.5;
 /** Friction on ground that would hold the ship, fraction per second. */
 const FRICTION = 2;
 /** Sideways acceleration of a ship toppling off a ledge or sliding down a slope. */
@@ -27,6 +29,12 @@ const MAX_SETTLE = 4;
 function onLegs(world: World, ship: Ship, x: number, y: number): boolean {
   if (ship.vy < 0 || Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return false;
   return stance(world, ship.player, x, y).pose !== null;
+}
+
+function land(world: World, ship: Ship, pad: number | null): void {
+  ship.landed = true;
+  ship.landedOn = pad;
+  world.events.push({ type: 'land', player: ship.player, pad });
 }
 
 /** Where the ship would settle if touching (x, y) now counts as a landing, else null. */
@@ -47,12 +55,16 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
   }
   ship.vx *= 1 - FRICTION * DT;
   ship.vy *= 1 - FRICTION * DT;
-  if (Math.hypot(ship.vx, ship.vy) < REST_SPEED) {
-    ship.x = startX;
-    ship.y = startY;
-    ship.vx = 0;
-    ship.vy = 0;
-  }
+  if (Math.hypot(ship.vx, ship.vy) >= REST_SPEED) return;
+  ship.x = startX;
+  ship.y = startY;
+  ship.vx = 0;
+  ship.vy = 0;
+  // At rest on good ground is landed, however softly it was set down. One that came down on its
+  // side rights itself first.
+  const lean = wrapAngle(ship.angle);
+  if (Math.abs(lean) > LANDING.maxAngle) ship.angle -= Math.sign(lean) * RIGHTING_RATE * DT;
+  else if (Math.abs(pose.y - ship.y) <= MAX_SETTLE) land(world, ship, pose.pad);
 }
 
 /**
@@ -87,11 +99,7 @@ export function moveShip(world: World, ship: Ship): number {
       ship.vx = 0;
       ship.vy = 0;
       // Under power the legs just take the knock; it is a landing once the engine is off.
-      if (!ship.thrusting) {
-        ship.landed = true;
-        ship.landedOn = pose.pad;
-        world.events.push({ type: 'land', player: ship.player, pad: pose.pad });
-      }
+      if (!ship.thrusting) land(world, ship, pose.pad);
       return 0;
     }
 

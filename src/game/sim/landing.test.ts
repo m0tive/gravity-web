@@ -214,3 +214,31 @@ test('the gun can shoot a tunnel through dirt that the ship then flies through',
   expect(ship.x).toBeGreaterThan(190);
   expect(ship.shield).toBe(SHIP.shield);
 });
+
+test('however softly it is set down, a ship at rest counts as landed', () => {
+  for (const gap of [0, 0.01, 0.3]) {
+    const world = createWorld(padLevel());
+    const ship = place(world, 124, 243 - gap);
+    const events = run(world, 60);
+    expect(lands(events), `gap ${gap}`).toHaveLength(1);
+    expect(ship.landedOn).toBe(0);
+  }
+  const world = createWorld(padLevel());
+  const ship = place(world, 124, 241, 0, 20);
+  run(world, 8, { thrust: true });
+  const events = run(world, 240);
+  expect(lands(events)).toHaveLength(1);
+  expect(ship.landedOn).toBe(0);
+});
+
+test('a ship that comes to rest on its side gets up and is landed', () => {
+  for (const angle of [1.1, -2, Math.PI]) {
+    const world = createWorld(ground(() => 200));
+    const ship = place(world, 150, 190, 0, 5);
+    ship.angle = angle;
+    const events = run(world, 240);
+    expect(lands(events), `angle ${angle}`).toHaveLength(1);
+    expect(Math.cos(ship.angle)).toBeCloseTo(1, 5);
+    expect(ship.shield).toBe(SHIP.shield);
+  }
+});

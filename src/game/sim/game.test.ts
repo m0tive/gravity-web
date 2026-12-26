@@ -22,10 +22,11 @@ test('starts landed, lifts off with thrust, lands again without harm', () => {
   expect(ship.angle).toBe(0);
 });
 
-test('a tilted or fast ship does not land', () => {
+test('touching down tilted or fast is not a landing', () => {
   const tilted = createWorld(padLevel());
   place(tilted, 124, 240, 0, 20).angle = 1;
-  run(tilted, 60);
+  // It gets up by itself later; see landing.test.ts.
+  run(tilted, 12);
   expect(tilted.ships[0]!.landedOn).toBeNull();
   const fast = createWorld(padLevel());
   place(fast, 124, 236, 0, 90);

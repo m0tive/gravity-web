@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { ButtonState, hitButton } from './buttons.ts';
-import type { Circle } from './buttons.ts';
+import type { Square } from './buttons.ts';
 
-const circles: Circle[] = [
+const squares: Square[] = [
   { name: 'fire', x: 300, y: 700, r: 46 },
   { name: 'bomb', x: 196, y: 716, r: 34 },
 ];
 
 describe('hitButton', () => {
   it('picks the nearer button, with some slop', () => {
-    expect(hitButton(300, 700, circles)).toBe('fire');
-    expect(hitButton(196, 716, circles)).toBe('bomb');
-    expect(hitButton(300, 645, circles)).toBe('fire');
-    expect(hitButton(300, 500, circles)).toBeNull();
+    expect(hitButton(300, 700, squares)).toBe('fire');
+    expect(hitButton(196, 716, squares)).toBe('bomb');
+    expect(hitButton(300, 645, squares)).toBe('fire');
+    expect(hitButton(300, 500, squares)).toBeNull();
   });
 });
 

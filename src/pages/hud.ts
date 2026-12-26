@@ -2,7 +2,7 @@
  * The in-game read-outs. React builds the elements once; after that they are written here, and
  * only when a value changes, so that nothing re-renders while flying.
  */
-import { DUEL_KILLS, LANDING, SHIP } from '../game/config.ts';
+import { DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
 import type { World } from '../game/types.ts';
 import { clockText, percent } from './format.ts';
 
@@ -68,7 +68,8 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
         ? ''
         : ship.landed
           ? 'Landed'
-          : `Speed ${speed} ${fast ? 'fast' : 'ok'}`;
+          : // Below the first limit nothing hurts; below the second only the legs can take it.
+            `Speed ${speed} ${fast ? 'fast' : speed > IMPACT.safeSpeed ? 'ok to land' : 'safe'}`;
       put(p, 'speed', text, (element) => {
         element.textContent = text;
         element.toggleAttribute('data-fast', fast && ship.alive && !ship.landed);
