@@ -27,6 +27,11 @@ describe('online routes', () => {
     expect(html).not.toContain('2 against 2');
   });
 
+  it('links to the check of this phone', async () => {
+    expect(await page('/online')).toContain('Check this phone');
+    expect(await page('/check')).toContain('Playing the test matches');
+  });
+
   it('connects nothing when opened by address: it asks first', async () => {
     for (const [path, button] of [
       ['/online/host/2', 'Start'],

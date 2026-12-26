@@ -17,6 +17,8 @@ interface Props {
   restart?: () => void;
   /** Above the menu: what has happened, or what to do. */
   intro?: ReactNode;
+  /** A small box over the game, which goes on behind it. */
+  light?: boolean;
   /** Below it: reference. */
   children?: ReactNode;
 }
@@ -24,7 +26,8 @@ interface Props {
 /** One bright colour a line, in this order. */
 const TONES = ['green', 'yellow', 'cyan', 'magenta', 'red'];
 
-export default function Overlay({ title, actions, delayMs = 0, restart, intro, children }: Props) {
+export default function Overlay(props: Props) {
+  const { title, actions, delayMs = 0, restart, intro, light, children } = props;
   const box = useRef<HTMLDivElement>(null);
   const armed = useRef(delayMs === 0);
   const heading = useId();
@@ -70,8 +73,8 @@ export default function Overlay({ title, actions, delayMs = 0, restart, intro, c
   }, [delayMs, restart]);
 
   return (
-    <div className="overlay">
-      <Emblem />
+    <div className={`overlay${light ? ' overlay--light' : ''}`}>
+      {!light && <Emblem />}
       <div
         className="dialog"
         ref={box}

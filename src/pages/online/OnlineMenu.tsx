@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import { createRoom, lobbyPath, type Intent } from './currentRoom.ts';
 import Line from './Line.tsx';
@@ -37,6 +37,9 @@ export default function OnlineMenu() {
           </Line>
         </ul>
       </nav>
+      <p className="online-small">
+        <Link to="/check">Check this phone</Link>
+      </p>
     </Page>
   );
 }

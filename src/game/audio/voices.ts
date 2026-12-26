@@ -50,6 +50,28 @@ export interface Voice {
   /** The same kind on the same side is dropped if it comes again sooner than this. */
   minInterval: number;
   layers: Layer[];
+  /** 0 to 1: how loud, by how far off it is. Full when not said. */
+  level?: number;
+}
+
+export interface Heard {
+  pan: number;
+  level: number;
+}
+
+/** A sound this far to one side is all the way over; this far off, about half as loud. */
+const SIDE = 400;
+const HALF = 300;
+const FAINTEST = 0.12;
+
+/** Where a sound at `at` comes from, for a listener at `ear`. Pan in steps of a tenth. */
+export function hear(ear: { x: number; y: number }, at: { x: number; y: number }): Heard {
+  const dx = at.x - ear.x;
+  const far = Math.hypot(dx, at.y - ear.y) / HALF;
+  return {
+    pan: Math.round(Math.max(-1, Math.min(1, dx / SIDE)) * 8) / 10,
+    level: Math.max(FAINTEST, 1 / (1 + far * far)),
+  };
 }
 
 export const DUEL_PAN = 0.35;
@@ -199,6 +221,27 @@ const IMPACTS: Record<ShotKind, (dug: boolean) => Voice> = {
     ]),
   turret: smallImpact,
 };
+
+const actor = (event: GameEvent): number | null =>
+  'player' in event ? event.player : event.type === 'shot' ? event.owner : null;
+
+/**
+ * The voices of an event as heard from seat `ear`'s ship: its own in the middle and in full, the
+ * rest by where they are. The end is a win or a loss by that ship's team.
+ */
+export function voicesHeard(event: GameEvent, world: World, ear: number): Voice[] {
+  const ship = world.ships[ear];
+  if (!ship) return [];
+  if (event.type === 'end') {
+    const won = event.winner === ship.team;
+    return voicesFor({ ...event, status: won ? 'won' : 'lost' }, world);
+  }
+  if (event.type === 'fuelLow' && event.player !== ear) return [];
+  const mine = actor(event) === ear;
+  const at = 'x' in event ? event : world.ships[actor(event) ?? ear];
+  const heard = mine || !at ? { pan: 0, level: 1 } : hear(ship, at);
+  return voicesFor(event, world).map((v) => ({ ...v, ...heard }));
+}
 
 export function voicesFor(event: GameEvent, world: Pick<World, 'level'>): Voice[] {
   const duel = world.level.mode === 'duel';

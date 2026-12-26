@@ -11,7 +11,7 @@ import {
   startRecording,
   stepWorld,
 } from './index.ts';
-import { play, randomPilots, RUNS } from './known.testing.ts';
+import { KNOWN, play, randomPilots, RUNS } from './known.ts';
 import { box, fill } from './testing.ts';
 
 /** A small cave full of dirt, so that there is always something being dug. */
@@ -114,15 +114,6 @@ test('a whole world survives being sent as JSON, ground and all', () => {
   }
   expect(hashWorld(other)).toBe(hashWorld(world));
 });
-
-/** The answers. They change whenever the rules or a map do; check another engine when they do. */
-const KNOWN: Record<string, string> = {
-  duel: 'hfeg5u 1ibmqck dgwmzi 1f41tg4 1a2mjs9 1ulv1pc 1mj0eof c53h55 1vvns7g 12ogp4r 13gr0oj ske002 x4i57d 18h7tdr qxlv0a',
-  'two against two':
-    '1x7arus 63bmzb rm9pyw xt250w 1f5m5q 1vxixgy 1jftp 5by774 1jy6kz6 wnnrjg 4twxok 1oo0ib n6rtj5 12csnwm s5yn3q',
-  turrets:
-    '1po6s6n m27wwv 1ok7yi1 1mjidid 1nc3bd7 1bdhixo ddqyj4 6ral3a mbbsam wk1m85 1wxs993 6sqatj 44qcm4 14sungq 11dmhz',
-};
 
 test.each(RUNS)('known answers: $name', (which) => {
   expect(play(which)).toBe(KNOWN[which.name]);

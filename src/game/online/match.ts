@@ -1,0 +1,299 @@
+/**
+ * One online match: the world, rollback, sound and the room's messages from the moment it starts,
+ * and, while a page shows it, canvas, input and the frame loop. All outside React.
+ */
+import type { Match, Room } from '../../net/room.ts';
+import { createSound } from '../audio/index.ts';
+import { DT, DUEL_KILLS, TEAM_KILLS } from '../config.ts';
+import type { TouchScheme } from '../input/index.ts';
+import { findArena } from '../levels/arenas.ts';
+import { compileLevel, findLevel } from '../levels/index.ts';
+import { startFrames } from '../loop.ts';
+import { createNetplay, type Netplay } from '../netplay/index.ts';
+import { createRenderer } from '../render/index.ts';
+import { createControls, watchSize, type Controls } from '../shared.ts';
+import { createWorld } from '../sim/index.ts';
+import { NO_INPUT, type ShipInput, type World } from '../types.ts';
+import { createRematch, type Wished } from './rematch.ts';
+import { createScreens, type Screen } from './screen.ts';
+import { keepAwake } from './wake.ts';
+
+/** Hidden for longer than this and the match is given up: the others would have dropped us. */
+export const AWAY_MS = 10_000;
+/** A round trip worse than this is worth saying. */
+const SLOW_MS = 200;
+/** Not said before this: starting up holds the first measurements back. */
+const SLOW_FROM_TICKS = 180;
+/** "YOU" stays for this many ticks after the start. */
+const MARK_TICKS = 90;
+
+export interface MatchState {
+  screen: Screen;
+  /** The pause button's menu. The game goes on behind it. */
+  menu: boolean;
+  muted: boolean;
+  mine: number;
+  theirs: number;
+  /** Round trip in ms, when it is poor. */
+  slow: number | null;
+  wished: Wished;
+  /** Someone is still there to play again with. */
+  together: boolean;
+  /** Seconds the match took, once over. */
+  time: number | null;
+}
+
+export interface View {
+  enableTouch: (host: HTMLElement, scheme: TouchScheme) => void;
+  detach: () => void;
+}
+
+export interface OnlineMatch {
+  matchId: number;
+  /** Your ship's number, its team and the points that win. */
+  seat: number;
+  team: number;
+  goal: number;
+  state: () => MatchState;
+  subscribe: (listener: () => void) => () => void;
+  onFrame: (listener: (world: World, seconds: number) => void) => () => void;
+  attach: (canvas: HTMLCanvasElement) => View;
+  setMenu: (open: boolean) => void;
+  toggleMute: () => void;
+  playAgain: () => void;
+  toLobby: () => void;
+  /** Whether the next match is on its way. */
+  rematching: () => boolean;
+  /** For automated tests: fly the ship by program, and look inside. */
+  drive: (pilot: ((world: World) => ShipInput) | null) => void;
+  world: World;
+  net: Netplay;
+  dispose: () => void;
+}
+
+export function createMatch(room: Room, match: Match): OnlineMatch {
+  const source = findArena(match.levelId) ?? findLevel(match.levelId)!;
+  const world = createWorld(compileLevel(source), match.seed, match.seats.length);
+  /** A ship's number is its place among the seats of the match. */
+  const seat = Math.max(0, match.seats.indexOf(room.state().seat ?? -1));
+  const team = world.ships[seat]!.team;
+  const now = () => performance.now();
+  const net = createNetplay({
+    world,
+    you: seat,
+    matchId: match.matchId,
+    sendPacket: (to, packet) => room.send(to === 'all' ? to : match.seats[to]!, packet),
+    sendMessage: (to, message) => room.sendApp(to === 'all' ? to : match.seats[to]!, message),
+    now,
+  });
+  const sound = createSound();
+  const rematch = createRematch(room, match.matchId);
+  const screenOf = createScreens();
+
+  const listeners = new Set<() => void>();
+  const frameListeners = new Set<(world: World, seconds: number) => void>();
+  let controls: Controls | null = null;
+  let pilot: ((world: World) => ShipInput) | null = null;
+  let menu = false;
+  let alone = false;
+  let cutOff = false;
+  let away = false;
+  let disposed = false;
+  /** Points by team, counted from ships certainly lost. */
+  const points = [0, 0];
+  let repairs = 0;
+  let screen: Screen = { kind: 'count', n: 0 };
+  let state!: MatchState;
+  let key = '';
+
+  const othersGone = () =>
+    room.state().seats.every((s) => s.you || s.link === 'gone' || !match.seats.includes(s.seat));
+
+  function publish(): void {
+    const result = net.status().result;
+    const rtt = Math.max(0, ...room.state().seats.map((s) => (s.you ? 0 : (s.rtt ?? 0))));
+    const next: MatchState = {
+      screen,
+      menu,
+      muted: sound.muted,
+      mine: result?.scores[team] ?? points[team]!,
+      theirs: result?.scores[1 - team] ?? points[1 - team]!,
+      slow: rtt > SLOW_MS && world.tick > SLOW_FROM_TICKS ? Math.round(rtt / 50) * 50 : null,
+      wished: rematch.wished(),
+      together: !alone,
+      time: result?.time ?? null,
+    };
+    const nextKey = JSON.stringify(next);
+    if (nextKey === key) return;
+    key = nextKey;
+    state = next;
+    listeners.forEach((listener) => listener());
+  }
+
+  function update(): void {
+    screen = screenOf({ status: net.status(), team, alone, cutOff, away }, now());
+    if (screen.kind === 'end' || screen.kind === 'broken') menu = false;
+    publish();
+  }
+
+  function listen() {
+    const index = (from: number) => match.seats.indexOf(from);
+    return [
+      room.onPacket((from, packet) => net.packet(index(from), packet)),
+      room.onApp((from, message) => {
+        net.message(index(from), message);
+        rematch.message(from, message);
+        publish();
+      }),
+      room.onGone((from) => {
+        net.gone(index(from));
+        if (alone || !othersGone()) return;
+        alone = true;
+        cutOff = navigator?.onLine === false;
+        update();
+      }),
+      room.subscribe(() => {
+        rematch.step();
+        publish();
+      }),
+    ];
+  }
+  const unlisten = listen();
+
+  // Hidden too long: leave, so that the other is not kept waiting.
+  let hiddenAt: number | null = null;
+  let awayTimer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = () => {
+    if (disposed || away || net.status().result || alone) return;
+    away = true;
+    sound.hush();
+    room.leave();
+    update();
+  };
+  const onVisibility = () => {
+    clearTimeout(awayTimer);
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      awayTimer = setTimeout(giveUp, AWAY_MS);
+    } else {
+      // A frozen page runs no timers, so the clock is looked at too.
+      if (hiddenAt !== null && Date.now() - hiddenAt >= AWAY_MS) giveUp();
+      hiddenAt = null;
+    }
+  };
+  globalThis.document?.addEventListener('visibilitychange', onVisibility);
+
+  const read = (): ShipInput => {
+    // Read even when idle, so that no tap is left waiting.
+    const input = pilot?.(world) ?? controls?.read(0) ?? NO_INPUT;
+    return menu ? NO_INPUT : input;
+  };
+
+  const setMenu = (open: boolean) => {
+    if (open && (screen.kind === 'end' || screen.kind === 'broken')) return;
+    menu = open;
+    publish();
+  };
+
+  function attach(canvas: HTMLCanvasElement): View {
+    const renderer = createRenderer(canvas, world, {
+      seat,
+      pose: (ship, alpha) => net.drawn(ship, alpha),
+      marked: () => screen.kind === 'count' || world.tick < MARK_TICKS,
+    });
+    // The solo keys and touch controls, whichever seat is yours.
+    const input = createControls('solo', () => setMenu(!menu));
+    controls = input;
+    const unwatch = watchSize(canvas, () => renderer.resize());
+    const sleep = keepAwake();
+    // Sound may only start from a gesture. iPhone counts lifting the finger, not putting it down.
+    const unlock = () => sound.unlock();
+    unlock();
+    const gestures = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
+    gestures.forEach((type) => window.addEventListener(type, unlock, true));
+
+    const stop = startFrames((elapsed) => {
+      const { events, steps, alpha } = net.frame(elapsed * 1000, read);
+      const { repairs: done } = net.stats();
+      if (done !== repairs) {
+        // What was lost in a repair is in the world's own count.
+        repairs = done;
+        points.splice(0, 2, ...world.scores);
+      } else {
+        for (const event of events) {
+          if (event.type !== 'shipLost') continue;
+          const other = 1 - world.ships[event.player]!.team;
+          points[other] = points[other]! + 1;
+        }
+      }
+      if (steps > 0 || events.length > 0) renderer.onEvents(world);
+      const { phase, result } = net.status();
+      if (phase === 'waiting' || phase === 'out-of-step') sound.hush();
+      else sound.onStep(world, seat);
+      renderer.draw(world, alpha, elapsed);
+      const seconds = result?.time ?? world.tick * DT;
+      frameListeners.forEach((listener) => listener(world, seconds));
+      update();
+    });
+
+    return {
+      enableTouch: input.enableTouch,
+      detach() {
+        stop();
+        unwatch();
+        sleep();
+        gestures.forEach((type) => window.removeEventListener(type, unlock, true));
+        input.dispose();
+        if (controls === input) controls = null;
+        renderer.dispose();
+        sound.hush();
+      },
+    };
+  }
+
+  publish();
+  return {
+    matchId: match.matchId,
+    seat,
+    team,
+    goal: match.seats.length > 2 ? TEAM_KILLS : DUEL_KILLS,
+    state: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    onFrame(listener) {
+      frameListeners.add(listener);
+      return () => void frameListeners.delete(listener);
+    },
+    attach,
+    setMenu,
+    toggleMute() {
+      sound.setMuted(!sound.muted);
+      if (!sound.muted) sound.unlock();
+      publish();
+    },
+    playAgain() {
+      sound.unlock();
+      rematch.want();
+      publish();
+    },
+    toLobby: () => rematch.toLobby(),
+    rematching: () => rematch.wished() === 'agreed',
+    drive: (next) => {
+      pilot = next;
+    },
+    world,
+    net,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearTimeout(awayTimer);
+      globalThis.document?.removeEventListener('visibilitychange', onVisibility);
+      unlisten.forEach((off) => off());
+      listeners.clear();
+      frameListeners.clear();
+      sound.dispose();
+    },
+  };
+}

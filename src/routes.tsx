@@ -24,6 +24,7 @@ export const routes: RouteObject[] = [
   online('/online/match', 'MatchPage'),
   online('/join', 'CodeEntry'),
   online('/join/:code', 'JoinPage'),
+  online('/check', 'CheckPage'),
   // Where the first prototype lived.
   { path: '/game', element: <Navigate to="/maps" replace /> },
   { path: '*', element: <Navigate to="/" replace /> },

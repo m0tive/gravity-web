@@ -3,8 +3,9 @@
  * There are never two. Pages that need it call `hold()`; when the last lets go, the room is left.
  */
 import { BUILD } from '../../build.ts';
+import { createMatch, type OnlineMatch } from '../../game/online/match.ts';
 import { hostRoom, joinRoom, type Match, type Room, type RoomDeps } from '../../net/room.ts';
-import { devDeps } from './devOnly.ts';
+import { devDeps, exposeMatch } from './devOnly.ts';
 
 export type Intent = { kind: 'host'; capacity: 2 | 4 } | { kind: 'join'; code: string };
 
@@ -15,6 +16,8 @@ interface Current {
   room: Room;
   intent: Intent;
   match: Match | null;
+  /** The match being played or just ended. It listens from the moment it starts. */
+  game: OnlineMatch | null;
   off: () => void;
 }
 
@@ -30,6 +33,7 @@ export const getRoom = (): Room | null => current?.room ?? null;
 export const getIntent = (): Intent | null => current?.intent ?? null;
 /** The match last started in this room: its level, seed and seats. */
 export const getMatch = (): Match | null => current?.match ?? null;
+export const getGame = (): OnlineMatch | null => current?.game ?? null;
 
 export function subscribe(fn: () => void): () => void {
   listeners.add(fn);
@@ -46,16 +50,26 @@ export function createRoom(intent: Intent, deps: Partial<RoomDeps> = devDeps()):
     intent.kind === 'host'
       ? hostRoom({ capacity: intent.capacity, levelId: ONLINE_LEVEL, build }, deps)
       : joinRoom({ code: intent.code, build }, deps);
-  const offState = room.subscribe(emit);
+  const offState = room.subscribe(() => {
+    // Back in the waiting room for good: the match is over with.
+    if (current?.room === room && room.state().phase === 'lobby') {
+      if (current.game && !current.game.rematching()) endGame(current);
+    }
+    emit();
+  });
   const offStart = room.onStart((match) => {
     if (current?.room !== room) return;
+    endGame(current);
     current.match = match;
+    current.game = createMatch(room, match);
+    exposeMatch(current.game);
     emit();
   });
   current = {
     room,
     intent,
     match: null,
+    game: null,
     off: () => {
       offState();
       offStart();
@@ -65,11 +79,17 @@ export function createRoom(intent: Intent, deps: Partial<RoomDeps> = devDeps()):
   return room;
 }
 
+function endGame(of: Current): void {
+  of.game?.dispose();
+  of.game = null;
+}
+
 function drop(): void {
   const old = current;
   if (!old) return;
   current = null;
   old.off();
+  endGame(old);
   old.room.leave();
 }
 

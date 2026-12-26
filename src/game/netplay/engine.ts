@@ -66,6 +66,8 @@ export function createNetplay(options: NetplayOptions): Netplay {
   let hashed = 0;
   /** The first tick known to have been stepped wrongly. */
   let wrong = Infinity;
+  /** The hash of the world on the tick the game ended, to compare phones by. */
+  let endHash: number | null = null;
   let owed = 0;
   let blocked: number[] = [];
   let lastFrame = now();
@@ -204,6 +206,9 @@ export function createNetplay(options: NetplayOptions): Netplay {
       hashed = t;
       desync.note(you, t, hash);
       if (others().length > 0) send('all', { k: 'hash', t, h: hash });
+    }
+    for (let t = confirmed; endHash === null && t <= tick; t++) {
+      if (timeline.statusAt(t) !== 'playing') endHash = timeline.hashAt(t);
     }
     confirmed = tick;
     timeline.confirm(tick);
@@ -409,6 +414,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
       ...stats,
       held: timeline.held() + desync.size(),
       desyncs: desync.count(),
+      endHash,
     }),
   };
 }

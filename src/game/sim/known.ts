@@ -1,6 +1,6 @@
 /**
- * A few fixed runs and the hashes they must give, on every engine. Used by the tests, and run by
- * hand in other engines. The pilots draw only on integer random numbers and plain arithmetic.
+ * A few fixed runs and the hashes they must give, on every engine. Used by the tests and by the
+ * page at #/check. The pilots draw only on integer random numbers and plain arithmetic.
  */
 import { compileLevel, findLevel } from '../levels/index.ts';
 import { findArena } from '../levels/arenas.ts';
@@ -55,8 +55,17 @@ function stir(world: World, random: () => number): void {
   if (world.level.mode === 'solo') world.ships[0]!.lives = 3;
 }
 
-/** One hash every 100 steps, folded into one string. */
-export function play({ level, players, seed }: Run): string {
+/** The answers. They change whenever the rules or a map do; check another engine when they do. */
+export const KNOWN: Record<string, string> = {
+  duel: 'hfeg5u 1ibmqck dgwmzi 1f41tg4 1a2mjs9 1ulv1pc 1mj0eof c53h55 1vvns7g 12ogp4r 13gr0oj ske002 x4i57d 18h7tdr qxlv0a',
+  'two against two':
+    '1x7arus 63bmzb rm9pyw xt250w 1f5m5q 1vxixgy 1jftp 5by774 1jy6kz6 wnnrjg 4twxok 1oo0ib n6rtj5 12csnwm s5yn3q',
+  turrets:
+    '1po6s6n m27wwv 1ok7yi1 1mjidid 1nc3bd7 1bdhixo ddqyj4 6ral3a mbbsam wk1m85 1wxs993 6sqatj 44qcm4 14sungq 11dmhz',
+};
+
+/** One hash every 100 steps, folded into one string. Yields now and then, to share the thread. */
+export function* playing({ level, players, seed }: Run): Generator<void, string> {
   const source = findArena(level) ?? findLevel(level)!;
   const world = createWorld(compileLevel(source), seed, players);
   startRecording(world);
@@ -66,7 +75,27 @@ export function play({ level, players, seed }: Run): string {
   for (let i = 1; i <= STEPS; i++) {
     if (players > 1 && i % 150 === 0) stir(world, random);
     stepWorld(world, pilots());
-    if (i % 100 === 0) hashes.push(hashWorld(world).toString(36));
+    if (i % 100 === 0) {
+      hashes.push(hashWorld(world).toString(36));
+      yield;
+    }
   }
   return hashes.join(' ');
+}
+
+export function play(run: Run): string {
+  const steps = playing(run);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+  }
+}
+
+/** A short name for a set of answers, to compare by eye. */
+export function checkCode(answers: readonly string[]): string {
+  let hash = 0x811c9dc5;
+  for (const char of answers.join('|')) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
+  }
+  return (hash >>> 0).toString(36).toUpperCase().padStart(7, '0');
 }

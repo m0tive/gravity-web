@@ -5,8 +5,8 @@ import type { Session, SessionState } from '../game/session.ts';
 import type { TouchScheme } from '../game/input/index.ts';
 import type { LevelSource } from '../game/types.ts';
 import Controls from './Controls.tsx';
+import Corner from './Corner.tsx';
 import { clockText } from './format.ts';
-import { PauseIcon, SoundIcon } from './icons.tsx';
 import Overlay, { type Action } from './Overlay.tsx';
 import { schemeLabel } from './touchScheme.ts';
 
@@ -34,39 +34,12 @@ export default function Screens(props: Props) {
   return (
     <>
       {state.phase === 'playing' && (
-        <div
-          // On the side away from the stick, where no thumb rests.
-          className={`corner${touch && scheme === 'stick-right' ? ' corner--left' : ''}`}
-        >
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Pause"
-            // A second finger never makes a click, and pausing mid-flight takes one.
-            onPointerUp={(event) => {
-              if (event.pointerType !== 'mouse') session.pause();
-            }}
-            onClick={(event) => {
-              event.currentTarget.blur();
-              session.pause();
-            }}
-          >
-            <PauseIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Mute"
-            aria-pressed={state.muted}
-            onClick={(event) => {
-              // Keep Space for firing.
-              event.currentTarget.blur();
-              session.toggleMute();
-            }}
-          >
-            <SoundIcon muted={state.muted} />
-          </button>
-        </div>
+        <Corner
+          left={touch && scheme === 'stick-right'}
+          muted={state.muted}
+          onPause={session.pause}
+          onMute={session.toggleMute}
+        />
       )}
       <Dialog {...props} state={state} />
     </>

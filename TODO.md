@@ -3,9 +3,9 @@
 Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
-- **Online 1v1**, with 2v2 to be offered once two players works well on real phones. Planned in [docs/multiplayer.md](docs/multiplayer.md): exact and fair sim, rollback, rooms by code, link and QR, then the screens.
-  - Screens to get into a match are built (two players; 2v2 hidden by `OFFER_TEAMS`). `#/online/match` is a placeholder until the match is.
-  - **To check on a phone:** the QR scanned by another phone's camera, the share sheet, the code keyboard, and a link opened from a chat app.
+- **Online 1v1** is playable: host, share, ready, fly, result, play again. 2v2 waits until two players works well on real phones (hidden by `OFFER_TEAMS`). Plan: [docs/multiplayer.md](docs/multiplayer.md).
+  - **To try on two phones:** on each, "Check this phone" (the codes should match). The QR scanned by the other camera, the share sheet, the code keyboard, a link opened from a chat app. A match on the same Wi-Fi, one with mobile data, one through a hotspot. Do your own controls feel as quick as solo; does the other ship jump; is "You" and the arrow enough to find both ships; sound from the other ship. Play again from both sides. Lock one phone for a few seconds, then for longer than ten; take a call; turn a phone on its side mid match. Does the screen stay on.
+  - **Later:** a relay for networks that won't connect; rejoining; seats swapping on a rematch.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 

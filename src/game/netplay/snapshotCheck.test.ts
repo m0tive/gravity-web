@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { compileLevel } from '../levels/index.ts';
 import { findArena } from '../levels/arenas.ts';
 import { createWorld, encodeWorld, startRecording, stepWorld } from '../sim/index.ts';
-import { randomPilots } from '../sim/known.testing.ts';
+import { randomPilots } from '../sim/known.ts';
 import { createJoiner, split } from './chunks.ts';
 import { isWorldData } from './snapshotCheck.ts';
 

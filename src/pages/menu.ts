@@ -42,8 +42,12 @@ export const itemProps = {
     const menu = event.currentTarget.closest<HTMLElement>('[data-menu]');
     if (menu) setCursor(menu, event.currentTarget);
   },
-  onPointerEnter: (event: PointerEvent<HTMLElement>) =>
-    event.currentTarget.focus({ preventScroll: true }),
+  // Only a mouse that really moves: a menu may appear under one that lies still.
+  onPointerMove: (event: PointerEvent<HTMLElement>) => {
+    if (event.movementX === 0 && event.movementY === 0) return;
+    if (event.currentTarget !== document.activeElement)
+      event.currentTarget.focus({ preventScroll: true });
+  },
   onPointerDown: (event: PointerEvent<HTMLElement>) =>
     event.currentTarget.focus({ preventScroll: true }),
 } as const;

@@ -1,16 +1,11 @@
 import { getBest, saveBest } from '../storage.ts';
 import { createSound } from './audio/index.ts';
 import { DT } from './config.ts';
-import {
-  combine,
-  createKeyboard,
-  createTouch,
-  type InputSource,
-  type TouchScheme,
-} from './input/index.ts';
+import type { TouchScheme } from './input/index.ts';
 import { compileLevel } from './levels/index.ts';
 import { startLoop } from './loop.ts';
 import { createRenderer } from './render/index.ts';
+import { createControls, watchSize } from './shared.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
 import {
   NO_INPUT,
@@ -117,10 +112,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   };
   const togglePause = () => (state.phase === 'paused' ? resume() : pause());
 
-  const keyboard = createKeyboard(level.mode, togglePause);
-  let touch: InputSource | null = null;
-  let touchScheme: TouchScheme | null = null;
-  let input: InputSource = keyboard;
+  const input = createControls(level.mode, togglePause);
 
   const finish = () => {
     const time = (endTick ?? world.tick) * DT;
@@ -168,10 +160,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     draw,
   });
 
-  const observer = new ResizeObserver(() => renderer.resize());
-  // The renderer sizes the canvas itself, so watch the space around it.
-  observer.observe(canvas.parentElement ?? canvas);
-  renderer.resize();
+  const unwatch = watchSize(canvas, () => renderer.resize());
 
   const onVisibility = () => {
     if (document.hidden) pause();
@@ -217,13 +206,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       if (!muted) sound.unlock();
       set({ muted });
     },
-    enableTouch(host, scheme) {
-      if (disposed || touchScheme === scheme) return;
-      touch?.dispose();
-      touchScheme = scheme;
-      touch = createTouch(host, scheme);
-      input = combine(keyboard, touch);
-    },
+    enableTouch: input.enableTouch,
     step(count, inputs) {
       const given = inputs ?? world.ships.map(() => NO_INPUT);
       for (let i = 0; i < count; i++) advance(given);
@@ -233,10 +216,9 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       if (disposed) return;
       disposed = true;
       stopLoop();
-      observer.disconnect();
+      unwatch();
       document.removeEventListener('visibilitychange', onVisibility);
-      keyboard.dispose();
-      touch?.dispose();
+      input.dispose();
       renderer.dispose();
       sound.dispose();
       listeners.clear();

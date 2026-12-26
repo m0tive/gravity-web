@@ -3,13 +3,12 @@ import { Link, useParams } from 'react-router';
 import { findLevel } from '../game/levels/index.ts';
 import { createSession, type Session } from '../game/session.ts';
 import type { LevelSource } from '../game/types.ts';
-import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import { exposeSession } from './debug.ts';
 import Emblem from './Emblem.tsx';
 import Hud from './Hud.tsx';
 import { itemProps } from './menu.ts';
 import Screens from './Screens.tsx';
-import { nextScheme } from './touchScheme.ts';
+import { useInGame, useTouchScheme } from './useGameScreen.ts';
 import { useTouchInUse } from './useTouchInUse.ts';
 
 export default function GamePage() {
@@ -38,7 +37,7 @@ export default function GamePage() {
 function Game({ source }: { source: LevelSource }) {
   const [session, setSession] = useState<Session | null>(null);
   const touch = useTouchInUse();
-  const [scheme, setScheme] = useState(getTouchScheme);
+  const [scheme, switchScheme] = useTouchScheme();
   const touchHost = useRef<HTMLDivElement>(null);
 
   const canvas = useCallback(
@@ -55,26 +54,13 @@ function Game({ source }: { source: LevelSource }) {
     [source],
   );
 
-  useEffect(() => {
-    document.title = `${source.name} · Gravity Web`;
-    // Stop the page scrolling or pulling to refresh under the game.
-    document.documentElement.classList.add('in-game');
-    return () => {
-      document.title = 'Gravity Web';
-      document.documentElement.classList.remove('in-game');
-    };
-  }, [source]);
+  useInGame(source.name);
 
   useEffect(() => {
     if (session && touch && source.mode === 'solo' && touchHost.current) {
       session.enableTouch(touchHost.current, scheme);
     }
   }, [session, touch, source, scheme]);
-
-  const switchScheme = () => {
-    setTouchScheme(nextScheme(scheme));
-    setScheme(nextScheme(scheme));
-  };
 
   return (
     <main className={`game game--${source.mode}`}>

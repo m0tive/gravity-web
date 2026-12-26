@@ -6,7 +6,7 @@ import { compileLevel } from '../levels/compile.ts';
 import type { Level, Ship, ShipInput, World } from '../types.ts';
 import { generator } from './bits.ts';
 import { createWorld, hashWorld, startRecording, stepWorld } from './index.ts';
-import { randomPilots } from './known.testing.ts';
+import { randomPilots } from './known.ts';
 
 const compiled = compileLevel(findArena('the-bowl-duel')!);
 /** A fresh copy of the arena, quicker than compiling it again. */

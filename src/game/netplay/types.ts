@@ -62,6 +62,8 @@ export interface Netplay {
     waited: number;
     repairs: number;
     desyncs: number;
+    /** The hash of the world as the game ended, or null. */
+    endHash: number | null;
     /** Saves, events and hashes being held. */
     held: number;
   };
