@@ -1,0 +1,9 @@
+/* The iPhone note over the title screen, which is not a positioned game like the pause menu's. */
+.fullscreen-note .overlay {
+  position: fixed;
+}
+
+/* The words to look for stay together. */
+.fullscreen-phrase {
+  white-space: nowrap;
+}
