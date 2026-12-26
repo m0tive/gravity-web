@@ -27,6 +27,8 @@ export interface Desync {
   check(live: readonly number[]): Incident | null;
   /** The one not yet repaired. */
   open(): Incident | null;
+  /** The last tick before any mismatch on which all had the same hash, or 0. */
+  agreed(): number;
   count(): number;
   size(): number;
 }
@@ -35,6 +37,7 @@ export function createDesync(log: (line: string) => void): Desync {
   const hashes = new Map<number, Map<number, number>>();
   const repairs = new Map<number, number>();
   let done = -1;
+  let agreed = 0;
   let incident: Incident | null = null;
   let count = 0;
 
@@ -77,7 +80,10 @@ export function createDesync(log: (line: string) => void): Desync {
           groups.set(hash, [...(groups.get(hash) ?? []), seat]);
         }
         done = tick;
-        if (groups.size < 2) continue;
+        if (groups.size < 2) {
+          if (count === 0) agreed = tick;
+          continue;
+        }
         const [right] = [...groups.values()].sort((a, b) => b.length - a.length || a[0]! - b[0]!);
         const losers = live.filter((seat) => !right!.includes(seat));
         count += 1;
@@ -90,6 +96,7 @@ export function createDesync(log: (line: string) => void): Desync {
       return found;
     },
     open: () => incident,
+    agreed: () => agreed,
     count: () => count,
     size: () => hashes.size,
   };

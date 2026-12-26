@@ -2,15 +2,15 @@
 import { DT } from '../config.ts';
 import { applyWorld, encodeWorld, hashWorld, startRecording } from '../sim/index.ts';
 import type { GameEvent, ShipInput } from '../types.ts';
-import { createJoiner, split } from './chunks.ts';
+import { split } from './chunks.ts';
 import { createClock, TICK_MS } from './clock.ts';
 import { packInput } from './input.ts';
 import { createInputLog, RING } from './inputLog.ts';
 import { createLeaving } from './leaving.ts';
 import { readMessage, type GoneEntry, type Message } from './messages.ts';
 import { createDesync, HASH_EVERY } from './repair.ts';
+import { createRepairIn, type Repair } from './repairIn.ts';
 import { createSmoothing } from './smoothing.ts';
-import { isWorldData } from './snapshotCheck.ts';
 import { createStart } from './start.ts';
 import { createTimeline, stepOn } from './timeline.ts';
 import type { Netplay, NetplayOptions, NetStatus } from './types.ts';
@@ -45,7 +45,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
   const leaving = createLeaving(you, seats, inputs);
   const desync = createDesync(log);
   const smoothing = createSmoothing(world, you);
-  const joiner = createJoiner();
+  const repairIn = createRepairIn(world, you, log);
   const send = (to: number | 'all', body: Body) => options.sendMessage(to, { m: matchId, ...body });
   const start = createStart(
     you,
@@ -63,6 +63,10 @@ export function createNetplay(options: NetplayOptions): Netplay {
   /** Ticks left to run after the end. */
   let aftermath = AFTERMATH;
   let confirmed = 0;
+  /** The score on the confirmed tick: nothing on it can be taken back. */
+  let score = [...world.scores];
+  /** The score on each tick hashed, to hold a repair up against. */
+  const scored = new Map<number, number[]>();
   let hashed = 0;
   /** The first tick known to have been stepped wrongly. */
   let wrong = Infinity;
@@ -128,18 +132,8 @@ export function createNetplay(options: NetplayOptions): Netplay {
     markWrong(seat, Math.max(known, confirmed));
   }
 
-  function takeWorld(from: number, tick: number, hash: number, text: string): void {
-    if (over || broken !== null) return;
-    if (tick < hashed - HASH_EVERY * 8 || tick > world.tick + RING / 2) return;
-    let data: unknown = null;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      // Left null, and refused below.
-    }
-    if (!isWorldData(data, world) || data.tick !== tick) {
-      return log(`bad world from seat ${from}`);
-    }
+  function takeWorld({ data, hash }: Repair): void {
+    const { tick } = data;
     const was = world.tick;
     const before = smoothing.before();
     applyWorld(world, data);
@@ -147,6 +141,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
     timeline.reset();
     wrong = Infinity;
     confirmed = tick;
+    score = [...world.scores];
     // What I said about ticks up to here is withdrawn.
     const withdrawn = Math.max(tick, hashed);
     hashed = tick - (tick % HASH_EVERY);
@@ -159,6 +154,21 @@ export function createNetplay(options: NetplayOptions): Netplay {
     desync.repaired(you, withdrawn);
     repairSince = null;
     send('all', { k: 'repaired', t: withdrawn });
+  }
+
+  /** Takes the world of the one who is right, once this phone knows that it is wrong. */
+  function repair(): void {
+    const tick = desync.agreed();
+    for (const old of scored.keys()) if (old < tick) scored.delete(old);
+    const found = repairIn.take({
+      you,
+      open: desync.open(),
+      confirmed,
+      mine: inputs.known(you),
+      agreed: { tick, scores: scored.get(tick) ?? [] },
+      isGone: leaving.isGone,
+    });
+    if (found) takeWorld(found);
   }
 
   /** Sends the confirmed world to those who have come apart from it. */
@@ -204,6 +214,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
       const hash = timeline.hashAt(t);
       if (hash === null) continue;
       hashed = t;
+      scored.set(t, timeline.scoresAt(t));
       desync.note(you, t, hash);
       if (others().length > 0) send('all', { k: 'hash', t, h: hash });
     }
@@ -211,6 +222,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
       if (timeline.statusAt(t) !== 'playing') endHash = timeline.hashAt(t);
     }
     confirmed = tick;
+    score = timeline.scoresAt(tick);
     timeline.confirm(tick);
     if (timeline.statusAt(tick) !== 'playing') {
       const end = timeline.endedAt() ?? tick;
@@ -297,6 +309,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
       gone: left,
       reason: broken ?? (walkover ? `the other ${seats > 2 ? 'team' : 'player'} left` : null),
       result: over,
+      score,
     };
     if (!status || JSON.stringify(status) !== JSON.stringify(next)) status = next;
     return status;
@@ -325,6 +338,7 @@ export function createNetplay(options: NetplayOptions): Netplay {
           compare();
           if (toSend.length > 0) sendWorld(toSend);
           toSend = [];
+          if (broken === null && !over) repair();
           if (repairSince !== null && time - repairSince > REPAIR_TIMEOUT_MS) {
             fail('out of step and no repair came');
           }
@@ -372,6 +386,8 @@ export function createNetplay(options: NetplayOptions): Netplay {
     message(from, data) {
       const message = readMessage(data, matchId);
       if (!message || from === you || from >= seats || from < 0 || leaving.isGone(from)) return;
+      // Nothing that a phone playing fair could speak of yet.
+      if ('t' in message && message.t > world.tick + RING / 2) return;
       switch (message.k) {
         case 'hello':
           return start.hello(from);
@@ -389,10 +405,8 @@ export function createNetplay(options: NetplayOptions): Netplay {
           return desync.repaired(from, message.t);
         case 'last':
           return takeInputs(from, message.t, message.codes);
-        case 'snap': {
-          const text = joiner.add(from, message.t, message.i, message.n, message.s);
-          if (text !== null) takeWorld(from, message.t, message.h, text);
-        }
+        case 'snap':
+          return repairIn.part(from, message, desync.open());
       }
     },
 

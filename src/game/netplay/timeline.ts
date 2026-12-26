@@ -35,6 +35,8 @@ export interface Timeline {
   /** The hash of the state at a tick not before the last confirmed. */
   hashAt(tick: number): number | null;
   statusAt(tick: number): World['status'];
+  /** A copy of the score at a tick not before the last confirmed. */
+  scoresAt(tick: number): number[];
   /** The world was replaced by a repair: what was saved is no use. */
   reset(): void;
   /** Events to play now, since the last call. */
@@ -126,6 +128,7 @@ export function createTimeline(world: World, inputs: InputLog): Timeline {
       return state && hashWorld(state);
     },
     statusAt: (tick) => (stateAt(tick) ?? world).status,
+    scoresAt: (tick) => [...(stateAt(tick) ?? world).scores],
     reset() {
       saves.clear();
       waiting.clear();

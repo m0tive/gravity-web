@@ -39,13 +39,20 @@ const isEntry = (v: unknown): boolean =>
   isCodes(v.codes) &&
   v.codes.length <= v.have;
 
+/** Each seat once at most. */
+const isReport = (v: unknown): boolean =>
+  Array.isArray(v) &&
+  v.length <= 4 &&
+  v.every(isEntry) &&
+  new Set(v.map((e) => (e as GoneEntry).seat)).size === v.length;
+
 /** Null for junk and for other matches. */
 export function readMessage(data: unknown, matchId: number): Message | null {
   if (!isObject(data) || data.m !== matchId) return null;
   const ok = {
     hello: () => true,
     go: () => isCount(data.in) && data.in <= 10_000,
-    gone: () => Array.isArray(data.seats) && data.seats.length <= 4 && data.seats.every(isEntry),
+    gone: () => isReport(data.seats),
     hash: () => isCount(data.t) && isCount(data.h),
     snap: () =>
       isCount(data.t) &&

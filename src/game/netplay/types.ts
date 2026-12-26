@@ -39,6 +39,8 @@ export interface NetStatus {
   /** Why it is broken, or "the other player left" (or team) when that is how it ended. */
   reason: string | null;
   result: { winner: number | null; scores: number[]; time: number } | null;
+  /** Points by team on the confirmed tick. */
+  score: number[];
 }
 
 export interface Netplay {

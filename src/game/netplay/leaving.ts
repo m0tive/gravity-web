@@ -20,7 +20,7 @@ import type { GoneEntry } from './messages.ts';
 const SHARED = 96;
 
 export interface Leaving {
-  isGone(seat: number): boolean;
+  isGone(this: void, seat: number): boolean;
   /** Gone, and the tick they left on is agreed. */
   isSettled(seat: number): boolean;
   /** Seats lost so far. */

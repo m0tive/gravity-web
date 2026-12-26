@@ -9,7 +9,7 @@ import type { TouchScheme } from '../input/index.ts';
 import { findArena } from '../levels/arenas.ts';
 import { compileLevel, findLevel } from '../levels/index.ts';
 import { startFrames } from '../loop.ts';
-import { createNetplay, type Netplay } from '../netplay/index.ts';
+import { createNetplay, type FrameResult, type Netplay } from '../netplay/index.ts';
 import { createRenderer } from '../render/index.ts';
 import { createControls, watchSize, type Controls } from '../shared.ts';
 import { createWorld } from '../sim/index.ts';
@@ -64,6 +64,8 @@ export interface OnlineMatch {
   toLobby: () => void;
   /** Whether the next match is on its way. */
   rematching: () => boolean;
+  /** One frame without drawing: `attach` does this itself. `elapsed` is in seconds. */
+  frame: (elapsed: number) => FrameResult;
   /** For automated tests: fly the ship by program, and look inside. */
   drive: (pilot: ((world: World) => ShipInput) | null) => void;
   world: World;
@@ -99,9 +101,6 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
   let cutOff = false;
   let away = false;
   let disposed = false;
-  /** Points by team, counted from ships certainly lost. */
-  const points = [0, 0];
-  let repairs = 0;
   let screen: Screen = { kind: 'count', n: 0 };
   let state!: MatchState;
   let key = '';
@@ -110,14 +109,14 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
     room.state().seats.every((s) => s.you || s.link === 'gone' || !match.seats.includes(s.seat));
 
   function publish(): void {
-    const result = net.status().result;
+    const { result, score } = net.status();
     const rtt = Math.max(0, ...room.state().seats.map((s) => (s.you ? 0 : (s.rtt ?? 0))));
     const next: MatchState = {
       screen,
       menu,
       muted: sound.muted,
-      mine: result?.scores[team] ?? points[team]!,
-      theirs: result?.scores[1 - team] ?? points[1 - team]!,
+      mine: score[team]!,
+      theirs: score[1 - team]!,
       slow: rtt > SLOW_MS && world.tick > SLOW_FROM_TICKS ? Math.round(rtt / 50) * 50 : null,
       wished: rematch.wished(),
       together: !alone,
@@ -182,6 +181,15 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
     }
   };
   globalThis.document?.addEventListener('visibilitychange', onVisibility);
+  // Closing or leaving the page closes the room. The browser may yet bring the page back.
+  const onPageHide = () => {
+    if (net.status().result) {
+      // Nobody is there to play again with.
+      alone = true;
+      update();
+    } else giveUp();
+  };
+  globalThis.window?.addEventListener('pagehide', onPageHide);
 
   const read = (): ShipInput => {
     // Read even when idle, so that no tap is left waiting.
@@ -194,6 +202,13 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
     menu = open;
     publish();
   };
+
+  /** All of a frame but the drawing and the sound. */
+  function frame(elapsed: number) {
+    const result = net.frame(elapsed * 1000, read);
+    update();
+    return result;
+  }
 
   function attach(canvas: HTMLCanvasElement): View {
     const renderer = createRenderer(canvas, world, {
@@ -213,19 +228,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
     gestures.forEach((type) => window.addEventListener(type, unlock, true));
 
     const stop = startFrames((elapsed) => {
-      const { events, steps, alpha } = net.frame(elapsed * 1000, read);
-      const { repairs: done } = net.stats();
-      if (done !== repairs) {
-        // What was lost in a repair is in the world's own count.
-        repairs = done;
-        points.splice(0, 2, ...world.scores);
-      } else {
-        for (const event of events) {
-          if (event.type !== 'shipLost') continue;
-          const other = 1 - world.ships[event.player]!.team;
-          points[other] = points[other]! + 1;
-        }
-      }
+      const { events, steps, alpha } = frame(elapsed);
       if (steps > 0 || events.length > 0) renderer.onEvents(world);
       const { phase, result } = net.status();
       if (phase === 'waiting' || phase === 'out-of-step') sound.hush();
@@ -267,6 +270,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       return () => void frameListeners.delete(listener);
     },
     attach,
+    frame,
     setMenu,
     toggleMute() {
       sound.setMuted(!sound.muted);
@@ -290,6 +294,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       disposed = true;
       clearTimeout(awayTimer);
       globalThis.document?.removeEventListener('visibilitychange', onVisibility);
+      globalThis.window?.removeEventListener('pagehide', onPageHide);
       unlisten.forEach((off) => off());
       listeners.clear();
       frameListeners.clear();

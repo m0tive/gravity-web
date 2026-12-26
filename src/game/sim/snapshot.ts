@@ -184,7 +184,8 @@ function packNumber(value: number): string {
  * across and length. Craters are round, so those differences are mostly tiny.
  */
 function packCells(indices: readonly number[], width: number): string {
-  const sorted = [...indices].sort((a, b) => a - b);
+  // A typed array sorts by number, and many times faster.
+  const sorted = Int32Array.from(indices).sort();
   let out = '';
   let row = 0;
   let column = 0;

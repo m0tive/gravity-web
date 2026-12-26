@@ -83,6 +83,7 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
 - **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result, in every browser: engines differ in the last digit of `Math.sin` and friends, so the sim and level compiler use their own (`sim/math.ts`, held by a lint rule). That makes it testable in Node and lets online play send only buttons.
 - **Rewinding** (`sim/snapshot.ts`): a save is everything but the grid; the cells dug are listed so that they can be put back, and hashed as they go.
+- **Another phone is not taken on trust** (`netplay/repairIn.ts`, `snapshotCheck.ts`): its world is taken only to mend a mismatch seen here, and only if the game could have made it. It may spoil a match, never freeze a page or hand out a result.
 - **Canvas 2D** (`src/game/render/`): the world is drawn into a low-resolution canvas and scaled up by a whole number, for chunky Amiga pixels and low cost on phones.
 - **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
 - **Sound** is synthesised with Web Audio; no audio files.

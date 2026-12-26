@@ -102,7 +102,9 @@ Machine: a 2.1 GHz server core. "Slow" is Chromium with its processor throttled 
 - **Limit:** after 12 ticks without word from a player everyone waits; after 1 s the screen says so.
 - **Tab hidden or phone locked:** the page says "away", everybody pauses, and a 3-2-1 restarts play.
 - **Lost player:** 2 minutes to come back. They get a snapshot (about 10 KB, on a second, reliable channel). (Care: JSON turns `lives: Infinity` into `null`.)
-- **Desync:** hashes of confirmed ticks are swapped twice a second. On a mismatch, pause, take the host's snapshot, carry on and log it. Twice in a match: stop and say so.
+- **Desync:** hashes of confirmed ticks are swapped twice a second. On a mismatch, pause, take the snapshot of the phone that counts (the majority's lowest seat; with two, the lower seat), carry on and log it. Twice in a match: stop and say so.
+- **Taking a snapshot** (`netplay/repairIn.ts`): only for a mismatch this phone has seen itself, only from the seat that counts, only if this phone differs, and only once. One that arrives early is held. Every number in it must be one the game could have produced (`netplay/snapshotCheck.ts`), and the score may have grown since the phones last agreed only by what could be scored in that time. So a changed copy of the game can spoil a match, but not freeze the others or hand out a result.
+- **Score on screen:** the one on the last confirmed tick (`status().score`), never counted up from events.
 - **Host advantage:** none in play. The host only opens the room and settles a desync.
 - **Cheating:** a changed copy of the game falls out of step at once. Aim bots can't be stopped; among friends, leave it.
 

@@ -15,6 +15,8 @@ export interface Contact {
 
 /** The deepest overlap between a circle and the solid cells, or null if it is free. */
 export function deepestContact(terrain: Terrain, x: number, y: number, r: number): Contact | null {
+  // Far off any map a step of 1 changes nothing, and the loops below would never end.
+  if (!(x > -1e9 && x < 1e9 && y > -1e9 && y < 1e9)) return null;
   const limit = (r - SLOP) * (r - SLOP);
   let best = limit;
   let bx = 0;
