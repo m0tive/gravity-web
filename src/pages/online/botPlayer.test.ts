@@ -1,0 +1,114 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { BUILD } from '../../build.ts';
+import { FakeNet } from '../../net/fake.testing.ts';
+import { joinRoom } from '../../net/room.ts';
+import {
+  addBot,
+  chooseMap,
+  createRoom,
+  getBotSeat,
+  getGame,
+  hasBot,
+  leaveRoom,
+  removeBot,
+} from './currentRoom.ts';
+
+let net: FakeNet;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  net = new FakeNet();
+});
+
+afterEach(() => {
+  leaveRoom();
+  vi.useRealTimers();
+});
+
+/** Frame by frame until `done`, with the host's ship left to sit. */
+function run(ms: number, done: () => boolean = () => false): void {
+  for (let t = 0; t < ms && !done(); t += 1000 / 60) {
+    net.clock.advance(1000 / 60);
+    vi.advanceTimersByTime(1000 / 60);
+    getGame()?.frame(1 / 60);
+  }
+}
+
+const screen = () => getGame()?.state().screen.kind;
+
+function hosting() {
+  const room = createRoom({ kind: 'host', capacity: 2 }, net.deps());
+  run(500);
+  return room;
+}
+
+test('a bot joins, wins, plays again and on another map, and makes way for a person', () => {
+  const room = hosting();
+  addBot();
+  addBot();
+  run(1000);
+  expect(room.state().seats).toHaveLength(2);
+  expect(getBotSeat()).toBe(1);
+  expect(room.state().canStart).toBe(true);
+
+  room.start();
+  const first = getGame()!;
+  run(150_000, () => screen() === 'end');
+  expect(first.state()).toMatchObject({ mine: 0, theirs: 5 });
+  expect(first.net.stats()).toMatchObject({ desyncs: 0, repairs: 0 });
+
+  // The bot has asked too, by itself.
+  run(2000);
+  expect(first.state().wished).toBe('theirs');
+  first.playAgain();
+  run(8000, () => getGame() !== first && screen() === 'play');
+  expect(getGame()!.matchId).toBe(2);
+  expect(screen()).toBe('play');
+
+  getGame()!.toLobby();
+  run(1000);
+  expect(getGame()).toBeNull();
+  chooseMap('dust-up');
+  run(1000);
+  expect(room.state().canStart).toBe(true);
+  room.start();
+  run(60_000, () => (getGame()?.state().theirs ?? 0) > 0);
+  expect(getGame()!.world.level.id).toBe('dust-up');
+  expect(getGame()!.state().theirs).toBe(1);
+
+  getGame()!.toLobby();
+  run(1000);
+  removeBot();
+  expect(hasBot()).toBe(false);
+  run(1000);
+  expect(room.state().seats).toHaveLength(1);
+  expect(getBotSeat()).toBeNull();
+
+  const person = joinRoom({ code: room.state().code, build: BUILD.commit }, net.deps());
+  run(1000);
+  expect(person.state().phase).toBe('lobby');
+  // No room for a bot now.
+  addBot();
+  expect(hasBot()).toBe(false);
+  person.leave();
+  run(1000);
+  addBot();
+  run(1000);
+  expect(room.state().canStart).toBe(true);
+});
+
+test('leaving takes the bot along, and it needs no matchmaking', () => {
+  net.brokerDown = true;
+  const room = createRoom({ kind: 'host', capacity: 2 }, net.deps(), true);
+  run(500);
+  expect(room.state()).toMatchObject({ phase: 'lobby', problem: 'broker' });
+  addBot();
+  run(1000);
+  expect(room.state().canStart).toBe(true);
+  room.start();
+  run(5000, () => screen() === 'play');
+  expect(screen()).toBe('play');
+  leaveRoom();
+  expect(hasBot()).toBe(false);
+  run(2000);
+});

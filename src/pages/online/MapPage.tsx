@@ -6,7 +6,7 @@ import Emblem from '../Emblem.tsx';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import { chooseMap } from './currentRoom.ts';
 import Line from './Line.tsx';
-import { useHold, useRoomState } from './useRoom.ts';
+import { useBotSeat, useHold, useRoomState } from './useRoom.ts';
 import './online.css';
 
 const TONES = ['green', 'cyan', 'magenta', 'white'] as const;
@@ -26,6 +26,8 @@ function MapList({ state }: { state: RoomState }) {
   const navigate = useNavigate();
   const back = useCallback(() => void navigate(-1), [navigate]);
   const menu = useMenuKeys(back);
+  const botSeat = useBotSeat();
+  const joined = state.seats.some((s) => !s.you && s.seat !== botSeat);
   return (
     <main className="screen maps">
       <Emblem />
@@ -34,7 +36,7 @@ function MapList({ state }: { state: RoomState }) {
         Code <strong className="online-inline-code">{state.code}</strong>
       </p>
       <p className="map-joined" role="status">
-        {state.seats.length > 1 && 'Someone has joined.'}
+        {joined && 'Someone has joined.'}
       </p>
       <nav aria-label="Maps">
         <ul className="menu" ref={menu} data-menu>

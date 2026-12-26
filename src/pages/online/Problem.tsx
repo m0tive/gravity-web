@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import type { RoomProblem, RoomState } from '../../net/room.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
-import { createRoom, getIntent, lobbyPath, type Intent } from './currentRoom.ts';
+import { createRoom, getIntent, lobbyPath, playBotOffline, type Intent } from './currentRoom.ts';
 import Line from './Line.tsx';
 import Page from './Page.tsx';
 import { CHOICE_LABEL, choices, PROBLEM_TEXT, showsCode, type Choice } from './text.ts';
@@ -29,6 +29,10 @@ export default function Problem(props: {
       const intent: Intent = { kind: 'host', capacity: 2 };
       createRoom(intent);
       void navigate(lobbyPath(intent), { replace: true });
+    },
+    bot: () => {
+      playBotOffline();
+      void navigate('/online/host/2', { replace: true });
     },
     back,
   };

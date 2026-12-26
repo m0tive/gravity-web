@@ -13,19 +13,23 @@ export const PROBLEM_TEXT: Record<RoomProblem, string> = {
   lost: 'Lost the connection to the host.',
 };
 
-export type Choice = 'retry' | 'reload' | 'code' | 'start' | 'back';
+export type Choice = 'retry' | 'reload' | 'code' | 'start' | 'bot' | 'back';
 
 export const CHOICE_LABEL: Record<Choice, string> = {
   retry: 'Try again',
   reload: 'Reload',
   code: 'Type a code',
   start: 'Host game',
+  bot: 'Play against a bot',
   back: 'Back',
 };
 
-/** What can be done about it, the best first. 'start' hosts a game of one's own. */
+/**
+ * What can be done about it, the best first. 'start' hosts a game of one's own; 'bot' plays one
+ * that needs nobody to get in.
+ */
 export function choices(problem: RoomProblem, role: RoomState['role']): Choice[] {
-  if (role === 'host') return ['retry', 'back'];
+  if (role === 'host') return problem === 'broker' ? ['retry', 'bot', 'back'] : ['retry', 'back'];
   if (problem === 'version') return ['reload', 'back'];
   if (problem === 'no-such-room') return ['code', 'retry', 'start', 'back'];
   return ['retry', 'start', 'back'];
@@ -52,9 +56,13 @@ export function missing(state: RoomState): string | null {
   return 'Waiting for everybody to be ready.';
 }
 
+/** What a sentence about the other player says when that is a bot. */
+export const named = (text: string, bot: boolean): string =>
+  bot ? text.replace(/(t)he other player/i, '$1he bot') : text;
+
 /** The line that says what is going on in the waiting room. */
-export function roomStatus(state: RoomState): string {
-  if (state.role === 'host') return missing(state) ?? 'Ready to go. Press Start.';
+export function roomStatus(state: RoomState, bot = false): string {
+  if (state.role === 'host') return named(missing(state) ?? 'Ready to go. Press Start.', bot);
   const me = state.seats.find((s) => s.you);
   return me?.ready ? 'Waiting for the host to start.' : 'Press Ready when you are.';
 }

@@ -3,7 +3,7 @@
  * and, while a page shows it, canvas, input and the frame loop. All outside React.
  */
 import type { Match, Room } from '../../net/room.ts';
-import { createSound } from '../audio/index.ts';
+import { createSound, type Sound } from '../audio/index.ts';
 import { DT, DUEL_KILLS, TEAM_KILLS } from '../config.ts';
 import type { TouchScheme } from '../input/index.ts';
 import { findArena } from '../levels/arenas.ts';
@@ -66,14 +66,33 @@ export interface OnlineMatch {
   rematching: () => boolean;
   /** One frame without drawing: `attach` does this itself. `elapsed` is in seconds. */
   frame: (elapsed: number) => FrameResult;
-  /** For automated tests: fly the ship by program, and look inside. */
+  /** Called with each frame's seconds, drawn or not: for who has no frames of their own. */
+  onElapsed: (listener: (seconds: number) => void) => () => void;
+  /** Fly the ship by program (a bot, or a test), and look inside. */
   drive: (pilot: ((world: World) => ShipInput) | null) => void;
   world: World;
   net: Netplay;
   dispose: () => void;
 }
 
-export function createMatch(room: Room, match: Match): OnlineMatch {
+export interface MatchOptions {
+  /** No sound, and the page is left alone: for a player that lives inside another's page. */
+  headless?: boolean;
+  /** Whether everybody else is in this page, so that nobody is kept waiting while it is hidden. */
+  local?: () => boolean;
+}
+
+const SILENCE: Sound = {
+  unlock() {},
+  onStep() {},
+  hush() {},
+  setMuted() {},
+  muted: true,
+  setPaused() {},
+  dispose() {},
+};
+
+export function createMatch(room: Room, match: Match, options: MatchOptions = {}): OnlineMatch {
   // The room has already turned away a level that isn't one of these.
   const source = findArena(match.levelId);
   if (!source) throw new Error(`No arena '${match.levelId}'`);
@@ -90,12 +109,13 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
     sendMessage: (to, message) => room.sendApp(to === 'all' ? to : match.seats[to]!, message),
     now,
   });
-  const sound = createSound();
+  const sound = options.headless ? SILENCE : createSound();
   const rematch = createRematch(room, match.matchId);
   const screenOf = createScreens();
 
   const listeners = new Set<() => void>();
   const frameListeners = new Set<(world: World, seconds: number) => void>();
+  const elapsedListeners = new Set<(seconds: number) => void>();
   let controls: Controls | null = null;
   let pilot: ((world: World) => ShipInput) | null = null;
   let menu = false;
@@ -119,7 +139,11 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       muted: sound.muted,
       mine: score[team]!,
       theirs: score[1 - team]!,
-      slow: rtt > SLOW_MS && world.tick > SLOW_FROM_TICKS ? Math.round(rtt / 50) * 50 : null,
+      // A hidden page holds its own timers back: that is no slow connection.
+      slow:
+        rtt > SLOW_MS && world.tick > SLOW_FROM_TICKS && !options.local?.()
+          ? Math.round(rtt / 50) * 50
+          : null,
       wished: rematch.wished(),
       together: !alone,
       time: result?.time ?? null,
@@ -174,6 +198,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
   const onVisibility = () => {
     clearTimeout(awayTimer);
     if (document.visibilityState === 'hidden') {
+      if (options.local?.()) return;
       hiddenAt = Date.now();
       awayTimer = setTimeout(giveUp, AWAY_MS);
     } else {
@@ -182,7 +207,9 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       hiddenAt = null;
     }
   };
-  globalThis.document?.addEventListener('visibilitychange', onVisibility);
+  if (!options.headless) {
+    globalThis.document?.addEventListener('visibilitychange', onVisibility);
+  }
   // Closing or leaving the page closes the room. The browser may yet bring the page back.
   const onPageHide = () => {
     if (net.status().result) {
@@ -191,7 +218,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       update();
     } else giveUp();
   };
-  globalThis.window?.addEventListener('pagehide', onPageHide);
+  if (!options.headless) globalThis.window?.addEventListener('pagehide', onPageHide);
 
   const read = (): ShipInput => {
     // Read even when idle, so that no tap is left waiting.
@@ -209,6 +236,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
   function frame(elapsed: number) {
     const result = net.frame(elapsed * 1000, read);
     update();
+    elapsedListeners.forEach((listener) => listener(elapsed));
     return result;
   }
 
@@ -271,6 +299,10 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       frameListeners.add(listener);
       return () => void frameListeners.delete(listener);
     },
+    onElapsed(listener) {
+      elapsedListeners.add(listener);
+      return () => void elapsedListeners.delete(listener);
+    },
     attach,
     frame,
     setMenu,
@@ -300,6 +332,7 @@ export function createMatch(room: Room, match: Match): OnlineMatch {
       unlisten.forEach((off) => off());
       listeners.clear();
       frameListeners.clear();
+      elapsedListeners.clear();
       sound.dispose();
     },
   };

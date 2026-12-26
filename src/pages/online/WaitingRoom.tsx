@@ -1,21 +1,25 @@
 import { useNavigate } from 'react-router';
 import type { RoomState } from '../../net/room.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
-import { getRoom, leaveRoom, mapName } from './currentRoom.ts';
+import { addBot, getRoom, isOffline, leaveRoom, mapName, removeBot } from './currentRoom.ts';
 import Line from './Line.tsx';
 import Page from './Page.tsx';
 import Qr from './Qr.tsx';
 import Seats from './Seats.tsx';
 import { ADDRESS_NOTE, PROBLEM_TEXT, roomStatus } from './text.ts';
 import { useInvite } from './useInvite.ts';
+import { useBotSeat, useHasBot } from './useRoom.ts';
 
 export default function WaitingRoom({ state }: { state: RoomState }) {
   const navigate = useNavigate();
   const menu = useMenuKeys<HTMLDivElement>();
   const invite = useInvite(state.code);
   const host = state.role === 'host';
-  // A full room has no use for the code.
-  const inviting = host && state.seats.length < state.capacity;
+  const botSeat = useBotSeat();
+  const bot = useHasBot();
+  // A full room has no use for the code, and one without matchmaking has none that works.
+  const inviting = host && state.seats.length < state.capacity && !isOffline();
+  const alone = host && state.capacity === 2 && state.seats.length === 1;
   const ready = state.seats.find((s) => s.you)?.ready ?? false;
 
   return (
@@ -30,15 +34,17 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
             </p>
           </div>
         ) : (
-          <p className="room-code">
-            Code <strong className="online-inline-code">{state.code}</strong>
-          </p>
+          !isOffline() && (
+            <p className="room-code">
+              Code <strong className="online-inline-code">{state.code}</strong>
+            </p>
+          )
         )}
-        <Seats state={state} onMove={(seat) => getRoom()?.moveTo(seat)} />
+        <Seats state={state} botSeat={botSeat} onMove={(seat) => getRoom()?.moveTo(seat)} />
         <div className="room-side">
           <div role="status" className="room-status">
             {state.problem && <p>{PROBLEM_TEXT[state.problem]}</p>}
-            <p>{roomStatus(state)}</p>
+            <p>{roomStatus(state, botSeat !== null)}</p>
             {!host && <p className="room-map">Map: {mapName(state.levelId)}</p>}
             {invite.copied && <p>Copied the link.</p>}
           </div>
@@ -71,7 +77,12 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
                 Map: {mapName(state.levelId)}
               </Line>
             )}
-            {host ? (
+            {alone && !bot ? (
+              // Start can't work alone, so this takes its place.
+              <Line tone="green" data-cursor={inviting ? undefined : true} onClick={addBot}>
+                Play against a bot
+              </Line>
+            ) : host ? (
               <Line
                 tone="green"
                 data-cursor={inviting ? undefined : true}
@@ -88,6 +99,11 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
                 onClick={() => getRoom()?.setReady(!ready)}
               >
                 {ready ? 'Not ready' : 'Ready'}
+              </Line>
+            )}
+            {host && bot && (
+              <Line tone="white" onClick={removeBot}>
+                Remove the bot
               </Line>
             )}
             <Line

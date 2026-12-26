@@ -88,6 +88,9 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 - **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
 - **Sound** is synthesised with Web Audio; no audio files.
 - `types.ts` is the contract between the parts; events flow one way, from sim to renderer and sound.
+- **The bot** (`src/game/bot.ts`, with `botRoute.ts`) is for trying a match alone, offered to a 1v1 host with a free seat. It is a mild beginner: it flies at half speed, brakes short of rock, finds its way on a coarse grid over the cave as it is now, shoots in bursts with an aiming error that grows with the target's speed, gets above a ship that sits and fires long (a pad mends it), goes home when low, and never bombs. It is pure and takes its luck from the world.
+  - It plays as an ordinary guest with its own room and match (`pages/online/botPlayer.ts`), joined to the host's room by an in-memory link with 40 ms one way, jitter and a little loss (`net/local.ts`), so rollback, rematch and map changes are all real. Its match has no sound and leaves the page alone, and the host's frames drive it. A hidden page stops both and the match waits; it is not given up, as nobody else is kept waiting.
+  - When matchmaking can't be reached, "Play against a bot" on the problem screen opens a room that nobody else can join.
 
 ## 8. Look
 Retro and flat, in the manner of the Amiga originals, closest to Gravity Power (studied for style only; every pixel here is our own). Few colours, flat areas, black space with a few stars, 1px world pixels. No gradients, glow, soft light, transparency or parallax in the game world.

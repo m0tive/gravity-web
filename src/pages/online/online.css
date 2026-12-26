@@ -392,7 +392,8 @@
 
   .room-side {
     grid-area: side;
-    width: 13rem;
+    /* Wide enough for "Play against a bot" on one line. */
+    width: 16rem;
   }
 }
 
@@ -431,7 +432,7 @@
 
   /* Wide enough for "Map: The Bowl" on one line. */
   .room-side {
-    width: 19rem;
+    width: 23rem;
   }
 
   .online p {

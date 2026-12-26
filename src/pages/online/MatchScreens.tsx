@@ -8,6 +8,7 @@ import Corner from '../Corner.tsx';
 import { clockText } from '../format.ts';
 import Overlay, { type Action } from '../Overlay.tsx';
 import { schemeLabel } from '../touchScheme.ts';
+import { named } from './text.ts';
 import { createRoom, leaveRoom, lobbyPath, type Intent } from './currentRoom.ts';
 import {
   canPlayAgain,
@@ -18,7 +19,7 @@ import {
   scoreText,
   WISH_TEXT,
 } from './matchText.ts';
-import { useRoomState } from './useRoom.ts';
+import { useBotSeat, useRoomState } from './useRoom.ts';
 
 /** How long the end screen ignores presses, and the fire key with it. */
 const END_GUARD_MS = 600;
@@ -61,6 +62,7 @@ export default function MatchScreens(props: Props) {
   const { game, state, touch, scheme, onSwitchScheme } = props;
   const { screen, menu } = state;
   const { leave } = useLeave();
+  const bot = useBotSeat() !== null;
 
   if (screen.kind === 'end') return <End {...props} ending={screen.ending} />;
   if (screen.kind === 'broken') {
@@ -109,7 +111,7 @@ export default function MatchScreens(props: Props) {
       )}
       {!menu && screen.kind === 'waiting' && (
         <div className="match-note" role="status">
-          <p>Waiting for the other player...</p>
+          <p>{named('Waiting for the other player...', bot)}</p>
           <button type="button" className="match-button" onClick={leave}>
             Leave
           </button>
@@ -128,6 +130,7 @@ function End({ game, state, ending }: Props & { ending: Ending }) {
   const { leave, startAgain } = useLeave();
   const again = canPlayAgain(ending, state.together);
   const host = useRoomState()?.role === 'host';
+  const bot = useBotSeat() !== null;
   const actions: Action[] = again
     ? [
         { label: 'Play again', run: game.playAgain },
@@ -140,7 +143,8 @@ function End({ game, state, ending }: Props & { ending: Ending }) {
         { label: 'Back', run: leave },
       ];
   const reason = END_REASON[ending] ?? (state.together ? null : GONE_TEXT);
-  const wish = again ? WISH_TEXT[state.wished] : null;
+  const wished = again ? WISH_TEXT[state.wished] : null;
+  const wish = wished && named(wished, bot);
   const played = state.time !== null && ending !== 'away';
 
   return (
