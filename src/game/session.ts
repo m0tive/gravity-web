@@ -32,7 +32,7 @@ export interface Result {
   /** Solo wins only. */
   best: number | null;
   isBest: boolean;
-  /** Duel winner's player index. */
+  /** The team that won a duel: in this split screen one, the player index. */
   winner: number | null;
   /** Solo: what finished off the last ship. */
   reason: string | null;

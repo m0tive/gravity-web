@@ -1,4 +1,5 @@
 import type { Terrain } from '../types.ts';
+import { hypot } from './math.ts';
 import { isSolid } from './terrain.ts';
 
 /** Overlap below this is ignored, so a shape resting exactly on a surface is free. */
@@ -58,7 +59,7 @@ export function pushOut(
   for (let i = 0; i <= ITERATIONS; i++) {
     const c = deepestContact(terrain, x, y, r);
     if (!c) {
-      const len = Math.hypot(sx, sy);
+      const len = hypot(sx, sy);
       return len > 0 ? { x, y, nx: sx / len, ny: sy / len } : null;
     }
     if (c.depth >= r) return null;

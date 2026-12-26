@@ -86,7 +86,7 @@ test('random play keeps the invariants and each step is cheap', () => {
     const next = pilot(seed * 13);
     for (let i = 0; i < 4000; i++) {
       // Keep the match from ending so there is always something going on.
-      for (const ship of world.ships) ship.kills = 0;
+      world.scores.fill(0);
       const inputs = next();
       const before = performance.now();
       stepWorld(world, inputs);

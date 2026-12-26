@@ -56,7 +56,7 @@ export const DUEL_PAN = 0.35;
 
 export function panFor(player: number, duel: boolean): number {
   if (!duel) return 0;
-  return player === 0 ? -DUEL_PAN : DUEL_PAN;
+  return player % 2 === 0 ? -DUEL_PAN : DUEL_PAN;
 }
 
 /** Seconds from the start of a voice to its last sample. */

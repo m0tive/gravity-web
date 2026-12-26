@@ -349,7 +349,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
     for (const pod of world.pods) if (pod.state === 'waiting') point(pod.x, pod.y, C.cyan);
     if (ship.cargo > 0) {
-      const home = pads.find((p) => p.owner === ship.player);
+      const home = pads.find((p) => p.owner === ship.team);
       if (home) point(home.x + home.width / 2, home.y + TILE / 2, padColour(home.owner).main);
     }
   }

@@ -21,7 +21,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Smaller review points: one `dig()` that also drops turrets; a test for the session or a browser smoke test; key bindings listed once; `src/game/playtest/run.ts` counts 16 damage a turret hit, not 22.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
-- Nobody has flown `watchtower` by hand yet; only the autopilot has.
+- Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
   - Teams of two (2v2) on `the-bowl`, whose pads are long enough for two ships each. The sim knows two ships today.

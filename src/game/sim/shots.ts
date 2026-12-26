@@ -1,9 +1,8 @@
 import { BOMB, DT, GUN, SHIP, TURRET } from '../config.ts';
-import type { LossCause, Ship, Shot, ShotKind, World } from '../types.ts';
-import { damageShip } from './damage.ts';
-import { throwFragments } from './fragments.ts';
-import { digCircle, raycast } from './terrain.ts';
-import { dropUnmountedTurrets, removeTurrets } from './turrets.ts';
+import type { LossCause, Ship, Shot, ShotKind, Turret, World } from '../types.ts';
+import { damageShip, newAftermath, settleAftermath, type Aftermath } from './damage.ts';
+import { cos, hypot, sin } from './math.ts';
+import { raycast } from './terrain.ts';
 
 interface ShotSpec {
   speed: number;
@@ -16,7 +15,9 @@ interface ShotSpec {
   falls: boolean;
   /** Goes off when its life runs out, instead of just ending. */
   burstsAtEnd: boolean;
-  /** Seconds after launch before it can hit its owner directly, or null if it never can. */
+  /**
+   * Seconds after launch before it can hit its owner's team directly, or null if it never can.
+   */
   arming: number | null;
   fromTail: boolean;
 }
@@ -58,121 +59,186 @@ function hitCircle(
   return t <= 1 ? t : null;
 }
 
-function shipCanBeHit(shot: Shot, ship: Ship): boolean {
+function shipCanBeHit(world: World, shot: Shot, ship: Ship): boolean {
   if (!ship.alive || ship.grace > 0) return false;
-  if (ship.player !== shot.owner) return true;
+  if (world.ships[shot.owner]?.team !== ship.team) return true;
   const { arming, life } = SHOTS[shot.kind];
   return arming !== null && shot.life <= life - arming;
 }
 
-function hurtShip(world: World, ship: Ship, amount: number, cause: LossCause): void {
-  const { player, x, y } = ship;
-  if (!ship.alive || ship.grace > 0 || world.status !== 'playing' || amount <= 0) return;
-  world.events.push({ type: 'shipHit', player, x, y });
-  damageShip(world, ship, amount, cause);
+/** How a shot ended: on ships, a turret, the ground, or just by running out. */
+interface Strike {
+  shot: Shot;
+  ships: Ship[];
+  turret: Turret | null;
+  spent: boolean;
 }
 
-/** The shot ends at (x, y), having touched a ship, a turret (by index) or neither. */
-function detonate(
-  world: World,
-  shot: Shot,
-  x: number,
-  y: number,
-  ship: Ship | null,
-  turret: number,
-): void {
-  const { kind, owner } = shot;
-  const { damage, crater, blast } = SHOTS[kind];
-  const cause: LossCause = { by: 'shot', kind, owner };
-  const playing = world.status === 'playing';
-  let dug = false;
-  if (blast > 0) {
-    dug = digCircle(world.level.terrain, x, y, crater);
-    // Thrown from just short of what it struck, or a wall would swallow them all.
-    const back = 1.5 / (Math.hypot(shot.vx, shot.vy) || 1);
-    throwFragments(world, 'bomb', x - shot.vx * back, y - shot.vy * back);
-    // Arming only stops a direct hit: a bomb dropped very low still catches its owner in the blast.
-    for (const s of world.ships) {
-      const falloff = 1 - Math.hypot(s.x - x, s.y - y) / (blast + SHIP.radius);
-      hurtShip(world, s, damage * falloff, cause);
-    }
-    if (playing) {
-      for (const t of world.turrets) {
-        const falloff = 1 - Math.hypot(t.x - x, t.y - y) / (blast + TURRET.radius);
-        if (falloff > 0) t.hp -= damage * falloff;
-      }
-    }
-  } else if (ship) {
-    hurtShip(world, ship, damage, cause);
-  } else if (turret >= 0) {
-    const t = world.turrets[turret];
-    if (t && playing) t.hp -= damage;
-  } else {
-    dug = digCircle(world.level.terrain, x, y, crater);
-  }
-  world.events.push({ type: 'impact', kind, owner, x, y, dug });
-  removeTurrets(world, (t) => t.hp <= 0);
-  if (dug) dropUnmountedTurrets(world);
-}
-
-/** Moves a shot to (x1, y1), stopping at the first thing in the way. True if it ended. */
-export function sweepShot(world: World, shot: Shot, x1: number, y1: number): boolean {
+/** Moves a shot towards (x1, y1), stopping at the first thing in the way. Changes nothing else. */
+function sweep(world: World, shot: Shot, x1: number, y1: number): Strike | null {
   const { x: x0, y: y0 } = shot;
   let t = raycast(world.level.terrain, x0, y0, x1, y1);
-  let ship: Ship | null = null;
-  let turret = -1;
-  for (const s of world.ships) {
-    if (!shipCanBeHit(shot, s)) continue;
-    const hit = hitCircle(x0, y0, x1, y1, s.x, s.y, SHIP.radius);
-    if (hit !== null && (t === null || hit <= t)) {
-      t = hit;
-      ship = s;
-    }
+  // Every ship reached at the very same moment is hit.
+  let ships: Ship[] = [];
+  let turret: Turret | null = null;
+  for (const ship of world.ships) {
+    if (!shipCanBeHit(world, shot, ship)) continue;
+    const hit = hitCircle(x0, y0, x1, y1, ship.x, ship.y, SHIP.radius);
+    if (hit === null || (t !== null && hit > t)) continue;
+    if (hit !== t) ships = [];
+    t = hit;
+    ships.push(ship);
   }
   if (shot.owner >= 0) {
-    world.turrets.forEach((target, i) => {
+    for (const target of world.turrets) {
       const hit = hitCircle(x0, y0, x1, y1, target.x, target.y, TURRET.radius);
       if (hit !== null && (t === null || hit <= t)) {
         t = hit;
-        ship = null;
-        turret = i;
+        ships = [];
+        turret = target;
       }
-    });
+    }
   }
   if (t === null) {
     shot.x = x1;
     shot.y = y1;
-    return false;
+    return null;
   }
   shot.x = x0 + (x1 - x0) * t;
   shot.y = y0 + (y1 - y0) * t;
-  detonate(world, shot, shot.x, shot.y, ship, turret);
-  return true;
+  return { shot, ships, turret, spent: false };
 }
 
-export function stepShots(world: World): void {
-  const gravity = world.level.gravity;
-  world.shots = world.shots.filter((shot) => {
-    shot.life -= DT;
-    const { falls, burstsAtEnd } = SHOTS[shot.kind];
-    if (falls) shot.vy += gravity * DT;
-    if (sweepShot(world, shot, shot.x + shot.vx * DT, shot.y + shot.vy * DT)) return false;
-    if (shot.life > 0) return true;
-    const { kind, owner, x, y } = shot;
-    if (burstsAtEnd) detonate(world, shot, x, y, null, -1);
-    else world.events.push({ type: 'impact', kind, owner, x, y, dug: false });
-    return false;
+/** One step of flight. Null while the shot is still in the air. */
+function advance(world: World, shot: Shot): Strike | null {
+  shot.life -= DT;
+  const { falls, burstsAtEnd } = SHOTS[shot.kind];
+  if (falls) shot.vy += world.level.gravity * DT;
+  const strike = sweep(world, shot, shot.x + shot.vx * DT, shot.y + shot.vy * DT);
+  if (strike || shot.life > 0) return strike;
+  return { shot, ships: [], turret: null, spent: !burstsAtEnd };
+}
+
+interface Hit {
+  amount: number;
+  cause: LossCause;
+}
+
+/** All the damage that the shots of one step do, before any of it is applied. */
+interface Volley {
+  ships: Map<Ship, Hit[]>;
+  turrets: Map<Turret, number[]>;
+  after: Aftermath;
+}
+
+function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+}
+
+/** A bomb going off hurts everything near it, friend and foe. */
+function blast(world: World, volley: Volley, shot: Shot, cause: LossCause): void {
+  const { damage, blast: radius } = SHOTS[shot.kind];
+  const { x, y, vx, vy } = shot;
+  // Thrown from just short of what it struck, or a wall would swallow them all.
+  const back = 1.5 / (hypot(vx, vy) || 1);
+  volley.after.bursts.push({
+    source: 'bomb',
+    x: x - vx * back,
+    y: y - vy * back,
+    vx: 0,
+    vy: 0,
   });
+  for (const ship of world.ships) {
+    const falloff = 1 - hypot(ship.x - x, ship.y - y) / (radius + SHIP.radius);
+    if (falloff > 0) add(volley.ships, ship, { amount: damage * falloff, cause });
+  }
+  for (const turret of world.turrets) {
+    const falloff = 1 - hypot(turret.x - x, turret.y - y) / (radius + TURRET.radius);
+    if (falloff > 0) add(volley.turrets, turret, damage * falloff);
+  }
+}
+
+function collect(world: World, volley: Volley, { shot, ships, turret, spent }: Strike): void {
+  const { kind, owner, x, y } = shot;
+  const { damage, crater, blast: radius } = SHOTS[kind];
+  const cause: LossCause = { by: 'shot', kind, owner };
+  const event = { type: 'impact' as const, kind, owner, x, y, dug: false };
+  const dig = () =>
+    volley.after.craters.push({ x, y, r: crater, done: (dug) => (event.dug = dug) });
+  if (spent) {
+    // Ran out in mid air.
+  } else if (radius > 0) {
+    dig();
+    blast(world, volley, shot, cause);
+  } else if (ships.length > 0) {
+    for (const ship of ships) add(volley.ships, ship, { amount: damage, cause });
+  } else if (turret) {
+    add(volley.turrets, turret, damage);
+  } else {
+    dig();
+  }
+  world.events.push(event);
+}
+
+/** All damage, then all digging, turret losses and fragments. */
+function land(world: World, volley: Volley): void {
+  const playing = world.status === 'playing';
+  for (const ship of world.ships) {
+    const hits = volley.ships.get(ship) ?? [];
+    // Largest first, so that the order the shots were fired in changes nothing.
+    hits.sort((a, b) => b.amount - a.amount);
+    for (const { amount, cause } of hits) {
+      const { player, x, y } = ship;
+      if (!ship.alive || ship.grace > 0 || world.status !== 'playing') break;
+      world.events.push({ type: 'shipHit', player, x, y });
+      damageShip(world, ship, amount, cause, volley.after);
+    }
+  }
+  if (playing) {
+    for (const [turret, amounts] of volley.turrets) {
+      for (const amount of amounts.sort((a, b) => a - b)) turret.hp -= amount;
+    }
+  }
+  settleAftermath(world, volley.after);
+}
+
+/** A shot just fired: not yet moved out to its muzzle at (x, y). */
+export interface Launched {
+  shot: Shot;
+  x: number;
+  y: number;
+}
+
+/**
+ * Moves every shot, old and new, against the same ground and ships, and only then lets them all
+ * take effect. Two that hit in one step both count.
+ */
+export function stepShots(world: World, launched: readonly Launched[]): void {
+  const volley: Volley = { ships: new Map(), turrets: new Map(), after: newAftermath() };
+  const flying: Shot[] = [];
+  const settle = (shot: Shot, strike: Strike | null) => {
+    if (strike) collect(world, volley, strike);
+    else flying.push(shot);
+  };
+  for (const shot of world.shots) settle(shot, advance(world, shot));
+  for (const { shot, x, y } of launched) {
+    // The muzzle may already be beyond a thin wall, so sweep out to it first.
+    settle(shot, sweep(world, shot, x, y) ?? advance(world, shot));
+  }
+  world.shots = flying;
+  land(world, volley);
 }
 
 /** Fires from the ship, out of its nose or its tail as the kind requires. */
-export function launch(world: World, ship: Ship, kind: Exclude<ShotKind, 'turret'>): void {
+export function launch(world: World, ship: Ship, kind: Exclude<ShotKind, 'turret'>): Launched {
   const { speed, life, fromTail } = SHOTS[kind];
   const side = fromTail ? -1 : 1;
-  const sin = Math.sin(ship.angle) * side;
-  const cos = Math.cos(ship.angle) * side;
-  const x = ship.x + sin * (SHIP.radius + 1);
-  const y = ship.y - cos * (SHIP.radius + 1);
+  const ax = sin(ship.angle) * side;
+  const ay = cos(ship.angle) * side;
+  const x = ship.x + ax * (SHIP.radius + 1);
+  const y = ship.y - ay * (SHIP.radius + 1);
   const shot: Shot = {
     kind,
     owner: ship.player,
@@ -180,11 +246,10 @@ export function launch(world: World, ship: Ship, kind: Exclude<ShotKind, 'turret
     y: ship.y,
     prevX: x,
     prevY: y,
-    vx: ship.vx + sin * speed,
-    vy: ship.vy - cos * speed,
+    vx: ship.vx + ax * speed,
+    vy: ship.vy - ay * speed,
     life,
   };
   world.events.push({ type: 'shot', kind, owner: ship.player, x, y });
-  // The muzzle may already be beyond a thin wall, so sweep out to it first.
-  if (!sweepShot(world, shot, x, y)) world.shots.push(shot);
+  return { shot, x, y };
 }

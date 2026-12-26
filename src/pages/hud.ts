@@ -85,9 +85,10 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
       const low = ship.alive && fuel <= LOW_FUEL && world.status === 'playing';
       put(p, 'warning', low ? (fuel === 0 ? 'Out of fuel' : 'Low fuel') : '');
       if (duel) {
-        put(p, 'kills', String(ship.kills), (element) => {
-          element.textContent = String(ship.kills);
-          element.setAttribute('aria-label', `${ship.kills} of ${DUEL_KILLS}`);
+        const score = world.scores[ship.team] ?? 0;
+        put(p, 'kills', String(score), (element) => {
+          element.textContent = String(score);
+          element.setAttribute('aria-label', `${score} of ${DUEL_KILLS}`);
         });
       } else {
         const delivered = world.pods.filter((pod) => pod.state === 'delivered').length;

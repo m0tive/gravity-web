@@ -37,8 +37,11 @@ export interface Tones {
   dark: string;
 }
 
+/** By seat: 0 and 2 are one team, 1 and 3 the other. A team's number is its first seat. */
 const PLAYERS: Tones[] = [
   { light: C.silver, main: C.cyan, dark: C.cyanDark },
+  { light: C.cream, main: C.orange, dark: C.orangeDark },
+  { light: C.ice, main: C.cyan, dark: C.cyanDark },
   { light: C.cream, main: C.orange, dark: C.orangeDark },
 ];
 const NEUTRAL: Tones = { light: C.silver, main: C.violet, dark: C.slate };

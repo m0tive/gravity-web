@@ -15,7 +15,7 @@ From the original README, in order:
 ## 3. Core loop
 **Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. There is no time limit: a mission ends when every pod is home or no ships are left. The clock counts up and gives a best time to beat.
 
-**Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five kills. The arena is mostly dirt, so it falls apart as you play.
+**Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five. The arena is mostly dirt, so it falls apart as you play.
 
 ## 4. Flight and fighting
 - Turning is direct (no angular momentum); velocity is not. That is where the skill is.
@@ -30,6 +30,8 @@ From the original README, in order:
 - **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
 - **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
+- **Teams.** A duel is one against one or two against two; seats 0 and 2 are the left team, 1 and 3 the right. The score is the team's: a ship lost, however it was lost, is a point for the other. First to 5, or 10 with four ships; level at the target in the same step is a draw. A team's two ships share its pad and start side by side. Bullets pass through a team-mate; bomb blasts hurt everyone near. A player who leaves is out for good and scores nobody a point.
+- **Nobody goes first.** Each step runs in phases: all ships move over the same ground, then crash holes and damage, then collisions between every pair, then all shots find their hits, and only then damage, digging, turrets and fragments. Exact ties (nearest pod or turret target) take turns by tick.
 - All numbers are in `src/game/config.ts`.
 - What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
 
@@ -67,17 +69,20 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 
 A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, or `arctic`) only changes how it is painted.
 
-**The Bowl comes first:** an easy, open map with no guns, for learning to fly. It is nearly mirror-symmetric, with two long pads facing each other, after Gravity Power's battle maps, so that it can be an arena for two sides once two can play (`THE_BOWL_DUEL`).
+**The Bowl comes first:** an easy, open map with no guns, for learning to fly. It is nearly mirror-symmetric, with two long pads facing each other, after Gravity Power's battle maps, so that it can be an arena for two sides (`THE_BOWL_DUEL`).
 
 **First Descent is tall** (48 by 132 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with big islands to fly round and passages about 8 to 14 tiles wide; steel is kept for what has a job (short supports, turret mounts, thin beams buried in soil that stop a straight tunnel). Two fuel pads, about a third and two thirds down, make the climbs fair. The top third has no guns. The lower one watches the second fuel pad, so leaving it alive is costly.
 
 **The Watchtower** is the hardest, the same size: towers of snow with guns on their heads, shafts between them, and cross passages, open or plugged, so that you choose between a watched way round and a slow dug one. Four pods, two fuel pads.
 
+**The online Bowl** (`the-bowl-duel`, found with `findArena`) is the left half of The Bowl and its mirror image, rough edges included (`mirror` in the level source).
+
 **Views.** A phone on its side shows the whole width of a 48 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. A wide window rounds the scale up where rounding down would leave a small picture between broad walls. The touch controls lie over the foot of the view, so the camera may go past the bottom of a map by a quarter of the view height above 220 px, at most 140 px: a lot on an upright phone, little on its side or on a laptop. Keep the floor a few tiles above the bottom of the map. The ship is drawn a little above the middle, to show more of the ground below and to stay clear of the thumbs. Where a map is narrower than the view, the border rock carries on.
 
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
-- **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result. That makes it testable in Node and leaves room for online play later (lockstep or replayed inputs).
+- **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result, in every browser: engines differ in the last digit of `Math.sin` and friends, so the sim and level compiler use their own (`sim/math.ts`, held by a lint rule). That makes it testable in Node and lets online play send only buttons.
+- **Rewinding** (`sim/snapshot.ts`): a save is everything but the grid; the cells dug are listed so that they can be put back, and hashed as they go.
 - **Canvas 2D** (`src/game/render/`): the world is drawn into a low-resolution canvas and scaled up by a whole number, for chunky Amiga pixels and low cost on phones.
 - **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
 - **Sound** is synthesised with Web Audio; no audio files.

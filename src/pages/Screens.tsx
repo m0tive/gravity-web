@@ -114,7 +114,7 @@ function Dialog(props: Props & { state: SessionState }) {
   if (!result) return null;
 
   if (source.mode === 'duel') {
-    const [one, two] = session.world().ships;
+    const [one = 0, two = 0] = session.world().scores;
     return (
       <Overlay
         key="end"
@@ -124,8 +124,7 @@ function Dialog(props: Props & { state: SessionState }) {
         restart={session.restart}
         intro={
           <p className="score">
-            <span className="p1">{one?.kills ?? 0}</span> to{' '}
-            <span className="p2">{two?.kills ?? 0}</span>
+            <span className="p1">{one}</span> to <span className="p2">{two}</span>
           </p>
         }
       />
