@@ -5,7 +5,9 @@ import { createSession, type Session } from '../game/session.ts';
 import type { LevelSource } from '../game/types.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import { exposeSession } from './debug.ts';
+import Emblem from './Emblem.tsx';
 import Hud from './Hud.tsx';
+import { itemProps } from './menu.ts';
 import Screens from './Screens.tsx';
 import { otherScheme } from './touchScheme.ts';
 import { useTouchInUse } from './useTouchInUse.ts';
@@ -15,14 +17,17 @@ export default function GamePage() {
   const source = levelId ? findLevel(levelId) : undefined;
   if (!source) {
     return (
-      <main className="missing">
+      <main className="screen missing" data-menu>
+        <Emblem />
         <h1>No such cave</h1>
         <p>There is no mission at this address. It may have been renamed.</p>
-        <p>
-          <Link className="button button--main" to="/">
-            Choose a mission
-          </Link>
-        </p>
+        <ul className="menu">
+          <li className="tone-green">
+            <Link {...itemProps} data-cursor to="/">
+              Choose a mission
+            </Link>
+          </li>
+        </ul>
       </main>
     );
   }

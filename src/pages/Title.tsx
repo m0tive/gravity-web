@@ -1,4 +1,4 @@
-/** The logo, drawn from 5 by 7 blocks so that it needs no font or image file. */
+/** The logo, drawn from blocks 7 high so that it needs no font or image file. */
 const GLYPHS: Record<string, readonly string[]> = {
   G: ['01110', '11011', '11000', '11011', '11001', '11011', '01110'],
   R: ['11110', '11011', '11011', '11110', '11100', '11010', '11011'],
@@ -7,26 +7,42 @@ const GLYPHS: Record<string, readonly string[]> = {
   I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
   T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
   Y: ['11011', '11011', '11011', '01110', '00100', '00100', '00100'],
-  W: ['11011', '11011', '11011', '11011', '11111', '11111', '01010'],
+  // Wider than the rest, or it reads as a U.
+  W: ['1100011', '1100011', '1100011', '1101011', '1101011', '1111111', '0110110'],
   E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
   B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
 };
 
-function path(word: string): string {
+function path(word: string, only?: number): string {
+  let left = 0;
   return [...word]
-    .flatMap((letter, index) =>
-      (GLYPHS[letter] ?? []).flatMap((row, y) =>
-        [...row].map((on, x) => (on === '1' ? `M${index * 6 + x} ${y}h1v1h-1z` : '')),
-      ),
-    )
+    .flatMap((letter) => {
+      const rows = GLYPHS[letter] ?? [];
+      const start = left;
+      // A block of space between letters.
+      left += (rows[0]?.length ?? 0) + 1;
+      return rows.flatMap((row, y) =>
+        [...row].map((on, x) =>
+          on === '1' && (only ?? y) === y ? `M${start + x} ${y}h1v1h-1z` : '',
+        ),
+      );
+    })
     .join('');
 }
 
+/** A flat colour for each row of blocks, light at the top. */
+const STRIPES = ['#ffdd99', '#ffdd22', '#ffdd22', '#ee8822', '#ee8822', '#ee6611', '#ee6611'];
+
 const WORDS = [
-  { d: path('GRAVITY'), x: 0, y: 0 },
-  // Centred under the longer word: (41 - 17) / 2.
-  { d: path('WEB'), x: 12, y: 8 },
-];
+  { text: 'GRAVITY', x: 0, y: 0 },
+  // Centred under the longer word: (41 - 19) / 2.
+  { text: 'WEB', x: 11, y: 8 },
+].map(({ text, x, y }) => ({
+  x,
+  y,
+  d: path(text),
+  rows: STRIPES.map((_, row) => path(text, row)),
+}));
 
 export default function Title() {
   return (
@@ -35,7 +51,9 @@ export default function Title() {
         {WORDS.map((word) => (
           <g key={word.y} transform={`translate(${word.x} ${word.y})`}>
             <path d={word.d} transform="translate(0.45 0.45)" fill="#883311" />
-            <path d={word.d} fill="#ee8822" />
+            {STRIPES.map((fill, row) => (
+              <path key={row} d={word.rows[row]} fill={fill} />
+            ))}
           </g>
         ))}
       </svg>

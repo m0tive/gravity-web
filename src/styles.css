@@ -11,6 +11,17 @@
   --cyan: #22ccdd;
   --red: #ff6655;
   --line: #777777;
+  --blue: #8a96ff;
+  --green: #44dd44;
+  --yellow: #ffdd22;
+  --magenta: #ff66ff;
+  --pixel: 'GravityPixel', ui-monospace, monospace;
+  /*
+   * The pixel font's em is ten of its pixels. These sizes make each of those a whole number of
+   * device pixels, which keeps the letters sharp.
+   */
+  --small: 10px;
+  --medium: 20px;
   --mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   color-scheme: dark;
 }
@@ -21,6 +32,18 @@
 
 html {
   background: var(--bg);
+}
+
+@media (min-resolution: 1.5dppx) {
+  :root {
+    --small: 15px;
+  }
+}
+
+@media (min-resolution: 2.5dppx) {
+  :root {
+    --small: 13.3333px;
+  }
 }
 
 body {
@@ -49,58 +72,58 @@ a {
 
 h1,
 h2 {
+  font-family: var(--pixel);
+  font-weight: normal;
   line-height: 1.2;
   text-wrap: balance;
 }
 
-.button {
-  display: inline-flex;
+/* Menus: a black screen, a list, one bright colour a line and a red arrow. */
+
+.screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 9px 19px 11px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-weight: bold;
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.button:hover {
-  border-color: var(--violet);
-}
-
-.button--main {
-  border-color: var(--cream);
-  background: var(--orange);
-  color: var(--bg);
-}
-
-.button--main:hover {
-  border-color: var(--text);
-}
-
-/* Menu */
-
-.home,
-.missing {
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-}
-
-.missing {
+  min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   text-align: center;
 }
 
+.emblem {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: min(96vmin, 576px);
+  height: min(96vmin, 576px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Dark enough that every colour of text stays AA on top of it. */
+.emblem-planet {
+  fill: #0b1138;
+}
+
+.emblem-band {
+  fill: #070b26;
+}
+
+.emblem-orbit {
+  fill: #141e55;
+}
+
+.emblem-ship {
+  fill: #182360;
+}
+
 .title {
-  margin: 8px auto 4px;
-  max-width: 22rem;
+  width: min(22rem, 100%);
+  margin: 0 auto 4px;
 }
 
 .title svg {
@@ -109,87 +132,195 @@ h2 {
 }
 
 .pitch {
-  text-align: center;
+  max-width: 24rem;
+  margin: 8px auto 16px;
   color: var(--muted);
   text-wrap: balance;
 }
 
-.home h2 {
-  margin: 24px 0 10px;
-  font-size: 1rem;
-  color: var(--violet);
-}
-
-.home h2::after {
-  content: '';
-  display: block;
-  height: 4px;
-  margin-top: 6px;
-  background: var(--orange);
-}
-
-.play {
-  margin-top: 20px;
-  text-align: center;
-}
-
-.play-button {
-  width: 100%;
-  min-height: 68px;
-  font-size: 1.6rem;
-}
-
-.play p {
-  margin: 6px 0 0;
-}
-
-.levels {
+.menu {
+  --arrow: 30px;
   margin: 0;
   padding: 0;
   list-style: none;
+  font: var(--medium) / 1.2 var(--pixel);
+  text-align: left;
 }
 
-.levels a {
-  display: inline-flex;
+.menu li {
+  color: var(--tone, var(--text));
+}
+
+.menu [data-item] {
+  position: relative;
+  display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 44px;
   min-height: 44px;
+  padding: 4px 4px 4px var(--arrow);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The arrow is the focus mark. */
+.menu [data-item]:focus-visible {
+  outline: none;
+}
+
+.menu [data-item][data-cursor]::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 0;
+  width: 22px;
+  height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff3322' d='M0 3h5V0h1v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-1V6H0z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu [data-item][data-cursor]:focus::before {
+    animation: nudge 0.9s steps(1) infinite;
+  }
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (forced-colors: active) {
+  .menu [data-item]:focus-visible {
+    outline: 2px solid;
+  }
+}
+
+.tone-green {
+  --tone: var(--green);
+}
+
+.tone-blue {
+  --tone: var(--blue);
+}
+
+.tone-cyan {
+  --tone: var(--cyan);
+}
+
+.tone-magenta {
+  --tone: var(--magenta);
+}
+
+.tone-white {
+  --tone: var(--text);
+}
+
+.tone-yellow {
+  --tone: var(--yellow);
+}
+
+.tone-red {
+  --tone: var(--red);
 }
 
 .level-note {
+  display: block;
+  margin: -8px 0 4px;
+  padding-left: var(--arrow);
   color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.setting {
-  margin: 20px 0 0;
+  font: 12px/1.35 var(--mono);
 }
 
 .home footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.home footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
+  margin-top: 16px;
 }
 
 .build-tag {
-  width: 100%;
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+}
+
+.build-tag a {
+  display: inline-block;
+  min-width: 44px;
+  margin: -12px 0;
+  padding: 12px 0;
+}
+
+.missing h1 {
+  font-size: 30px;
+}
+
+/* The smallest phones, held upright: tighter, so that the whole list shows. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .home .title {
+    width: 15rem;
+  }
+
+  .home .pitch {
+    margin: 4px auto 8px;
+    font-size: 13px;
+  }
+
+  .home footer {
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .home .title {
+    width: 30rem;
+  }
+
+  .home .menu {
+    font-size: 30px;
+    --arrow: 40px;
+  }
+}
+
+/* A phone on its side: the title beside the list. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head menu'
+      'foot menu';
+    align-content: center;
+    align-items: center;
+    column-gap: 32px;
+  }
+
+  .home header {
+    grid-area: head;
+  }
+
+  .home nav {
+    grid-area: menu;
+  }
+
+  .home footer {
+    grid-area: foot;
+  }
 }
 
 /* Game */
 
 .game {
+  /* The gauge panel's height. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --strip: calc(64px + var(--safe-bottom));
+  --band: 0px;
   position: fixed;
   top: 0;
   left: 0;
@@ -206,7 +337,7 @@ h2 {
 
 .stage {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(var(--strip) + var(--band));
   overflow: hidden;
 }
 
@@ -225,21 +356,33 @@ h2 {
   z-index: 1;
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+  .game {
+    --strip: calc(50px + var(--safe-bottom));
+  }
+}
+
+/* On its side, the touch controls lie over the cave and stop above the panel. */
+@media (orientation: landscape) {
+  .game .touch-host {
+    bottom: var(--strip);
+  }
+}
+
 /*
  * Held upright, the touch controls get a band of their own under the cave, so that they never
  * cover what you are landing on. The heights go with those in game/input/input.css.
  */
 @media (orientation: portrait) {
   .game--touch {
+    /* The band below takes care of the safe area. */
+    --safe-bottom: 0px;
+    --strip: 64px;
     --band: calc(194px + env(safe-area-inset-bottom, 0px));
   }
 
   .game--touch.game--stick {
     --band: calc(146px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .game--touch .stage {
-    bottom: var(--band);
   }
 
   .game--touch::after {
@@ -264,159 +407,248 @@ h2 {
   display: none;
 }
 
+/* The gauge panel: a steel plate with black read-outs let into it. */
+
 .hud {
+  --hud-small: var(--small);
   position: absolute;
-  inset: 0;
+  right: 0;
+  bottom: var(--band);
+  left: 0;
   z-index: 2;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 6px;
+  height: var(--strip);
+  padding: 1px max(4px, env(safe-area-inset-right)) calc(1px + var(--safe-bottom))
+    max(4px, env(safe-area-inset-left));
+  border-top: 2px solid #929cc0;
+  background: #4a5578
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%235a668c' d='M0 0h31v2H2v29H0zM6 8h4v2H6zM18 20h6v2h-6zM22 6h2v2h-2z'/%3E%3Cpath fill='%23343c5a' d='M31 0h1v32H0v-1h31zM10 10h4v2h-4zM8 24h4v2H8zM24 22h2v2h-2z'/%3E%3Cpath fill='%23929cc0' d='M4 4h2v2H4zM26 26h2v2h-2z'/%3E%3C/svg%3E");
+  font: var(--hud-small) / 1 var(--pixel);
   pointer-events: none;
 }
 
 .hud--duel {
-  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr);
-}
-
-@media (orientation: landscape) {
-  .hud--duel {
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
-  }
+  --hud-small: 10px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 }
 
 .panel {
   position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  grid-template-areas: 'count bars readouts';
+  gap: 6px;
   min-width: 0;
-  padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  min-height: 0;
 }
 
-.hud--solo .panel,
-.panel--p1 {
-  padding-top: max(8px, env(safe-area-inset-top));
-}
-
-.panel-box {
-  width: min(12rem, 100%);
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  background: var(--hud);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.panel-box p,
-.stats,
-.stats dd {
+.panel p {
   margin: 0;
 }
 
-.panel-name {
-  font-weight: bold;
+.count,
+.bars,
+.readouts,
+.centre-labels {
+  background: #000000;
 }
 
-.panel--p1 .panel-name,
-.p1 {
-  color: var(--cyan);
+.count {
+  grid-area: count;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 0 3px;
+  white-space: nowrap;
 }
 
-.panel--p2 .panel-name,
-.p2 {
-  color: var(--orange);
+.count-label {
+  font-size: 10px;
+}
+
+.count-value {
+  color: var(--yellow);
+  font-size: 40px;
+  line-height: 1;
+  text-shadow: 3px 3px #883311;
+}
+
+.bars {
+  grid-area: bars;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-width: 0;
+  padding: 0 4px;
 }
 
 .gauge {
-  display: grid;
-  grid-template-columns: 3.6rem 1fr;
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.gauge-label {
+  width: 6ch;
 }
 
 .gauge-track {
   position: relative;
-  height: 9px;
-  border: 1px solid var(--muted);
-  background: var(--bg);
+  flex: 1;
+  height: 6px;
+  background: #222840;
 }
 
 .gauge-track::after {
   content: '';
   position: absolute;
-  inset: 1px;
+  inset: 0;
   background: var(--fill);
   transform: scaleX(var(--share, 1));
   transform-origin: left;
 }
 
-.gauge--fuel {
-  --fill: var(--orange);
+.gauge-track[data-tone='green'] {
+  --fill: var(--green);
 }
 
-.gauge--shield {
-  --fill: var(--cyan);
+.gauge-track[data-tone='yellow'] {
+  --fill: var(--yellow);
 }
 
-.gauge-track[data-low] {
+.gauge-track[data-tone='red'] {
   --fill: var(--red);
-  border-color: var(--red);
 }
 
-.speed {
-  color: var(--cyan);
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
-  min-height: 1.35em;
+.gauge-track[data-tone='blue'] {
+  --fill: #5566ff;
 }
 
-.speed[data-fast] {
-  color: var(--red);
+/* Bombs as pips: black gaps cut the bar into one piece for each. */
+.gauge--bombs .gauge-track {
+  --fill: var(--magenta);
 }
 
-.stats {
+.gauge--bombs .gauge-track::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px 0 0;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--pips) - 3px),
+    #000000 calc(100% / var(--pips) - 3px) calc(100% / var(--pips))
+  );
+}
+
+/* Low fuel: the bar and its plate flash. */
+.gauge--fuel:has([data-tone='red']) {
+  animation: flash 0.8s steps(1) infinite;
+}
+
+.readouts {
+  grid-area: readouts;
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 10px;
-  margin-top: 2px;
-}
-
-.stat {
-  display: flex;
-  gap: 4px;
-}
-
-.stat dt {
-  color: var(--muted);
-}
-
-.stat dd {
-  font-weight: bold;
-}
-
-.carry {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  justify-content: space-evenly;
+  width: 19.5ch;
+  padding: 0 4px;
+  white-space: nowrap;
 }
 
 .clock {
-  font-size: 15px;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.pods {
+  color: var(--cyan);
 }
 
 .cargo {
-  color: var(--violet);
-  font-weight: bold;
+  color: var(--magenta);
+}
+
+.speed {
+  min-height: 1em;
+  color: var(--green);
+}
+
+.speed[data-tone='yellow'] {
+  color: var(--yellow);
+}
+
+.speed[data-tone='red'] {
+  color: var(--red);
+}
+
+.p1,
+.panel--p1 .count-label {
+  color: var(--cyan);
+}
+
+.p2,
+.panel--p2 .count-label {
+  color: var(--orange);
+}
+
+/*
+ * A duel: one strip, the two sides mirrored about the labels. Bars are anchored at the middle and
+ * drain away from the screen's edges.
+ */
+.hud--duel .panel {
+  grid-template: minmax(0, 3fr) minmax(0, 1fr) / auto minmax(0, 1fr);
+  grid-template-areas:
+    'count bars'
+    'count readouts';
+  gap: 0 6px;
+}
+
+.hud--duel .panel--p2 {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'bars count'
+    'readouts count';
+}
+
+.hud--duel .panel--p1 .gauge-track::after {
+  transform-origin: right;
+}
+
+.hud--duel .panel--p1 .gauge--bombs .gauge-track::before {
+  inset: 0 0 0 -3px;
+  transform: scaleX(-1);
+}
+
+.hud--duel .readouts {
+  width: auto;
+  align-items: flex-end;
+}
+
+.hud--duel .panel--p2 .readouts {
+  align-items: flex-start;
+}
+
+.centre-labels {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr)) minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  padding: 0 4px;
 }
 
 .warning {
   position: absolute;
+  bottom: calc(100% + 10px);
   left: 50%;
-  top: 11rem;
-  margin: 0;
-  padding: 6px 16px;
-  border: 1px solid var(--bg);
+  padding: 6px 12px 4px;
+  border: 2px solid #000000;
   background: var(--red);
-  color: var(--bg);
-  font-size: 18px;
-  font-weight: bold;
+  color: #000000;
+  font-size: 20px;
   white-space: nowrap;
   transform: translateX(-50%);
   animation: flash 0.8s steps(1) infinite;
@@ -429,6 +661,78 @@ h2 {
 @keyframes flash {
   50% {
     background: var(--cream);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .count-value {
+    font-size: 30px;
+  }
+}
+
+/* The narrowest phones: smaller letters, so that the bars keep their length. */
+@media (max-width: 360px) {
+  .hud {
+    --hud-small: 10px;
+  }
+
+  .menu {
+    letter-spacing: -1px;
+  }
+
+  .build-tag {
+    font-size: 10px;
+  }
+}
+
+/* Room to spare: everything twice the size. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .hud {
+    --hud-small: 20px;
+    gap: 10px;
+  }
+
+  .panel {
+    gap: 10px;
+  }
+
+  .count {
+    min-width: 84px;
+  }
+
+  .count-value {
+    font-size: 50px;
+  }
+
+  .gauge-track {
+    height: 8px;
+  }
+
+  .hud--duel .panel {
+    grid-template: minmax(0, 1fr) / auto auto minmax(0, 1fr);
+    grid-template-areas: 'count readouts bars';
+  }
+
+  .hud--duel .panel--p2 {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'bars readouts count';
+  }
+
+  .hud--duel .readouts {
+    justify-content: center;
+    width: 15ch;
+  }
+
+  .centre-labels {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  .centre-speed {
+    display: none;
+  }
+
+  .warning {
+    font-size: 30px;
   }
 }
 
@@ -447,24 +751,25 @@ h2 {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--line);
-  background: var(--hud);
+  border: 2px solid var(--line);
+  background: #000000;
   color: var(--text);
   cursor: pointer;
   touch-action: manipulation;
 }
 
-/* Dialogs */
+/* Dialogs: the same black screen and list. */
 
 .overlay {
   position: absolute;
   inset: 0;
   z-index: 4;
+  isolation: isolate;
   display: flex;
   overflow-y: auto;
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  background: rgb(0 0 0 / 55%);
+  background: #000000;
   touch-action: pan-y;
 }
 
@@ -472,24 +777,13 @@ h2 {
   width: min(27rem, 100%);
   /* Centred, but still scrollable from the top when too tall. */
   margin: auto;
-  padding: 1px 19px 17px;
-  border: 1px solid var(--line);
-  background: var(--panel);
   text-align: center;
 }
 
-.dialog::before {
-  content: '';
-  display: block;
-  height: 5px;
-  margin: -1px -19px 0;
-  background: var(--orange);
-}
-
 .dialog h2 {
-  margin: 12px 0 8px;
-  color: var(--violet);
-  font-size: 1.35rem;
+  margin: 4px 0 12px;
+  color: var(--yellow);
+  font-size: 30px;
 }
 
 .dialog p {
@@ -497,9 +791,17 @@ h2 {
 }
 
 .dialog .score {
-  font-size: 2rem;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
+  font: 40px/1.2 var(--pixel);
+}
+
+.actions {
+  width: max-content;
+  max-width: 100%;
+  margin: 12px auto;
+}
+
+.dialog[data-waiting] [data-item] {
+  cursor: progress;
 }
 
 .note {
@@ -509,7 +811,7 @@ h2 {
 
 .controls {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 6px;
   border-collapse: collapse;
   font-size: 0.82rem;
   line-height: 1.35;
@@ -519,7 +821,7 @@ h2 {
 .controls th,
 .controls td {
   padding: 3px 6px 3px 0;
-  border-top: 1px solid #444444;
+  border-top: 1px solid #333333;
   vertical-align: top;
 }
 
@@ -529,59 +831,57 @@ h2 {
 }
 
 .controls tbody th {
-  color: var(--muted);
+  color: var(--cyan);
   font-weight: normal;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.actions .button--main {
-  flex-basis: 100%;
-}
-
-.dialog[data-waiting] .button {
-  cursor: progress;
-}
-
-@media (max-height: 460px) {
+/* A phone on its side: the words on the left, the list on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
   .dialog {
-    width: min(36rem, 100%);
-    padding-bottom: 11px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'title title'
+      'intro menu'
+      'extra menu';
+    column-gap: 28px;
+    width: min(46rem, 100%);
     font-size: 13px;
     line-height: 1.35;
   }
 
   .dialog h2 {
-    margin: 6px 0 2px;
-    font-size: 1.1rem;
+    grid-area: title;
+    margin: 0 0 8px;
   }
 
   .dialog p {
     margin: 4px 0;
   }
 
+  .intro {
+    grid-area: intro;
+  }
+
+  .extra {
+    grid-area: extra;
+  }
+
   .actions {
-    margin-top: 8px;
-  }
-
-  .actions .button--main {
-    flex-basis: auto;
-  }
-
-  .warning {
-    top: 4.5rem;
-    left: 75%;
+    grid-area: menu;
+    align-self: start;
+    margin: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .warning {
+  .warning,
+  .gauge--fuel:has([data-tone='red']) {
     animation: none;
+  }
+
+  .gauge--fuel:has([data-tone='red']) {
+    background: var(--cream);
   }
 }

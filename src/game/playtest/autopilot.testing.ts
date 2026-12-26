@@ -388,16 +388,18 @@ export function createPilot(style: PilotStyle): Pilot {
     }
     const target = pods[pod]!;
     doing = `pod ${pod + 1}`;
-    const turret = world.turrets[0];
-    if (style.fightTurret && turret && pod === 2) {
-      const dx = turret.x - me.x;
-      const dy = turret.y - me.y;
-      const dist = Math.hypot(dx, dy);
-      const seen =
-        dist < 130 &&
-        raycast(world.level.terrain, me.x, me.y, turret.x, turret.y - 6) === null &&
-        dy > -20;
-      if (seen) {
+    if (style.fightTurret) {
+      // The first turret in reach and in plain sight, on the floor or level with the ship.
+      const turret = world.turrets.find(
+        (t) =>
+          Math.hypot(t.x - me.x, t.y - me.y) < 130 &&
+          t.y - me.y > -20 &&
+          raycast(world.level.terrain, me.x, me.y, t.x, t.y - 6) === null,
+      );
+      if (turret) {
+        const dx = turret.x - me.x;
+        const dy = turret.y - me.y;
+        const dist = Math.hypot(dx, dy);
         doing = 'turret fight';
         anchor ??= { x: me.x, y: Math.min(me.y, turret.y - 25) };
         const nx = (dx / dist) * 270 - me.vx;

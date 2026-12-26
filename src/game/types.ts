@@ -36,6 +36,8 @@ export interface LevelSource {
   /** Seeds the rough edges of the caves, so a level always looks the same. */
   seed: number;
   gravity?: number;
+  /** Defaults to 'alien'. */
+  theme?: 'alien' | 'arctic';
   rows: string[];
 }
 
@@ -68,6 +70,7 @@ export interface Level {
   brief: string;
   mode: Mode;
   gravity: number;
+  theme: 'alien' | 'arctic';
   terrain: Terrain;
   pads: PadDef[];
   /** Start position (ship centre, resting on a pad) per player index. */

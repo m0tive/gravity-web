@@ -10,6 +10,7 @@ export function box(width = 300, height = 300, overrides: Partial<Level> = {}): 
     brief: '',
     mode: 'solo',
     gravity: 42,
+    theme: 'alien',
     terrain: { width, height, cells: new Uint8Array(width * height), dirty: [] },
     pads: [],
     starts: [{ x: width / 2, y: height / 2 }],

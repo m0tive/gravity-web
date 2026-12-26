@@ -1,16 +1,18 @@
 import { TILE } from '../config.ts';
-import { Material, type Ship, type Shot, type World } from '../types.ts';
+import { type Ship, type Shot, type World } from '../types.ts';
 import { placeArrow } from './arrows.ts';
 import { createCamera, updateCamera, viewOrigin, type Camera } from './camera.ts';
-import { BLAST_FRAME, Effects, RAMPS } from './effects.ts';
+import { findDecor, type Decor } from './decor.ts';
+import { BLAST_FRAME, Effects, rampsFor } from './effects.ts';
 import { computeLayout, type Layout } from './layout.ts';
 import { hash } from './noise.ts';
-import { isLandable, ROCK_TILE } from './paint.ts';
+import { ROCK_TILE } from './paint.ts';
 import { C, padColour, playerColour } from './palette.ts';
 import { MAX_PARTICLES } from './particles.ts';
 import { headingIndex, SHIP_REACH, shipFeet } from './shipArt.ts';
 import { ARROW_SIZE, canvasOf, createSprites, POD_SIZE, TURRET_SIZE } from './sprites.ts';
 import { createTerrainLayer, isSolid } from './terrainLayer.ts';
+import { themeOf } from './themes.ts';
 
 export interface Renderer {
   resize(): void;
@@ -37,23 +39,6 @@ function outsideTile(): HTMLCanvasElement {
   new Uint32Array(image.data.buffer).set(ROCK_TILE);
   ctx.putImageData(image, 0, 0);
   return canvas;
-}
-
-/** Spots on flat dirt where a little plant grows. Cosmetic, and gone once dug. */
-function findPlants(terrain: World['level']['terrain']): { x: number; y: number }[] {
-  const { width, height, cells } = terrain;
-  const plants: { x: number; y: number }[] = [];
-  let last = -99;
-  for (let y = 8; y < height; y++) {
-    for (let x = 8; x < width - 8; x++) {
-      const i = y * width + x;
-      if (cells[i] !== Material.Dirt || cells[i - width] !== Material.Empty) continue;
-      if (hash(x, y, 5) > 0.012 || Math.abs(x - last) < 24 || !isLandable(terrain, x, y)) continue;
-      plants.push({ x, y });
-      last = x;
-    }
-  }
-  return plants;
 }
 
 /** A filled disc in whole pixels, or just its rim when `hole` is positive. */
@@ -84,10 +69,12 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
   const ctx: CanvasRenderingContext2D = context;
 
   const { terrain, pads, mode, starts } = world.level;
-  const layer = createTerrainLayer(terrain, pads);
-  const sprites = createSprites(Math.max(1, world.ships.length));
+  const theme = themeOf(world.level.theme);
+  const layer = createTerrainLayer(terrain, pads, theme);
+  const sprites = createSprites(Math.max(1, world.ships.length), theme);
+  const ramps = rampsFor(theme);
   const outsidePattern = ctx.createPattern(outsideTile(), 'repeat')!;
-  const plants = findPlants(terrain);
+  const decor: Decor[] = findDecor(terrain, theme, [...world.turrets, ...world.pods]);
   const effects = new Effects();
   const cameras: Camera[] = [createCamera(), createCamera()];
   const solid = (x: number, y: number) => isSolid(terrain, x, y);
@@ -126,24 +113,28 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
   }
 
-  function drawPlants() {
-    for (const plant of plants) {
-      if (!solid(plant.x, plant.y) || solid(plant.x, plant.y - 1)) continue;
-      ctx.drawImage(sprites.plant, plant.x - 3, plant.y - sprites.plant.height);
+  function drawDecor() {
+    for (const item of decor) {
+      if (!item.standing(terrain)) continue;
+      const image = item.kind === 'plant' ? sprites.plant : sprites.drips[item.variant]!;
+      ctx.drawImage(image, item.left, item.top);
     }
   }
 
-  /** A lamp at each end of a pad, taking turns. */
+  /** An upright post at each end of a pad with a lamp on it, the lamps taking turns. */
   function drawPads() {
     const on = Math.floor(time * 2.2) % 2 === 0;
     for (const pad of pads) {
       const colour = padColour(pad.owner);
       const y = Math.round(pad.y);
       for (const [end, x] of [pad.x, pad.x + pad.width - 2].entries()) {
-        ctx.fillStyle = C.grey;
-        ctx.fillRect(x, y - 2, 2, 2);
+        ctx.fillStyle = C.ice;
+        ctx.fillRect(x, y - 5, 1, 5);
+        ctx.fillStyle = C.azure;
+        ctx.fillRect(x + 1, y - 5, 1, 5);
         ctx.fillStyle = on === (end === 0) ? colour.main : colour.dark;
-        ctx.fillRect(x, y - 4, 2, 2);
+        ctx.fillRect(x - 1, y - 8, 4, 3);
+        ctx.fillRect(x, y - 9, 2, 1);
       }
     }
   }
@@ -154,14 +145,18 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
       if (turret.hp <= 0) continue;
       const x = Math.round(turret.x);
       const y = Math.round(turret.y);
-      // Barrel first, so that the dome covers its root.
+      ctx.drawImage(sprites.turret(turret.angle), x - half, y - half);
       const ax = Math.sin(turret.aim);
       const ay = -Math.cos(turret.aim);
-      for (let k = 3; k <= 10; k++) {
-        ctx.fillStyle = k > 8 ? C.red : C.silver;
+      // A black sleeve first keeps the barrel clear of red ground.
+      ctx.fillStyle = C.black;
+      for (let k = 6; k <= 11; k++) {
+        ctx.fillRect(Math.round(x + ax * k) - 2, Math.round(y + ay * k) - 2, 4, 4);
+      }
+      for (let k = 2; k <= 11; k++) {
+        ctx.fillStyle = k > 9 ? C.yellow : k < 4 ? C.grey : C.silver;
         ctx.fillRect(Math.round(x + ax * k) - 1, Math.round(y + ay * k) - 1, 2, 2);
       }
-      ctx.drawImage(sprites.turret(turret.angle), x - half, y - half);
     }
   }
 
@@ -263,7 +258,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const life = p.life[i]!;
       if (life <= 0) continue;
-      const colours = RAMPS[p.ramp[i]!]!;
+      const colours = ramps[p.ramp[i]!]!;
       const age = 1 - life / p.span[i]!;
       ctx.fillStyle = colours[Math.min(colours.length - 1, Math.floor(age * colours.length))]!;
       const size = p.size[i]!;
@@ -388,7 +383,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     const sh = Math.min(height, camY + view.h) - sy;
     if (sw > 0 && sh > 0) ctx.drawImage(layer.canvas, sx, sy, sw, sh, sx, sy, sw, sh);
 
-    drawPlants();
+    drawDecor();
     drawPads();
     drawTurrets();
     drawPods();

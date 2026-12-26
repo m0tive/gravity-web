@@ -10,3 +10,26 @@ export function clockText(seconds: number): string {
 export function percent(value: number, full: number): number {
   return Math.ceil(Math.min(1, Math.max(0, value / full)) * 100);
 }
+
+export type Tone = 'green' | 'yellow' | 'red';
+
+/** The shield bar's colour: yellow under half, red under a quarter. */
+export function shieldTone(share: number): Tone {
+  return share < 25 ? 'red' : share < 50 ? 'yellow' : 'green';
+}
+
+export interface Readout {
+  text: string;
+  tone: Tone;
+}
+
+/**
+ * The speed and landing read-out. Below `safe` nothing hurts; below `max` only the legs can take
+ * it.
+ */
+export function speedReadout(speed: number, safe: number, max: number): Readout {
+  const whole = Math.round(speed);
+  if (whole > max) return { text: `${whole} fast`, tone: 'red' };
+  if (whole > safe) return { text: `${whole} ok to land`, tone: 'yellow' };
+  return { text: `${whole} safe`, tone: 'green' };
+}

@@ -88,9 +88,7 @@ export function validateLevel(source: LevelSource): string[] {
       const char = line.charAt(col);
       if (!KNOWN.includes(char)) errors.push(`${at(col, row)}: unknown character '${char}'`);
       const edge = row === 0 || col === 0 || row === rows.length - 1 || col === width - 1;
-      if (edge && !isWall(char)) {
-        errors.push(`${at(col, row)}: the outer border must be rock or dirt`);
-      }
+      if (edge && char !== '#') errors.push(`${at(col, row)}: the outer border must be rock '#'`);
       if (char === 'o') pods++;
       if (char === 'T' && !findMount(rows, col, row)) {
         errors.push(`${at(col, row)}: turret has no rock or dirt beside it`);
@@ -133,96 +131,104 @@ export function validateLevel(source: LevelSource): string[] {
   return errors;
 }
 
-/** Noise added to the smoothed tile field. Fills less than it carves, so passages stay open. */
-const MAX_FILL = 0.18;
-const MAX_CARVE = 0.3;
+/** Noise added to the smoothed dirt field. Fills less than it carves, so passages stay open. */
+const MAX_FILL = 0.12;
+const MAX_CARVE = 0.2;
+/** How much of that noise floors lose, so that flat ground can be landed on. */
 const FLOOR_DAMPING = 0.75;
+/** Loose clumps of dirt, or holes in it, smaller than this many pixels are tidied away. */
+const SPECK = 120;
 
 function roughness(x: number, y: number, seed: number): number {
-  const n =
-    0.24 * valueNoise(x, y, 23, seed) +
-    0.16 * valueNoise(x, y, 10, seed + 1) +
-    0.07 * valueNoise(x, y, 4.5, seed + 2);
+  const n = 0.2 * valueNoise(x, y, 26, seed) + 0.07 * valueNoise(x, y, 11, seed + 1);
   return Math.max(-MAX_CARVE, Math.min(MAX_FILL, n));
 }
 
-/** Material of a tile's text: pads and everything outside the map behave as rock in the field. */
-function tileMaterial(char: string): Material {
-  if (char === '+') return Material.Dirt;
-  return char === '#' || PAD_CHARS.includes(char) ? Material.Rock : Material.Empty;
+/** Weights of a quadratic B-spline at offset `t` (-0.5 to 0.5) from the middle tile. */
+function spline(t: number): [number, number, number] {
+  return [0.5 * (0.5 - t) ** 2, 0.75 - t * t, 0.5 * (0.5 + t) ** 2];
 }
 
-function roughen(rows: readonly string[], seed: number): Terrain {
+/**
+ * Rock is built: square blocks exactly on the tile grid. Dirt is soft: the dirt tiles are
+ * blurred into round blobs, which fill into any block they touch.
+ */
+function shape(rows: readonly string[], seed: number): Terrain {
   const cols = rows[0]?.length ?? 0;
   const width = cols * TILE;
   const height = rows.length * TILE;
   const cells = new Uint8Array(width * height);
 
-  // Tile materials with a one tile rock margin, so lookups never leave the grid.
-  const stride = cols + 2;
-  const tiles = new Uint8Array(stride * (rows.length + 2)).fill(Material.Rock);
-  rows.forEach((line, row) => {
-    for (let col = 0; col < cols; col++) {
-      tiles[(row + 1) * stride + col + 1] = tileMaterial(line.charAt(col));
-    }
-  });
-  const tile = (col: number, row: number): number => tiles[(row + 1) * stride + col + 1] ?? 2;
-
-  const uniform = (col: number, row: number): boolean => {
-    const here = tile(col, row);
-    for (let r = Math.max(-1, row - 1); r <= Math.min(rows.length, row + 1); r++) {
-      for (let c = Math.max(-1, col - 1); c <= Math.min(cols, col + 1); c++) {
-        if (tile(c, r) !== here) return false;
-      }
-    }
-    return true;
+  /** What a tile is in the field. A pad counts only when it rests on something. */
+  const tile = (col: number, row: number): Material => {
+    const char = charAt(rows, col, row);
+    if (char === '+') return Material.Dirt;
+    if (char === '#') return Material.Rock;
+    if (PAD_CHARS.includes(char) && isWall(charAt(rows, col, row + 1))) return Material.Rock;
+    return Material.Empty;
   };
 
-  const pixel = (x: number, y: number): Material => {
-    // Bilinear blend of the four nearest tile centres: rounds every corner.
-    const gx = (x + 0.5) / TILE - 0.5;
-    const gy = (y + 0.5) / TILE - 0.5;
-    const col = Math.floor(gx);
-    const row = Math.floor(gy);
-    const fx = gx - col;
-    const fy = gy - row;
-    const a = tile(col, row);
-    const b = tile(col + 1, row);
-    const c = tile(col, row + 1);
-    const d = tile(col + 1, row + 1);
-    const wa = (1 - fx) * (1 - fy);
-    const wb = fx * (1 - fy);
-    const wc = (1 - fx) * fy;
-    const wd = fx * fy;
-    const solid = (a && wa) + (b && wb) + (c && wc) + (d && wd);
-    // Floors are roughened much less than walls, so that flat ground can be landed on.
-    const floor = Math.max(0, (c ? 1 : 0) + (d ? 1 : 0) - (a ? 1 : 0) - (b ? 1 : 0)) / 2;
-    const noise = roughness(x, y, seed) * (1 - FLOOR_DAMPING * floor);
-    if (solid === 0 || solid + noise <= 0.5) return Material.Empty;
-
-    // The dirt/rock boundary gets a wobble of its own.
-    const dirt =
-      (a === Material.Dirt ? wa : 0) +
-      (b === Material.Dirt ? wb : 0) +
-      (c === Material.Dirt ? wc : 0) +
-      (d === Material.Dirt ? wd : 0);
-    const wobble = 0.5 * valueNoise(x, y, 14, seed + 3) + 0.16 * valueNoise(x, y, 6, seed + 4);
-    return dirt / solid + wobble > 0.5 ? Material.Dirt : Material.Rock;
-  };
-
+  const around = new Array<Material>(9);
   for (let row = 0; row < rows.length; row++) {
     for (let col = 0; col < cols; col++) {
-      const flat = uniform(col, row);
+      for (let i = 0; i < 9; i++) around[i] = tile(col + (i % 3) - 1, row + Math.floor(i / 3) - 1);
+      const here = around[4] ?? Material.Empty;
+      const flat =
+        here === Material.Rock || !around.includes(Material.Dirt)
+          ? here === Material.Rock
+            ? Material.Rock
+            : Material.Empty
+          : around.every((m) => m !== Material.Empty)
+            ? Material.Dirt
+            : null;
       for (let y = row * TILE; y < (row + 1) * TILE; y++) {
-        if (flat) {
-          cells.fill(tile(col, row), y * width + col * TILE, y * width + (col + 1) * TILE);
-        } else {
-          for (let x = col * TILE; x < (col + 1) * TILE; x++) cells[y * width + x] = pixel(x, y);
+        if (flat !== null) {
+          cells.fill(flat, y * width + col * TILE, y * width + (col + 1) * TILE);
+          continue;
+        }
+        const wy = spline((y + 0.5) / TILE - row - 0.5);
+        for (let x = col * TILE; x < (col + 1) * TILE; x++) {
+          const wx = spline((x + 0.5) / TILE - col - 0.5);
+          let solid = 0;
+          let slope = 0;
+          for (let i = 0; i < 9; i++) {
+            if (around[i] === Material.Empty) continue;
+            const w = (wx[i % 3] ?? 0) * (wy[Math.floor(i / 3)] ?? 0);
+            solid += w;
+            slope += i >= 6 ? 1 : i < 3 ? -1 : 0;
+          }
+          const floor = Math.max(0, slope) / 3;
+          const noise = roughness(x, y, seed) * (1 - FLOOR_DAMPING * floor);
+          if (solid > 0 && solid + noise > 0.5) cells[y * width + x] = Material.Dirt;
         }
       }
     }
   }
+  tidy(cells, width, Material.Dirt, Material.Empty);
+  tidy(cells, width, Material.Empty, Material.Dirt);
   return { width, height, cells, dirty: [] };
+}
+
+/** Turns every patch of `from` smaller than SPECK, touching no rock, into `to`. */
+function tidy(cells: Uint8Array, width: number, from: Material, to: Material): void {
+  const seen = new Uint8Array(cells.length);
+  const patch: number[] = [];
+  for (let start = 0; start < cells.length; start++) {
+    if (seen[start] || cells[start] !== from) continue;
+    seen[start] = 1;
+    patch.length = 0;
+    patch.push(start);
+    let anchored = false;
+    for (const i of patch) {
+      for (const j of [i - 1, i + 1, i - width, i + width]) {
+        if (cells[j] === Material.Rock) anchored ||= from === Material.Dirt;
+        if (cells[j] !== from || seen[j]) continue;
+        seen[j] = 1;
+        patch.push(j);
+      }
+    }
+    if (!anchored && patch.length < SPECK) for (const i of patch) cells[i] = to;
+  }
 }
 
 function fillRect(terrain: Terrain, rect: Rect, material: Material): void {
@@ -250,7 +256,7 @@ export function compileLevel(source: LevelSource): Level {
   }
 
   const { rows, seed, mode } = source;
-  const terrain = roughen(rows, seed);
+  const terrain = shape(rows, seed);
   const turrets: TurretDef[] = [];
   const pods: Point[] = [];
   /** Kept exactly as written: air first, then the walls that must be there. */
@@ -307,9 +313,11 @@ export function compileLevel(source: LevelSource): Level {
     for (let i = 0; i < run.length; i++) {
       const below = charAt(rows, run.col + i, run.row + 1);
       const tx = x + i * TILE;
+      // Over a drop the pad is a bare girder; otherwise what is below comes up to meet it.
+      if (!isWall(below)) continue;
       walls.push({
         rect: { x: tx, y: y + PAD_SLAB, w: TILE, h: TILE - PAD_SLAB },
-        material: isWall(below) ? wallMaterial(run.col + i, run.row + 1) : Material.Metal,
+        material: wallMaterial(run.col + i, run.row + 1),
       });
     }
     walls.push({ rect: { x, y, w, h: PAD_SLAB }, material: Material.Metal });
@@ -324,6 +332,7 @@ export function compileLevel(source: LevelSource): Level {
     brief: source.brief,
     mode,
     gravity: source.gravity ?? GRAVITY,
+    theme: source.theme ?? 'alien',
     terrain,
     pads,
     starts,

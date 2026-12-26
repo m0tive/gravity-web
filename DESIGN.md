@@ -38,7 +38,7 @@ From the original README, in order:
 | Fire | Space | Space or F | Enter or `/` |
 | Bomb | S, Down or Shift | S | Down |
 
-Escape or P pauses; R restarts from the pause and end screens. Everything works from the keyboard alone, with no trackpad. W and S share a finger, so thrust and bomb together is what Shift is for.
+Escape or P pauses; R restarts from the pause and end screens. Everything works from the keyboard alone, with no trackpad. In every menu a red arrow marks one line: Up/Down or W/S move it (the mouse and a finger take it too) and Enter or Space takes that line. W and S share a finger, so thrust and bomb together is what Shift is for.
 
 **Touch has two schemes,** chosen in a setting, until a real phone tells us which one wins:
 - **Buttons (default):** left thumb has two turn zones; right thumb has a pad with FIRE above, BURN below and a strip between that does both, so the thumb rolls. BOMB sits up and to the left. Turning never starts the engine, which matters when landing.
@@ -49,10 +49,12 @@ In portrait the controls have their own band under the play field, so thumbs don
 ## 6. Levels
 Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps them easy to edit by hand, review in a diff and, later, write from an editor.
 
+**Soft ground is organic, built things are square** (after Gravity Power). Nearly all ground is dirt, rounded and diggable. Whatever can't be destroyed looks constructed: square blocks, beams, girders. A player can tell at a glance what a shot will do. Since a gun can tunnel through dirt, beams are what stop one straight tunnel from solving a level.
+
 | Char | Meaning |
 |---|---|
-| `#` | rock |
-| `+` | dirt |
+| `#` | rock: an exact square block, never roughened. The outer border must be `#` |
+| `+` | dirt: blurred into rounded blobs that fill into any block they touch; stray specks are tidied away |
 | `.` | empty |
 | `=` | home pad, a horizontal run of at least 3 (solo: player 1's). The pad surface is the top of the tile |
 | `-` | neutral pad, anyone may refuel |
@@ -60,7 +62,7 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 | `T` | turret; attaches to the solid neighbour, preferring the floor, then ceiling, then sides |
 | `o` | pod |
 
-Ships start resting at the middle of their own pad. The compiler roughens tile edges with seeded noise so caves don't look like tiles. Floors get only a quarter of the noise that walls and ceilings get, so a flat run of floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written.
+A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, or `arctic`) only changes how it is painted.
 
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
@@ -71,13 +73,17 @@ Ships start resting at the middle of their own pad. The compiler roughens tile e
 - `types.ts` is the contract between the parts; events flow one way, from sim to renderer and sound.
 
 ## 8. Look
-Retro and flat, in the manner of the Amiga originals (studied for style only; every pixel here is our own). Very few colours, flat areas, black space, one small repeating texture per material and hard jagged edges. No gradients, glow, soft light, transparency or parallax in the game world.
+Retro and flat, in the manner of the Amiga originals, closest to Gravity Power (studied for style only; every pixel here is our own). Few colours, flat areas, black space with a few stars, 1px world pixels. No gradients, glow, soft light, transparency or parallax in the game world.
 
-- **One palette** of 20 colours in `src/game/render/palette.ts`; every world pixel comes from it, and a test holds the renderer to that.
-- **Ship:** a small triangle, nose up, with a notch in its base so that the two rear corners read as legs, `LANDING.legSpan` apart. Light 1px edge, flat body (cyan for player 1, orange for player 2), white nose. 32 headings from five hand-drawn ones (`shipArt.ts`), mirrored and turned.
-- **Terrain:** brown clods for dirt, grey-blue angular stones for rock, each a 16x16 tile. A 1px cream line marks ground flat enough to land on; fresh craters get a 1px dark edge. A few small plants on flat dirt, gone once dug.
-- **Objects:** pads are a flat metal line with a lamp at each end in the owner's colour; pods are square canisters with a blinking core. Explosions are flat discs and rings stepping white, yellow, orange, red, with square debris.
-- **HUD, menus and touch controls:** black panels, solid single-colour bars, 1px borders, square corners.
+- **One palette** of at most 32 colours in `src/game/render/palette.ts`; every world pixel comes from it, and a test holds the renderer to that.
+- **Soft ground against built things** must be unmistakable at a glance.
+  - Dirt (diggable) is one organic material per world: a small repeating 16x16 texture in tones of one hue, with a lighter rim 2px deep along its whole contour and a dark seam where it meets blocks. A fresh crater gets the same rim.
+  - Rock and metal (indestructible) are built: blue cut blocks on the 16px grid, lit from the top left; metal is a cross-braced, riveted plate.
+- **Themes** (`themes.ts`, chosen by `theme` in the level): a ground texture, its four tones, what stands on flat ground and what hangs from ceilings. `alien` (default) is red bubbly ground with small palms and drips; `arctic` is pale lilac speckled snow with snowy firs and icicles. Decorations are placed deterministically, have no collision, and go when their ground is dug (`decor.ts`).
+- **Landable ground** carries a 1px yellow line, with a 1px dark seam under it on dirt so that it stands clear of the rim.
+- **Ship:** a small triangle, nose up, with a notch in its base so that the two rear corners read as legs, `LANDING.legSpan` apart. A black edge above and beside sets it off from bright ground. Player 1 is white and grey with a cyan canopy and nose; player 2 is orange with a white nose. 32 headings from five hand-drawn ones (`shipArt.ts`), mirrored and turned.
+- **Objects:** a pad is a girder (double blue rail with zigzag bracing, struts beneath, a post at each end with a lamp in the owner's colour), painted only on cells that really are solid. Turrets are a barrel on a swivel on a blue block. Pods are small outlined crates with a blinking core. Explosions are flat discs and rings stepping white, yellow, orange, red, with square debris in the colours of what was hit.
+- **HUD and menus:** a flat steel gauge strip under the cave, thin bars in one colour each, a big yellow number for ships left (kills in a duel). Menus are black with a faint emblem, one bright colour per line and a red arrow. Headings and labels use our own pixel font (`src/pages/pixelFont.ts`), built in code; longer text stays monospace. Touch controls are black with 1px borders.
 
 ## 9. Milestones
 - **M1 (now):** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It has to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. The local duel, more missions and further sound work wait.

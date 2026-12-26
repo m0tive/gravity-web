@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import Emblem from './Emblem.tsx';
+import { current, itemProps, menuKey, setCursor } from './menu.ts';
 
 export interface Action {
   label: string;
@@ -13,10 +15,16 @@ interface Props {
   delayMs?: number;
   /** What the R key does, where it does anything. */
   restart?: () => void;
+  /** Above the menu: what has happened, or what to do. */
+  intro?: ReactNode;
+  /** Below it: reference. */
   children?: ReactNode;
 }
 
-export default function Overlay({ title, actions, delayMs = 0, restart, children }: Props) {
+/** One bright colour a line, in this order. */
+const TONES = ['green', 'yellow', 'cyan', 'magenta', 'red'];
+
+export default function Overlay({ title, actions, delayMs = 0, restart, intro, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const armed = useRef(delayMs === 0);
   const heading = useId();
@@ -24,7 +32,11 @@ export default function Overlay({ title, actions, delayMs = 0, restart, children
   useEffect(() => {
     const element = box.current;
     if (!element) return;
-    element.querySelector('button')?.focus({ preventScroll: true });
+    const first = element.querySelector<HTMLElement>('[data-item]');
+    if (first) {
+      setCursor(element, first);
+      first.focus({ preventScroll: true });
+    }
     armed.current = delayMs === 0;
     const timer = setTimeout(() => {
       armed.current = true;
@@ -38,15 +50,15 @@ export default function Overlay({ title, actions, delayMs = 0, restart, children
         if (!event.repeat && armed.current) restart?.();
         return;
       }
+      if (event.type === 'keydown' && menuKey(element, event)) {
+        // The ship's keyboard must not hear these, or a tap would still be waiting on resume.
+        event.stopPropagation();
+        return;
+      }
       if (!['Enter', 'NumpadEnter', 'Space'].includes(event.code)) return;
       event.preventDefault();
       if (event.type !== 'keydown' || event.repeat || !armed.current) return;
-      const focused = document.activeElement;
-      const target =
-        focused instanceof HTMLButtonElement && element.contains(focused)
-          ? focused
-          : element.querySelector('button');
-      target?.click();
+      current(element)?.click();
     };
     window.addEventListener('keydown', press, true);
     window.addEventListener('keyup', press, true);
@@ -59,12 +71,14 @@ export default function Overlay({ title, actions, delayMs = 0, restart, children
 
   return (
     <div className="overlay">
+      <Emblem />
       <div
         className="dialog"
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby={heading}
+        data-menu
         data-waiting={delayMs > 0 ? '' : undefined}
         onClickCapture={(event) => {
           if (armed.current) return;
@@ -73,20 +87,18 @@ export default function Overlay({ title, actions, delayMs = 0, restart, children
         }}
       >
         <h2 id={heading}>{title}</h2>
-        {children}
-        <div className="actions">
+        {intro && <div className="intro">{intro}</div>}
+        <ul className="menu actions">
           {actions.map((action, index) => (
-            <button
-              // By place, so that a button keeps focus when its label changes.
-              key={index}
-              type="button"
-              className={index === 0 ? 'button button--main' : 'button'}
-              onClick={action.run}
-            >
-              {action.label}
-            </button>
+            // By place, so that a button keeps focus when its label changes.
+            <li key={index} className={`tone-${TONES[index % TONES.length]}`}>
+              <button {...itemProps} type="button" onClick={action.run}>
+                {action.label}
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
+        {children && <div className="extra">{children}</div>}
       </div>
     </div>
   );

@@ -4,11 +4,10 @@
  */
 import { DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
 import type { World } from '../game/types.ts';
-import { clockText, percent } from './format.ts';
+import { clockText, percent, shieldTone, speedReadout } from './format.ts';
 
 /** At or below this share, the warning shows. */
 const LOW_FUEL = 20;
-const LOW_SHIELD = 30;
 
 export function createHudWriter(root: HTMLElement): (world: World, seconds: number) => void {
   const written = new Map<string, string>();
@@ -38,18 +37,19 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
     const before = shields.get(player);
     shields.set(player, shield);
     if (before === undefined || shield > before - 0.5) return;
+    // The bar and its plate flash white, then red, and are done: flat steps, nothing moves.
     elements
       .get(`${player}:shield`)
-      ?.parentElement?.animate(
-        [{ backgroundColor: '#ff7a7a' }, { backgroundColor: 'rgb(255 122 122 / 0%)' }],
-        { duration: 500, easing: 'ease-in' },
-      );
+      ?.animate([{ backgroundColor: '#ffffff' }, { backgroundColor: '#ff6655' }], {
+        duration: 500,
+        easing: 'steps(2, jump-none)',
+      });
   };
 
-  const gauge = (player: number, name: string, share: number, low: boolean) => {
-    put(player, name, `${share}${low ? '!' : ''}`, (element) => {
+  const gauge = (player: number, name: string, share: number, tone: string) => {
+    put(player, name, `${share}:${tone}`, (element) => {
       element.style.setProperty('--share', String(share / 100));
-      element.toggleAttribute('data-low', low);
+      element.setAttribute('data-tone', tone);
       element.setAttribute('aria-valuenow', String(share));
     });
   };
@@ -59,27 +59,36 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
       const p = ship.player;
       const fuel = percent(ship.fuel, SHIP.fuel);
       const shield = percent(ship.shield, SHIP.shield);
-      gauge(p, 'fuel', fuel, fuel <= LOW_FUEL);
-      gauge(p, 'shield', shield, shield <= LOW_SHIELD);
+      gauge(p, 'fuel', fuel, fuel <= LOW_FUEL ? 'red' : 'blue');
+      gauge(p, 'shield', shield, shieldTone(shield));
       hit(p, ship.shield);
-      const speed = Math.round(Math.hypot(ship.vx, ship.vy));
-      const fast = speed > LANDING.maxSpeed;
-      const text = !ship.alive
-        ? ''
-        : ship.landed
-          ? 'Landed'
-          : // Below the first limit nothing hurts; below the second only the legs can take it.
-            `Speed ${speed} ${fast ? 'fast' : speed > IMPACT.safeSpeed ? 'ok to land' : 'safe'}`;
+      const duel = world.level.mode === 'duel';
+      const readout = speedReadout(
+        Math.hypot(ship.vx, ship.vy),
+        IMPACT.safeSpeed,
+        LANDING.maxSpeed,
+      );
+      const resting = !ship.alive || ship.landed;
+      const word = ship.landed ? 'Landed' : readout.text;
+      // In a duel the label between the two sides says "Speed".
+      const text = !ship.alive ? '' : resting || duel ? word : `Speed ${word}`;
       put(p, 'speed', text, (element) => {
         element.textContent = text;
-        element.toggleAttribute('data-fast', fast && ship.alive && !ship.landed);
+        element.setAttribute('data-tone', resting ? 'green' : readout.tone);
       });
       // Bombs refill on a pad a fraction at a time; only whole ones can be dropped.
-      put(p, 'bombs', String(Math.floor(ship.bombs)));
+      const bombs = Math.floor(ship.bombs);
+      put(p, 'bombs', String(bombs), (element) => {
+        element.style.setProperty('--share', String(bombs / SHIP.bombs));
+        element.setAttribute('aria-valuenow', String(bombs));
+      });
       const low = ship.alive && fuel <= LOW_FUEL && world.status === 'playing';
       put(p, 'warning', low ? (fuel === 0 ? 'Out of fuel' : 'Low fuel') : '');
-      if (world.level.mode === 'duel') {
-        put(p, 'kills', `${ship.kills}/${DUEL_KILLS}`);
+      if (duel) {
+        put(p, 'kills', String(ship.kills), (element) => {
+          element.textContent = String(ship.kills);
+          element.setAttribute('aria-label', `${ship.kills} of ${DUEL_KILLS}`);
+        });
       } else {
         const delivered = world.pods.filter((pod) => pod.state === 'delivered').length;
         put(p, 'lives', String(Math.max(0, ship.lives)));

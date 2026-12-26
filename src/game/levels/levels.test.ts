@@ -7,13 +7,9 @@ import { compileLevel, findLevel, LEVELS, validateLevel } from './index.ts';
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
 const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, number]>>>> = {
   'first-descent': {
-    'practice shelf': [15, 11, 5],
-    'pod ledge': [28, 11, 7],
-    'pocket floor': [41, 11, 6],
-    'long way rest': [39, 22, 5],
-    'dirt shelf': [17, 22, 4],
-    'behind the turret': [3, 29, 8],
-    'turret chamber door': [15, 29, 4],
+    'first pod beam': [30, 11, 8],
+    'pocket floor': [45, 12, 7],
+    'bunker floor': [2, 30, 13],
   },
 };
 
@@ -191,13 +187,13 @@ describe('shipped levels', () => {
     if (!source) throw new Error('missing');
     const { terrain } = compileLevel(source);
     let dirt = 0;
-    for (let x = 34 * TILE; x < 41 * TILE; x++) {
+    for (let x = 36 * TILE; x < 46 * TILE; x++) {
       const material = cellAt(terrain, x, 8 * TILE);
       expect([Material.Empty, Material.Dirt]).toContain(material);
       if (material === Material.Dirt) dirt++;
     }
     expect(dirt).toBeGreaterThanOrEqual(2 * TILE);
-    expect(dirt).toBeLessThanOrEqual(4 * TILE);
+    expect(dirt).toBeLessThanOrEqual(6 * TILE);
   });
 
   it.each(sources.filter(([, s]) => s.mode === 'duel'))('%s joins both pads', (_, source) => {

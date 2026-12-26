@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockText, percent } from './format.ts';
+import { clockText, percent, shieldTone, speedReadout } from './format.ts';
 
 describe('clockText', () => {
   it('shows mm:ss.t', () => {
@@ -17,5 +17,26 @@ describe('percent', () => {
     expect(percent(0, 45)).toBe(0);
     expect(percent(-1, 45)).toBe(0);
     expect(percent(90, 45)).toBe(100);
+  });
+});
+
+describe('shieldTone', () => {
+  it('turns yellow under half and red under a quarter', () => {
+    expect([100, 50, 49, 25, 24, 0].map(shieldTone)).toEqual([
+      'green',
+      'green',
+      'yellow',
+      'yellow',
+      'red',
+      'red',
+    ]);
+  });
+});
+
+describe('speedReadout', () => {
+  it('says whether it is safe to touch down', () => {
+    expect(speedReadout(38.4, 38, 60)).toEqual({ text: '38 safe', tone: 'green' });
+    expect(speedReadout(60, 38, 60)).toEqual({ text: '60 ok to land', tone: 'yellow' });
+    expect(speedReadout(61, 38, 60)).toEqual({ text: '61 fast', tone: 'red' });
   });
 });

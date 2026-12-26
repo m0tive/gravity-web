@@ -3,19 +3,22 @@ import { BOMB, CRASH, GUN, LANDING, SHIP } from '../config.ts';
 import { Material, type Ship, type World } from '../types.ts';
 import { C, playerColour } from './palette.ts';
 import { Particles } from './particles.ts';
+import type { Theme } from './themes.ts';
 
-/** Colour ramps for particles, young to old. */
-export const RAMPS: readonly (readonly string[])[] = [
-  [C.yellow, C.orange, C.red], // 0 fire
-  [C.dirtLight, C.dirt], // 1 dirt, light
-  [C.dirt, C.dirtDark], // 2 dirt, dark
-  [C.white, C.yellow], // 3 spark
-  [C.grey], // 4 smoke
-  [C.white, C.cyan], // 5 cyan
-  [C.cream, C.orange], // 6 orange
-  [C.dirtLight], // 7 dirt dust
-  [C.rockLight, C.rock], // 8 rock chips
-];
+/** Colour ramps for particles, young to old. Earth is thrown in the colours of the theme. */
+export function rampsFor(theme: Theme): readonly (readonly string[])[] {
+  return [
+    [C.yellow, C.orange, C.red], // 0 fire
+    [theme.rim, theme.light], // 1 dirt, light
+    [theme.light, theme.main], // 2 dirt, dark
+    [C.white, C.yellow], // 3 spark
+    [C.grey], // 4 smoke
+    [C.white, C.cyan], // 5 cyan
+    [C.cream, C.orange], // 6 orange
+    [theme.rim], // 7 dirt dust
+    [C.ice, C.azure, C.blue], // 8 rock chips
+  ];
+}
 
 const FIRE = 0;
 const DIRT = 1;

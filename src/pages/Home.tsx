@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import BuildTag from '../BuildTag.tsx';
 import { REPO } from '../build.ts';
 import { createSound, type Sound } from '../game/audio/index.ts';
 import { LEVELS } from '../game/levels/index.ts';
 import { getBest, getTouchScheme, setTouchScheme } from '../storage.ts';
+import Emblem from './Emblem.tsx';
 import { clockText } from './format.ts';
-import { SoundIcon } from './icons.tsx';
+import { current, itemProps, menuKey, setCursor } from './menu.ts';
 import Title from './Title.tsx';
 import { otherScheme, schemeLabel } from './touchScheme.ts';
 import { useTouchInUse } from './useTouchInUse.ts';
@@ -19,8 +20,32 @@ function withSound<T>(read: (sound: Sound) => T): T {
   return result;
 }
 
-/** React's `autoFocus` does nothing for links. A callback ref does, once. */
-const focus = (link: HTMLAnchorElement | null) => link?.focus({ preventScroll: true });
+/** The menu's keys, wherever focus has got to. Its first line starts with the arrow. */
+function useMenuKeys() {
+  const menu = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = menu.current;
+    if (!list) return;
+    const first = current(list);
+    if (first) {
+      setCursor(list, first);
+      first.focus({ preventScroll: true });
+    }
+    const press = (event: KeyboardEvent) => {
+      if (menuKey(list, event) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!['Enter', 'NumpadEnter', 'Space'].includes(event.code)) return;
+      const focused = document.activeElement;
+      // Buttons take both keys, and links Enter, by themselves.
+      if (focused instanceof HTMLButtonElement) return;
+      if (focused instanceof HTMLAnchorElement && event.code !== 'Space') return;
+      event.preventDefault();
+      if (!event.repeat) current(list)?.click();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, []);
+  return menu;
+}
 
 export default function Home() {
   const [muted, setMuted] = useState(() => withSound((sound) => sound.muted));
@@ -36,65 +61,69 @@ export default function Home() {
     setTouchScheme(otherScheme(scheme));
     setScheme(otherScheme(scheme));
   };
+  const menu = useMenuKeys();
   const best = (id: string) => {
     const seconds = getBest(id);
-    return seconds === null ? '' : `, best ${clockText(seconds)}`;
+    return seconds === null ? '' : `Best ${clockText(seconds)}`;
   };
 
   return (
-    <main className="home">
-      <Title />
-      <p className="pitch">A small ship, too much gravity and not enough cave.</p>
+    <main className="screen home">
+      <Emblem />
+      <header>
+        <Title />
+        <p className="pitch">A small ship, too much gravity and not enough cave.</p>
+      </header>
 
-      {first && (
-        <div className="play">
-          {/* The one thing to do here, so Enter starts it. */}
-          <Link className="button button--main play-button" to={`/play/${first.id}`} ref={focus}>
-            Play
-          </Link>
-          <p className="level-note">
-            {first.name}
-            {best(first.id)}
-          </p>
-        </div>
-      )}
-
-      {others.length > 0 && (
-        <nav aria-label="Other levels">
-          <h2>More</h2>
-          <ul className="levels">
-            {others.map((level) => (
-              <li key={level.id}>
-                <Link to={`/play/${level.id}`}>{level.name}</Link>
-                <span className="level-note">
-                  {level.mode === 'solo'
-                    ? best(level.id)
-                    : touch
-                      ? ', duel, needs a keyboard'
-                      : ', duel for two on one keyboard'}
-                </span>
+      <nav aria-label="Main menu">
+        <ul className="menu" ref={menu} data-menu>
+          {first && (
+            <li className="tone-green">
+              <Link {...itemProps} to={`/play/${first.id}`}>
+                Play
+              </Link>
+              <span className="level-note">
+                {[first.name, best(first.id)].filter(Boolean).join('. ')}
+              </span>
+            </li>
+          )}
+          {others.map((level, index) => {
+            const note =
+              level.mode === 'solo'
+                ? best(level.id)
+                : touch
+                  ? 'Duel, needs a keyboard'
+                  : 'Duel for two on one keyboard';
+            return (
+              <li key={level.id} className={index % 2 ? 'tone-cyan' : 'tone-blue'}>
+                <Link {...itemProps} to={`/play/${level.id}`}>
+                  {level.name}
+                </Link>
+                {note && <span className="level-note">{note}</span>}
               </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-
-      {touch && (
-        <p className="setting">
-          <button type="button" className="button" onClick={switchScheme}>
-            {schemeLabel(scheme)}
-          </button>
-        </p>
-      )}
+            );
+          })}
+          {touch && (
+            <li className="tone-magenta">
+              <button {...itemProps} type="button" onClick={switchScheme}>
+                {schemeLabel(scheme)}
+              </button>
+            </li>
+          )}
+          <li className="tone-white">
+            <button {...itemProps} type="button" aria-pressed={!muted} onClick={toggle}>
+              {muted ? 'Sound off' : 'Sound on'}
+            </button>
+          </li>
+          <li className="tone-red">
+            <a {...itemProps} href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </li>
+        </ul>
+      </nav>
 
       <footer>
-        <button type="button" className="button" aria-pressed={!muted} onClick={toggle}>
-          <SoundIcon muted={muted} />
-          {muted ? 'Sound off' : 'Sound on'}
-        </button>
-        <a href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
-          GitHub
-        </a>
         <BuildTag />
       </footer>
     </main>

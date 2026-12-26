@@ -82,8 +82,8 @@ function Dialog(props: Props & { state: SessionState }) {
         key="briefing"
         title={source.name}
         actions={[{ label: 'Start', run: session.start }, menu]}
+        intro={<p>{source.brief}</p>}
       >
-        <p>{source.brief}</p>
         <Controls mode={source.mode} touch={touch} scheme={scheme} starting />
       </Overlay>
     );
@@ -119,12 +119,13 @@ function Dialog(props: Props & { state: SessionState }) {
         actions={[{ label: 'Rematch', run: session.restart }, menu]}
         delayMs={END_GUARD_MS}
         restart={session.restart}
-      >
-        <p className="score">
-          <span className="p1">{one?.kills ?? 0}</span> to{' '}
-          <span className="p2">{two?.kills ?? 0}</span>
-        </p>
-      </Overlay>
+        intro={
+          <p className="score">
+            <span className="p1">{one?.kills ?? 0}</span> to{' '}
+            <span className="p2">{two?.kills ?? 0}</span>
+          </p>
+        }
+      />
     );
   }
   if (phase === 'lost') {
@@ -135,10 +136,13 @@ function Dialog(props: Props & { state: SessionState }) {
         actions={[{ label: 'Try again', run: session.restart }, menu]}
         delayMs={END_GUARD_MS}
         restart={session.restart}
-      >
-        <p>{result.reason}</p>
-        <p className="note">No ships left.{!touch && ' Press R to try again.'}</p>
-      </Overlay>
+        intro={
+          <>
+            <p>{result.reason}</p>
+            <p className="note">No ships left.{!touch && ' Press R to try again.'}</p>
+          </>
+        }
+      />
     );
   }
   const next = nextMission(source.id);
@@ -153,13 +157,16 @@ function Dialog(props: Props & { state: SessionState }) {
       actions={actions}
       delayMs={END_GUARD_MS}
       restart={session.restart}
-    >
-      <p className="score">{clockText(result.time)}</p>
-      {result.isBest ? (
-        <p>New best time.</p>
-      ) : (
-        result.best !== null && <p>Best time {clockText(result.best)}.</p>
-      )}
-    </Overlay>
+      intro={
+        <>
+          <p className="score">{clockText(result.time)}</p>
+          {result.isBest ? (
+            <p>New best time.</p>
+          ) : (
+            result.best !== null && <p>Best time {clockText(result.best)}.</p>
+          )}
+        </>
+      }
+    />
   );
 }

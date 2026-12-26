@@ -21,7 +21,7 @@ export const SHIP = {
   maxSpeed: 160,
   turnRate: 4.4,
   /** Seconds of full thrust in a full tank. */
-  fuel: 30,
+  fuel: 40,
   shield: 100,
   bombs: 4,
   /** Extra mass per carried pod, as a fraction of the ship's own. */

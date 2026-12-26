@@ -45,6 +45,13 @@
   pointer-events: none;
 }
 
+/* On its side the host stops above the gauge panel, which already covers the safe area. */
+@media (orientation: landscape) {
+  .gw-touch__safe {
+    bottom: 0;
+  }
+}
+
 .gw-touch__hint,
 .gw-touch__ring,
 .gw-touch__knob {
@@ -114,12 +121,11 @@
   align-items: center;
   justify-content: center;
   border: 1px solid;
+  /* Our pixel font (pages/pixelFont.ts). */
   font:
-    bold 14px/1 ui-monospace,
-    Menlo,
-    Consolas,
+    20px/1 'GravityPixel',
+    ui-monospace,
     monospace;
-  letter-spacing: 0.1em;
   pointer-events: none;
 }
 
@@ -141,7 +147,7 @@
   border-color: rgb(34 204 221 / 70%);
   background: rgb(0 0 0 / 40%);
   color: #22ccdd;
-  font-size: 12px;
+  font-size: 20px;
 }
 
 .gw-touch__button--fire.gw-touch--down {
@@ -165,12 +171,11 @@
   align-items: center;
   justify-content: center;
   border: 1px solid;
+  /* Our pixel font (pages/pixelFont.ts). */
   font:
-    bold 13px/1 ui-monospace,
-    Menlo,
-    Consolas,
+    20px/1 'GravityPixel',
+    ui-monospace,
     monospace;
-  letter-spacing: 0.08em;
   background: rgb(0 0 0 / 40%);
   pointer-events: none;
 }
@@ -221,7 +226,7 @@
   height: 34px;
   border-color: rgb(238 136 34 / 60%);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10px;
   background: rgb(119 119 119 / 30%);
 }
 
@@ -239,7 +244,7 @@
   height: 56px;
   border-color: rgb(238 136 34 / 70%);
   color: #ee8822;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .gw-touch__pad--left.gw-touch--down,

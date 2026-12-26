@@ -7,10 +7,12 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - **To check on a phone:** buttons or stick (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the landscape controls hide too much; sound levels.
 
 ## Next
-- Level: digging through the plug saves only a few seconds over the long way round, and leaving the turret alone is quicker than fighting it. Lengthen the way round, and put the turret where it guards the pod.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
+- More worlds, one palette and a few decorations each.
+- Fly `watchtower` and the duel by hand; only their geometry is tested.
 - Later: level editor (M3), online duel (M4).
 
 ## Done (recent)
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
-- Flat, retro look.
+- Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
+- `first-descent` redrawn: digging is a real shortcut, a turret guards the third pod.
