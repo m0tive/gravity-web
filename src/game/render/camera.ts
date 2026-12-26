@@ -116,18 +116,22 @@ export function updateCamera(
   cam.offsetY = cam.lookY + cam.lagY;
 }
 
-/** A view lower than this may go past the bottom of the map, to lift the floor up the screen. */
-export const LOW_VIEW = 240;
-/** How far past, in world pixels. */
-export const BOTTOM_ROOM = 48;
+/** Views no higher than this need no room; above it, a quarter of the extra, up to the limit. */
+const ROOM_FROM = 220;
+const ROOM_SHARE = 0.25;
+const ROOM_LIMIT = 140;
 
+/**
+ * Room below the map, so that its floor can be lifted clear of anything lying over the foot of the
+ * view: much in a tall view, little in a low one.
+ */
 export function bottomRoom(viewH: number): number {
-  return viewH < LOW_VIEW ? BOTTOM_ROOM : 0;
+  return clamp(Math.round((viewH - ROOM_FROM) * ROOM_SHARE), 0, ROOM_LIMIT);
 }
 
 /**
- * Left (or top) world coordinate of the view: clamped to the map, or the map centred. `past` lets
- * it go that far beyond the far end of a map bigger than the view.
+ * Left (or top) world coordinate of the view. `past` is room beyond the far end of the map: the map
+ * and that room are clamped to, or centred when the view holds them both.
  */
 export function viewOrigin(
   base: number,
@@ -136,6 +140,7 @@ export function viewOrigin(
   map: number,
   past = 0,
 ): number {
-  if (map <= view) return Math.floor((map - view) / 2);
-  return clamp(Math.round(base) + Math.round(offset - view / 2), 0, map - view + past);
+  const extent = map + past;
+  if (extent <= view) return Math.floor((extent - view) / 2);
+  return clamp(Math.round(base) + Math.round(offset - view / 2), 0, extent - view);
 }

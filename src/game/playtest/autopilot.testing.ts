@@ -47,7 +47,7 @@ export const CAREFUL: PilotStyle = {
   rest: true,
   fightTurret: true,
   digCost: 3,
-  refuelBelow: 9,
+  refuelBelow: 20,
   taps: true,
   seed: 1,
 };
@@ -344,7 +344,9 @@ export function createPilot(style: PilotStyle): Pilot {
     }
     const { pods, pads } = world.level;
     const home = pads.find((p) => p.owner === 0)!;
-    const spare = pads.find((p) => p.owner === null);
+    const away = (p: (typeof pads)[number]) => Math.hypot(p.x + p.width / 2 - me.x, p.y - me.y);
+    // The nearest fuel stop.
+    const spare = pads.filter((p) => p.owner === null).sort((a, b) => away(a) - away(b))[0];
     const padSpot = (p: (typeof pads)[number]) => ({ x: p.x + p.width / 2, y: p.y - SHIP.radius });
     const trip = style.trips.find((t) => t.some((i) => world.pods[i]!.state !== 'delivered'));
     const pod = trip?.find((i) => world.pods[i]!.state === 'waiting');
@@ -378,13 +380,17 @@ export function createPilot(style: PilotStyle): Pilot {
         return land(world, me, restAt);
       }
     }
+    // Low on fuel, top up: on the climb home only if the stop is on the way.
+    const onTheWay =
+      spare !== undefined &&
+      (pod !== undefined || (away(spare) < away(home) && spare.y < me.y + 120));
+    if (onTheWay && ship.fuel < style.refuelBelow) {
+      doing = 'refuel';
+      return land(world, me, padSpot(spare));
+    }
     if (pod === undefined) {
       doing = 'home';
       return land(world, me, padSpot(home));
-    }
-    if (spare && ship.fuel < style.refuelBelow) {
-      doing = 'refuel';
-      return land(world, me, padSpot(spare));
     }
     const target = pods[pod]!;
     doing = `pod ${pod + 1}`;

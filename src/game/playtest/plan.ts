@@ -43,13 +43,28 @@ function distances(terrain: Terrain, wanted: (m: number) => boolean): Float32Arr
   return d;
 }
 
+/** The last answer for each terrain: recomputing it matters only after something was dug. */
+const known = new WeakMap<Terrain, { sum: number; result: Clearance }>();
+
+function checksum({ cells }: Terrain): number {
+  const words = new Uint32Array(cells.buffer, cells.byteOffset, cells.byteLength >> 2);
+  let sum = 0;
+  for (let i = 0; i < words.length; i++) sum = (Math.imul(sum, 31) + words[i]!) | 0;
+  return sum;
+}
+
 export function clearance(terrain: Terrain): Clearance {
-  return {
+  const sum = checksum(terrain);
+  const last = known.get(terrain);
+  if (last?.sum === sum) return last.result;
+  const result = {
     rock: distances(terrain, (m) => m === Material.Rock || m === Material.Metal),
     dirt: distances(terrain, (m) => m === Material.Dirt),
     width: terrain.width,
     height: terrain.height,
   };
+  known.set(terrain, { sum, result });
+  return result;
 }
 
 export const at = (field: Float32Array, width: number, x: number, y: number): number =>

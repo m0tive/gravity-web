@@ -46,7 +46,7 @@ Escape or P pauses; R restarts from the pause and end screens. Everything works 
 - **Buttons (default):** left thumb has two turn zones; right thumb has a pad with FIRE above, BURN below and a strip between that does both, so the thumb rolls. BOMB sits up and to the left. Turning never starts the engine, which matters when landing.
 - **Stick:** a floating stick points the nose, and pushing it further thrusts. The other thumb has FIRE and BOMB. The stick can be on the left or the right. Quicker to learn, but turning without burning is a narrow band.
 
-In portrait the controls have their own band under the play field, so thumbs don't cover the ground you are landing on. In landscape they lie over it.
+Whichever way the phone is held, the gauges sit at the very bottom and the controls lie over the cave just above them, see-through, so that the cave gets the whole screen. The camera may go past the bottom of a map so that the ground there clears the controls.
 
 ## 6. Levels
 Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps them easy to edit by hand, review in a diff and, later, write from an editor.
@@ -66,9 +66,9 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 
 A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, or `arctic`) only changes how it is painted.
 
-**First Descent is tall** (24 by 66 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with islands to fly round; steel is kept for what has a job (short supports, the turret's mount, thin beams buried in soil that stop a straight tunnel).
+**First Descent is tall** (48 by 132 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with big islands to fly round and passages about 8 to 14 tiles wide; steel is kept for what has a job (short supports, turret mounts, thin beams buried in soil that stop a straight tunnel). Two fuel pads, about a third and two thirds down, make the climbs fair. The top third has no guns. The lower one watches the second fuel pad, so leaving it alive is costly.
 
-**Views.** A phone on its side shows the whole width of a 24 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. Little height is visible on a phone on its side, so there is a ledge or a bend about every 200 px of fall, the camera looks further ahead downwards than up, and in low views it goes 48 px past the bottom of the map so the floor sits above the touch controls. Keep things to land beside away from the outer 100 px, where the controls lie. Beside a map narrower than the view the border rock carries on.
+**Views.** A phone on its side shows the whole width of a 48 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. A wide window rounds the scale up where rounding down would leave a small picture between broad walls. The touch controls lie over the foot of the view, so the camera may go past the bottom of a map by a quarter of the view height above 220 px, at most 140 px: a lot on an upright phone, little on its side or on a laptop. Keep the floor a few tiles above the bottom of the map. Where a map is narrower than the view, the border rock carries on.
 
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.

@@ -2,23 +2,22 @@ import { describe, expect, test } from 'vitest';
 import { computeLayout, DIVIDER } from './layout.ts';
 
 describe('computeLayout', () => {
-  // Play areas: the window less the gauge strip (50 or 64) and, upright on touch, the controls
-  // (194 with buttons, 146 with the stick). The last two numbers are the world pixels in view.
+  // Play areas: the window less the gauge strip (50 or 64). The last two numbers are the world pixels in view.
   test.each([
-    ['390x844 buttons', 390, 586, 3, 6, 195, 293],
-    ['390x844 stick', 390, 634, 3, 6, 195, 317],
-    ['320x568 buttons', 320, 310, 2, 3, 214, 207],
-    ['320x568 stick', 320, 358, 2, 3, 214, 239],
-    ['360x640 buttons', 360, 382, 3, 6, 180, 191],
-    ['844x390', 844, 340, 3, 6, 422, 170],
-    ['667x375', 667, 325, 2, 3, 445, 217],
-    ['932x430', 932, 380, 3, 7, 400, 163],
-    ['1280x720', 1280, 656, 1, 3, 427, 219],
-    ['1920x1080', 1920, 1016, 1, 5, 384, 204],
-    ['tablet on its side', 1024, 704, 2, 5, 410, 282],
-    ['tablet upright', 768, 766, 2, 8, 192, 192],
-    ['very wide window', 2400, 700, 1, 4, 600, 175],
-    ['low dpr phone', 360, 382, 1, 2, 180, 191],
+    ['390x844', 390, 780, 3, 3, 390, 780],
+    ['320x568', 320, 504, 2, 2, 320, 504],
+    ['360x640', 360, 576, 3, 3, 360, 576],
+    ['844x390', 844, 340, 3, 3, 844, 340],
+    ['932x430', 932, 380, 3, 3, 932, 380],
+    ['667x375', 667, 325, 2, 2, 667, 325],
+    ['1280x720', 1280, 656, 1, 2, 640, 328],
+    ['1366x768', 1366, 704, 1, 2, 683, 352],
+    ['1440x900', 1440, 836, 2, 4, 720, 418],
+    ['1920x1080', 1920, 1016, 1, 3, 640, 339],
+    ['tablet on its side', 1024, 704, 2, 3, 683, 470],
+    ['tablet upright', 768, 960, 2, 4, 384, 480],
+    ['very wide window', 2400, 700, 1, 3, 800, 234],
+    ['low dpr phone', 360, 576, 1, 1, 360, 576],
   ])('%s', (_, w, h, dpr, scale, viewW, viewH) => {
     const layout = computeLayout(w, h, dpr, 'solo');
     expect(layout.scale).toBe(scale);

@@ -8,10 +8,9 @@ import { compileLevel, findLevel, LEVELS, validateLevel } from './index.ts';
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
 const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, number]>>>> = {
   'first-descent': {
-    'first pod shelf': [12, 17, 7],
-    'shaft spur': [2, 19, 5],
-    'pocket floor': [15, 33, 3],
-    'gun floor': [6, 63, 4],
+    'first pod shelf': [30, 30, 11],
+    'pocket floor': [8, 78, 5],
+    'gun floor': [18, 127, 3],
   },
 };
 
@@ -191,11 +190,11 @@ describe('levels', () => {
     }
   });
 
-  it('first-descent is a tall map, 24 tiles wide', () => {
+  it('first-descent is a tall map, 48 tiles wide', () => {
     const source = findLevel('first-descent');
-    expect(source?.rows[0]).toHaveLength(24);
-    expect(source?.rows.length).toBeGreaterThanOrEqual(60);
-    expect(source?.rows.length).toBeLessThanOrEqual(70);
+    expect(source?.rows[0]).toHaveLength(48);
+    expect(source?.rows.length).toBeGreaterThanOrEqual(128);
+    expect(source?.rows.length).toBeLessThanOrEqual(136);
   });
 
   it('first-descent has a dirt plug short enough to blow through', () => {
@@ -203,8 +202,8 @@ describe('levels', () => {
     if (!source) throw new Error('missing');
     const { terrain } = compileLevel(source);
     let dirt = 0;
-    for (let x = 10 * TILE; x < 17 * TILE; x++) {
-      const material = cellAt(terrain, x, 31 * TILE);
+    for (let x = 12 * TILE; x < 19 * TILE; x++) {
+      const material = cellAt(terrain, x, 75 * TILE);
       expect([Material.Empty, Material.Dirt]).toContain(material);
       if (material === Material.Dirt) dirt++;
     }

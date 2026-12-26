@@ -1,13 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  BOTTOM_ROOM,
-  bottomRoom,
-  createCamera,
-  GLIDE,
-  LINGER,
-  updateCamera,
-  viewOrigin,
-} from './camera.ts';
+import { bottomRoom, createCamera, GLIDE, LINGER, updateCamera, viewOrigin } from './camera.ts';
 
 const home = { x: 100, y: 100 };
 const ship = { x: 500, y: 300, vx: 0, vy: 0, alive: true, respawns: true };
@@ -24,12 +16,13 @@ describe('viewOrigin', () => {
     expect(viewOrigin(50, -200, 400, 300)).toBe(-50);
   });
 
-  test('goes past the bottom of the map in a low view only', () => {
-    expect(bottomRoom(170)).toBe(BOTTOM_ROOM);
-    expect(bottomRoom(293)).toBe(0);
-    expect(viewOrigin(1500, 0, 170, 1056, bottomRoom(170))).toBe(1056 - 170 + BOTTOM_ROOM);
-    expect(viewOrigin(0, 0, 170, 1056, BOTTOM_ROOM)).toBe(0);
-    expect(viewOrigin(50, 0, 400, 300, BOTTOM_ROOM)).toBe(-50);
+  test('can lift the bottom of the map clear of the foot of the view', () => {
+    expect([200, 340, 780, 1200].map(bottomRoom)).toEqual([0, 30, 140, 140]);
+    expect(viewOrigin(2100, 0, 340, 2112, 30)).toBe(2112 - 340 + 30);
+    expect(viewOrigin(0, 0, 340, 2112, 30)).toBe(0);
+    // A map that only just fits still scrolls; one with room to spare sits above the middle.
+    expect(viewOrigin(600, 0, 650, 640, 80)).toBe(70);
+    expect(viewOrigin(50, 0, 500, 300, 60)).toBe(-70);
   });
 
   test('keeps the ship on one screen pixel while it moves', () => {

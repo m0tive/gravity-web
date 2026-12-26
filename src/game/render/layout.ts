@@ -6,15 +6,22 @@ import type { Mode, Rect } from '../types.ts';
 export const DIVIDER = 2;
 
 /**
- * A play area at least this much wider than high counts as wide. A small phone held upright has a
- * nearly square one, between the gauges and the touch controls.
+ * In a wide play area, rounding the scale down can leave a tiny picture between huge walls. When it
+ * would show more than the first fraction of the wanted width, round up instead, as long as that
+ * still shows at least the second. A phone on its side stays under the first.
  */
-const WIDE = 1.2;
+const TOO_WIDE = 1.22;
+const MOST = 0.8;
 
 /** Device pixels per world pixel for a single view. */
 function soloScale(deviceW: number, deviceH: number): number {
-  if (deviceW < deviceH * WIDE) return Math.round(deviceW / VIEW.uprightWidth);
-  return Math.floor(Math.min(deviceW / VIEW.wideWidth, deviceH / VIEW.minHeight));
+  if (deviceW < deviceH) return Math.round(deviceW / VIEW.uprightWidth);
+  const down = Math.max(
+    1,
+    Math.floor(Math.min(deviceW / VIEW.wideWidth, deviceH / VIEW.minHeight)),
+  );
+  const tiny = deviceW / down > VIEW.wideWidth * TOO_WIDE;
+  return tiny && deviceW / (down + 1) >= VIEW.wideWidth * MOST ? down + 1 : down;
 }
 
 export interface Layout {
