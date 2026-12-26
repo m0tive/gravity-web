@@ -112,7 +112,9 @@ export interface Ship {
   grace: number;
   /** Engine burning this step (false with an empty tank). */
   thrusting: boolean;
-  /** Index into world.level.pads while landed, else null. */
+  /** Resting safely on its legs: on a pad, or on any ground flat and wide enough. */
+  landed: boolean;
+  /** Index into world.level.pads while landed on a pad it may use, else null. */
   landedOn: number | null;
   fuel: number;
   shield: number;
@@ -164,7 +166,8 @@ export type GameEvent =
   | { type: 'shipHit'; player: number; x: number; y: number }
   | { type: 'shipLost'; player: number; x: number; y: number }
   | { type: 'respawn'; player: number; x: number; y: number }
-  | { type: 'land'; player: number; pad: number }
+  /** `pad` is null for a landing on open ground. */
+  | { type: 'land'; player: number; pad: number | null }
   | { type: 'pickup'; player: number; x: number; y: number }
   | { type: 'deliver'; player: number; count: number; x: number; y: number }
   | { type: 'turretLost'; x: number; y: number }

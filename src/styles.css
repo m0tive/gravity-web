@@ -1,0 +1,602 @@
+/* Amiga demo colours (DESIGN.md §8). Text colours all pass AA on --bg and --panel. */
+:root {
+  --bg: #1e1e2c;
+  --deep: #14121f;
+  --panel: rgb(26 24 40 / 90%);
+  --text: #e5e5e5;
+  --muted: #b4aecb;
+  --violet: #c37ffa;
+  --orange: #e78f59;
+  --cyan: #00ffd1;
+  --red: #ff7a7a;
+  --line: #5a4a7e;
+  --copper: linear-gradient(
+    90deg,
+    #3b1f4f,
+    #8a3f4a 18%,
+    #e78f59 38%,
+    #ffe0a8 50%,
+    #e78f59 62%,
+    #8a3f4a 82%,
+    #3b1f4f
+  );
+  --mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--deep);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--text);
+  font: 15px/1.5 var(--mono);
+}
+
+html.in-game,
+html.in-game body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+a {
+  color: var(--cyan);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button:hover {
+  border-color: var(--violet);
+}
+
+.button--main {
+  border-color: #ffc08a;
+  border-bottom-color: #8a3f4a;
+  background: var(--orange);
+  color: var(--deep);
+}
+
+.button--main:hover {
+  border-color: #ffe0a8;
+}
+
+/* Menu */
+
+.home,
+.missing {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.missing {
+  text-align: center;
+}
+
+.title {
+  margin: 8px auto 4px;
+  max-width: 22rem;
+}
+
+.title svg {
+  display: block;
+  width: 100%;
+}
+
+.pitch {
+  text-align: center;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.home h2 {
+  margin: 24px 0 10px;
+  font-size: 1rem;
+  color: var(--violet);
+}
+
+.home h2::after {
+  content: '';
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: var(--copper);
+}
+
+.play {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.play-button {
+  width: 100%;
+  min-height: 68px;
+  font-size: 1.6rem;
+}
+
+.play p {
+  margin: 6px 0 0;
+}
+
+.levels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levels a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.level-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.setting {
+  margin: 20px 0 0;
+}
+
+.home footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.home footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.build-tag {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* Game */
+
+.game {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.touch-host {
+  position: absolute;
+  inset: 0;
+  /* Makes a stacking context, under the HUD and its buttons. */
+  z-index: 1;
+}
+
+/*
+ * Held upright, the touch controls get a band of their own under the cave, so that they never
+ * cover what you are landing on. The heights go with those in game/input/input.css.
+ */
+@media (orientation: portrait) {
+  .game--touch {
+    --band: calc(194px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .game--touch.game--stick {
+    --band: calc(146px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .game--touch .stage {
+    bottom: var(--band);
+  }
+
+  .game--touch::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--band);
+    border-top: 3px solid;
+    border-image: var(--copper) 1;
+    background: var(--bg);
+  }
+}
+
+/* Controls only while flying, which is when the corner buttons exist. */
+.game:not(:has(.corner)) .touch-host {
+  visibility: hidden;
+}
+
+.game--duel .touch-host {
+  display: none;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  pointer-events: none;
+}
+
+.hud--duel {
+  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+@media (orientation: landscape) {
+  .hud--duel {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.panel {
+  position: relative;
+  min-width: 0;
+  padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+}
+
+.hud--solo .panel,
+.panel--p1 {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
+.panel-box {
+  width: min(12rem, 100%);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgb(20 18 31 / 72%);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.panel-box p,
+.stats,
+.stats dd {
+  margin: 0;
+}
+
+.panel-name {
+  font-weight: bold;
+}
+
+.panel--p1 .panel-name,
+.p1 {
+  color: var(--cyan);
+}
+
+.panel--p2 .panel-name,
+.p2 {
+  color: var(--orange);
+}
+
+.gauge {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.gauge-track {
+  position: relative;
+  height: 9px;
+  border: 1px solid var(--muted);
+  background: var(--deep);
+}
+
+.gauge-track::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: var(--fill);
+  transform: scaleX(var(--share, 1));
+  transform-origin: left;
+}
+
+.gauge--fuel {
+  --fill: var(--orange);
+}
+
+.gauge--shield {
+  --fill: var(--cyan);
+}
+
+.gauge-track[data-low] {
+  --fill: var(--red);
+  border-color: var(--red);
+}
+
+.speed {
+  color: var(--cyan);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.35em;
+}
+
+.speed[data-fast] {
+  color: var(--red);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  margin-top: 2px;
+}
+
+.stat {
+  display: flex;
+  gap: 4px;
+}
+
+.stat dt {
+  color: var(--muted);
+}
+
+.stat dd {
+  font-weight: bold;
+}
+
+.carry {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clock {
+  font-size: 15px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.cargo {
+  color: var(--violet);
+  font-weight: bold;
+}
+
+.warning {
+  position: absolute;
+  left: 50%;
+  top: 11rem;
+  margin: 0;
+  padding: 4px 14px;
+  border: 3px solid var(--deep);
+  background: var(--red);
+  color: var(--deep);
+  font-size: 18px;
+  font-weight: bold;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: flash 0.8s steps(1) infinite;
+}
+
+.warning:empty {
+  display: none;
+}
+
+@keyframes flash {
+  50% {
+    background: #ffe0a8;
+  }
+}
+
+.corner {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgb(20 18 31 / 72%);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Dialogs */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  overflow-y: auto;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: rgb(14 12 24 / 55%);
+  touch-action: pan-y;
+}
+
+.dialog {
+  width: min(27rem, 100%);
+  /* Centred, but still scrollable from the top when too tall. */
+  margin: auto;
+  padding: 0 18px 16px;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.dialog::before {
+  content: '';
+  display: block;
+  height: 5px;
+  margin: 0 -18px;
+  background: var(--copper);
+}
+
+.dialog h2 {
+  margin: 12px 0 8px;
+  color: var(--violet);
+  font-size: 1.35rem;
+}
+
+.dialog p {
+  margin: 8px 0;
+}
+
+.dialog .score {
+  font-size: 2rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.controls {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.controls th,
+.controls td {
+  padding: 3px 6px 3px 0;
+  border-top: 1px solid #37304f;
+  vertical-align: top;
+}
+
+.controls thead th,
+.controls thead td {
+  border: 0;
+}
+
+.controls tbody th {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.actions .button--main {
+  flex-basis: 100%;
+}
+
+.dialog[data-waiting] .button {
+  cursor: progress;
+}
+
+@media (max-height: 460px) {
+  .dialog {
+    width: min(36rem, 100%);
+    padding-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .dialog h2 {
+    margin: 6px 0 2px;
+    font-size: 1.1rem;
+  }
+
+  .dialog p {
+    margin: 4px 0;
+  }
+
+  .actions {
+    margin-top: 8px;
+  }
+
+  .actions .button--main {
+    flex-basis: auto;
+  }
+
+  .warning {
+    top: 4.5rem;
+    left: 75%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warning {
+    animation: none;
+  }
+}

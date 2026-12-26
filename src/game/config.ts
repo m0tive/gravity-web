@@ -17,8 +17,8 @@ export const SHIP = {
   radius: 7,
   thrust: 130,
   /** Fraction of velocity lost per second. */
-  drag: 0.12,
-  maxSpeed: 230,
+  drag: 0.2,
+  maxSpeed: 160,
   turnRate: 4.4,
   /** Seconds of full thrust in a full tank. */
   fuel: 45,
@@ -35,15 +35,23 @@ export const SHIP = {
 export const GRAVITY = 42;
 
 /** Touching ground slower than this never hurts. Above it, damage grows with impact speed. */
-export const IMPACT = { safeSpeed: 38, damagePerSpeed: 0.75, bounce: 0.35 } as const;
+export const IMPACT = { safeSpeed: 38, damagePerSpeed: 1, bounce: 0.35 } as const;
 
-/** Good enough to count as a landing on a pad. */
-export const LANDING = { maxSpeed: 60, maxAngle: 0.5 } as const;
+/**
+ * Coming down on the legs: slower and more upright than this is a landing, and costs nothing.
+ * `maxSlope` is how far from level the ground may be, measured between the two feet, which are
+ * `legSpan` apart. Pads are always level.
+ */
+export const LANDING = { maxSpeed: 60, maxAngle: 0.5, maxSlope: 0.3, legSpan: 12 } as const;
+
+/** A hard hit also knocks a hole in dirt: radius per unit of impact speed, up to `maxCrater`. */
+export const CRASH = { minSpeed: 70, craterPerSpeed: 0.07, maxCrater: 9, lostCrater: 18 } as const;
 
 /** Per second, while landed on a pad you may use. */
 export const PAD_SERVICE = { fuel: 12, shield: 30, bombs: 1 } as const;
 
-export const GUN = { speed: 270, cooldown: 0.16, life: 1.4, damage: 14, crater: 4 } as const;
+/** A shot's crater is a little wider than the ship, so a player can shoot a tunnel and fly it. */
+export const GUN = { speed: 270, cooldown: 0.16, life: 1.4, damage: 14, crater: 9 } as const;
 export const BOMB = { speed: 60, cooldown: 0.5, life: 6, damage: 70, crater: 22 } as const;
 export const TURRET = {
   range: 190,

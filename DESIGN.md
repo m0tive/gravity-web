@@ -19,21 +19,31 @@ From the original README, in order:
 
 ## 4. Flight and fighting
 - Turning is direct (no angular momentum); velocity is not. That is where the skill is.
-- Slow bumps are forgiven, fast ones cost shield in proportion to speed. No instant death from a graze: phones are less precise than an Amiga joystick.
-- Landing needs a pad, a low speed and a roughly upright ship. The ship then settles upright by itself.
-- Gun: quick, light, chips dirt. Bomb: few, falls under gravity, digs a big hole.
+- Slow bumps are forgiven, fast ones cost shield in proportion to the speed above a safe limit. The limit is higher when the legs take the hit, so a slightly hard landing costs slightly, not suddenly a lot. No instant death from a graze: phones are less precise than an Amiga joystick. (Gravity Force seems to have killed on contact; Gravity Force 2 had a shield.)
+- **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Pads also refuel, repair and rearm; open ground is only a place to rest and take stock.
+- **Ground can stop being stable.** Dig it away under a landed ship and the ship drops. Bombing a ledge flat makes a landing spot.
+- Hard hits knock a hole in dirt as well as in the ship, and a lost ship leaves a crater.
+- Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
+- The engine must be off to land. A soft touch under power costs nothing.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
 - All numbers are in `src/game/config.ts`.
+- What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
 
 ## 5. Controls
-| | Solo keyboard | Duel player 1 | Duel player 2 | Touch |
-|---|---|---|---|---|
-| Turn | A/D or Left/Right | A/D | Left/Right | left thumb: point the stick where the nose should go |
-| Thrust | W or Up | W | Up | push the stick past its inner ring |
-| Fire | Space | Space or F | Enter or `/` | right thumb: FIRE |
-| Bomb | S, Down or Shift | S | Down | right thumb: BOMB |
+| | Solo keyboard | Duel player 1 | Duel player 2 |
+|---|---|---|---|
+| Turn | A/D or Left/Right | A/D | Left/Right |
+| Thrust | W or Up | W | Up |
+| Fire | Space | Space or F | Enter or `/` |
+| Bomb | S, Down or Shift | S | Down |
 
-Escape or P pauses. The stick floats: it appears where the left thumb lands. Turning and thrusting share one thumb so that the other is free to shoot. **To judge on a phone.**
+Escape or P pauses; R restarts from the pause and end screens. Everything works from the keyboard alone, with no trackpad. W and S share a finger, so thrust and bomb together is what Shift is for.
+
+**Touch has two schemes,** chosen in a setting, until a real phone tells us which one wins:
+- **Buttons (default):** left thumb has two turn zones; right thumb has a pad with FIRE above, BURN below and a strip between that does both, so the thumb rolls. BOMB sits up and to the left. Turning never starts the engine, which matters when landing.
+- **Stick:** a floating stick points the nose, and pushing it further thrusts. Right thumb has FIRE and BOMB. Quicker to learn, but turning without burning is a narrow band.
+
+In portrait the controls have their own band under the play field, so thumbs don't cover the ground you are landing on. In landscape they lie over it.
 
 ## 6. Levels
 Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps them easy to edit by hand, review in a diff and, later, write from an editor.
@@ -49,7 +59,7 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 | `T` | turret; attaches to the solid neighbour, preferring the floor, then ceiling, then sides |
 | `o` | pod |
 
-Ships start resting at the middle of their own pad. The compiler roughens tile edges with seeded noise so caves don't look like tiles. Pads, turret mounts and pods stay exactly where they were written.
+Ships start resting at the middle of their own pad. The compiler roughens tile edges with seeded noise so caves don't look like tiles. Floors get only a quarter of the noise that walls and ceilings get, so a flat run of floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written.
 
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
@@ -63,7 +73,7 @@ Ships start resting at the middle of their own pad. The compiler roughens tile e
 Amiga demo colours: near-black violet background with a copper-bar gradient, orange-brown dirt, cold blue-grey rock. Palette from the first landing page: `#1E1E2C` background, `#E5E5E5` text, `#C37FFA` violet, `#E78F59` orange, `#00FFD1` cyan. Player 1 is cyan, player 2 orange.
 
 ## 9. Milestones
-- **M1 (now):** solo missions and a local duel, playable in a browser on desktop and phone.
+- **M1 (now):** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It has to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. The local duel, more missions and further sound work wait.
 - **M2:** feel, tuned on real phones and by playing: gravity, thrust, touch stick, difficulty.
 - **M3:** level editor in the browser, sharing levels by link.
-- **M4:** online duel (WebRTC, reusing what Two Beat learned about PeerJS and TURN).
+- **M4:** online duel (WebRTC, built on Two Beat's research and documentation for WebRTC, PeerJS and TURN; don't repeat that research here).

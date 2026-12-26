@@ -1,0 +1,332 @@
+/* Touch controls (touch.ts). Everything is translucent: the game stays visible underneath. */
+.gw-touch {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gw-touch * {
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+.gw-touch__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+/* The split moves left on narrow screens, so that all of BOMB is on the buttons' side. */
+.gw-touch__zone--stick {
+  left: 0;
+  width: min(55%, calc(100% - 192px));
+}
+
+.gw-touch__zone--buttons {
+  right: 0;
+  width: max(45%, 192px);
+}
+
+.gw-touch__safe {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  pointer-events: none;
+}
+
+.gw-touch__hint,
+.gw-touch__ring,
+.gw-touch__knob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.gw-touch__hint {
+  left: 24px;
+  bottom: 32px;
+  border: 1px solid rgb(0 255 209 / 38%);
+}
+
+.gw-touch__hint-inner,
+.gw-touch__ring-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px dashed rgb(0 255 209 / 40%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.gw-touch__ring,
+.gw-touch__knob {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.gw-touch__ring {
+  border: 1.5px solid rgb(0 255 209 / 55%);
+  background: rgb(30 30 44 / 25%);
+}
+
+.gw-touch__knob {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid #00ffd1;
+  background: rgb(0 255 209 / 22%);
+}
+
+.gw-touch__ring.gw-touch--thrust {
+  border-color: rgb(231 143 89 / 85%);
+}
+
+.gw-touch__ring.gw-touch--thrust .gw-touch__ring-inner {
+  border-color: rgb(231 143 89 / 60%);
+}
+
+.gw-touch__knob.gw-touch--thrust {
+  border-color: #e78f59;
+  background: rgb(231 143 89 / 50%);
+}
+
+.gw-touch--used .gw-touch__hint {
+  visibility: hidden;
+}
+
+.gw-touch--steering .gw-touch__ring,
+.gw-touch--steering .gw-touch__knob {
+  visibility: visible;
+}
+
+.gw-touch__button {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid;
+  border-radius: 50%;
+  font:
+    bold 14px/1 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+.gw-touch__button--fire {
+  right: 16px;
+  bottom: 32px;
+  width: 92px;
+  height: 92px;
+  border-color: rgb(231 143 89 / 80%);
+  background: rgb(30 30 44 / 40%);
+  color: #e78f59;
+}
+
+.gw-touch__button--bomb {
+  right: 122px;
+  bottom: 16px;
+  width: 68px;
+  height: 68px;
+  border-color: rgb(0 255 209 / 70%);
+  background: rgb(30 30 44 / 40%);
+  color: #00ffd1;
+  font-size: 12px;
+}
+
+.gw-touch__button--fire.gw-touch--down {
+  border-color: #e78f59;
+  background: rgb(231 143 89 / 70%);
+  color: #1e1e2c;
+  transform: scale(0.95);
+}
+
+.gw-touch__button--bomb.gw-touch--down {
+  border-color: #00ffd1;
+  background: rgb(0 255 209 / 65%);
+  color: #1e1e2c;
+  transform: scale(0.95);
+}
+
+/* The 'buttons' scheme (buttonsTouch.ts). Widths are shares of the screen so that it fits 320px. */
+.gw-touch__pad {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid;
+  border-radius: 12px;
+  font:
+    bold 13px/1 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  background: rgb(30 30 44 / 40%);
+  pointer-events: none;
+}
+
+.gw-touch__pad--left,
+.gw-touch__pad--right {
+  bottom: 14px;
+  width: min(96px, 24%);
+  height: 108px;
+  border-color: rgb(0 255 209 / 60%);
+  color: #00ffd1;
+}
+
+.gw-touch__pad--left {
+  left: 8px;
+}
+
+.gw-touch__pad--right {
+  left: calc(14px + min(96px, 24%));
+}
+
+.gw-touch__arrow {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gw-touch__pad--burn,
+.gw-touch__pad--both,
+.gw-touch__pad--fire {
+  right: 8px;
+  width: min(144px, 40%);
+}
+
+.gw-touch__pad--burn {
+  bottom: 14px;
+  height: 88px;
+  border-color: rgb(0 255 209 / 60%);
+  color: #00ffd1;
+}
+
+.gw-touch__pad--both {
+  bottom: 106px;
+  height: 34px;
+  border-color: rgb(231 143 89 / 60%);
+  border-radius: 6px;
+  color: #e5e5e5;
+  font-size: 11px;
+  background: repeating-linear-gradient(
+    135deg,
+    rgb(231 143 89 / 28%) 0 4px,
+    rgb(0 255 209 / 12%) 4px 10px
+  );
+}
+
+.gw-touch__pad--fire {
+  bottom: 144px;
+  height: 70px;
+  border-color: rgb(231 143 89 / 70%);
+  color: #e78f59;
+}
+
+.gw-touch__pad--bomb {
+  right: calc(16px + min(144px, 40%));
+  bottom: 144px;
+  width: 56px;
+  height: 56px;
+  border-color: rgb(231 143 89 / 70%);
+  border-radius: 50%;
+  color: #e78f59;
+  font-size: 11px;
+}
+
+.gw-touch__pad--left.gw-touch--down,
+.gw-touch__pad--right.gw-touch--down,
+.gw-touch__pad--burn.gw-touch--down {
+  border-color: #00ffd1;
+  background: rgb(0 255 209 / 60%);
+  color: #1e1e2c;
+}
+
+.gw-touch__pad--fire.gw-touch--down,
+.gw-touch__pad--bomb.gw-touch--down {
+  border-color: #e78f59;
+  background: rgb(231 143 89 / 70%);
+  color: #1e1e2c;
+}
+
+.gw-touch__pad--both.gw-touch--down {
+  border-color: #e5e5e5;
+  background: rgb(231 143 89 / 75%);
+  color: #1e1e2c;
+}
+
+/*
+ * Held upright, the controls sit in a band under the play field (see `--band` in styles.css),
+ * so they are packed lower. Keep the two in step.
+ */
+@media (orientation: portrait) {
+  .gw-touch__pad--left,
+  .gw-touch__pad--right {
+    bottom: 10px;
+  }
+
+  .gw-touch__pad--burn {
+    bottom: 10px;
+    height: 76px;
+  }
+
+  .gw-touch__pad--both {
+    bottom: 90px;
+    height: 32px;
+  }
+
+  .gw-touch__pad--fire {
+    bottom: 126px;
+    height: 60px;
+  }
+
+  .gw-touch__pad--bomb {
+    bottom: 126px;
+  }
+
+  .gw-touch__hint {
+    bottom: 14px;
+  }
+
+  .gw-touch__button--fire {
+    bottom: 22px;
+  }
+
+  .gw-touch__button--bomb {
+    bottom: 14px;
+  }
+}
+
+/* On the narrowest phones, keep the stick's ring and BOMB apart. */
+@media (max-width: 360px) {
+  .gw-touch__hint {
+    left: 8px;
+  }
+
+  .gw-touch__button--bomb {
+    right: 116px;
+  }
+
+  .gw-touch__zone--stick {
+    width: calc(100% - 186px);
+  }
+
+  .gw-touch__zone--buttons {
+    width: 186px;
+  }
+}
