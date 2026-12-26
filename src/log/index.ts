@@ -4,7 +4,7 @@ import { takeTouches } from './touch.ts';
 
 /** What was being pressed goes with these. */
 const WITH_TOUCHES =
-  /^(beat|route|visibility|pagehide|error|unhandled|render|uncaught|contextlost|webglcontextlost|left|match screen|solo)/;
+  /^(beat|route|visibility|pagehide|error|unhandled|render|uncaught|contextlost|webglcontextlost|left|back|match screen|solo)/;
 
 export const log = createLog({
   context: (kind) => {

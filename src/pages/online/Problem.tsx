@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import type { RoomProblem, RoomState } from '../../net/room.ts';
+import { leaveTo } from '../history.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import { createRoom, getIntent, lobbyPath, playBotOffline, type Intent } from './currentRoom.ts';
 import Line from './Line.tsx';
@@ -16,7 +17,7 @@ export default function Problem(props: {
 }) {
   const { problem, role, code } = props;
   const navigate = useNavigate();
-  const back = useCallback(() => void navigate('/', { replace: true }), [navigate]);
+  const back = useCallback(() => void leaveTo('/'), []);
   const menu = useMenuKeys(back);
   const run: Record<Choice, () => void> = {
     retry: () => {

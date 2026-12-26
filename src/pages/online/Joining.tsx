@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { leaveTo } from '../history.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import { leaveRoom } from './currentRoom.ts';
 import Line from './Line.tsx';
@@ -10,7 +10,6 @@ const SLOW_MS = 4000;
 
 /** Waiting for the host to answer, or for our own room to open. */
 export default function Joining(props: { role: 'host' | 'guest'; code: string }) {
-  const navigate = useNavigate();
   const menu = useMenuKeys();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -29,8 +28,7 @@ export default function Joining(props: { role: 'host' | 'guest'; code: string })
         <Line
           tone="red"
           onClick={() => {
-            leaveRoom();
-            void navigate('/', { replace: true });
+            void leaveTo('/').then(() => leaveRoom());
           }}
         >
           Cancel

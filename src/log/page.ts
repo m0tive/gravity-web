@@ -6,7 +6,11 @@ import { watchTouches } from './touch.ts';
 import type { Data } from './core.ts';
 
 interface Router {
-  state: { location: { pathname: string }; errors: Record<string, unknown> | null };
+  state: {
+    location: { pathname: string };
+    historyAction: string;
+    errors: Record<string, unknown> | null;
+  };
   subscribe(fn: (state: Router['state']) => void): unknown;
 }
 
@@ -86,6 +90,8 @@ export function installLog(router: Router): RootOptions {
   log.start(pageInfo());
   watchWindow();
   watchTouches();
+  // The notice of a reload is for a run that starts on the title screen, or is sent there at once.
+  if (!['/', '/online/match'].includes(router.state.location.pathname)) log.forgetInterrupted();
   let path = '';
   let errors: unknown = null;
   const route = (state: Router['state']) => {
@@ -95,7 +101,8 @@ export function installLog(router: Router): RootOptions {
     }
     if (state.location.pathname === path) return;
     path = state.location.pathname;
-    note('route', { path: path.replace(/^\/join\/.+/, '/join/*') });
+    // The action tells a Back (POP) from a line or a link taken.
+    note('route', { path: path.replace(/^\/join\/.+/, '/join/*'), action: state.historyAction });
   };
   route(router.state);
   router.subscribe(route);

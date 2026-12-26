@@ -7,9 +7,11 @@ import { playerColour } from '../../game/render/palette.ts';
 import Corner from '../Corner.tsx';
 import { clockText } from '../format.ts';
 import { enterIfChosen } from '../fullscreen.ts';
+import { leaveTo } from '../history.ts';
 import Overlay, { type Action } from '../Overlay.tsx';
 import { schemeLabel } from '../touchScheme.ts';
 import { named } from './text.ts';
+import { useBackGuard } from '../useBackGuard.ts';
 import { useFullscreen } from '../useFullscreen.tsx';
 import { createRoom, leaveRoom, lobbyPath, type Intent } from './currentRoom.ts';
 import {
@@ -22,9 +24,6 @@ import {
   WISH_TEXT,
 } from './matchText.ts';
 import { useBotSeat, useRoomState } from './useRoom.ts';
-
-/** How long the end screen ignores presses, and the fire key with it. */
-const END_GUARD_MS = 600;
 
 interface Props {
   game: OnlineMatch;
@@ -48,10 +47,8 @@ function Score({ game, state }: Pick<Props, 'game' | 'state'>) {
 function useLeave() {
   const navigate = useNavigate();
   return {
-    leave: () => {
-      leaveRoom();
-      void navigate('/', { replace: true });
-    },
+    // Out of the page first: it must not see its room go from under it.
+    leave: () => void leaveTo('/').then(() => leaveRoom()),
     startAgain: () => {
       const intent: Intent = { kind: 'host', capacity: 2 };
       createRoom(intent);
@@ -66,6 +63,10 @@ export default function MatchScreens(props: Props) {
   const { leave } = useLeave();
   const bot = useBotSeat() !== null;
   const fullscreen = useFullscreen();
+  useBackGuard(
+    () => !['end', 'broken'].includes(game.state().screen.kind),
+    () => game.setMenu(!game.state().menu),
+  );
 
   if (screen.kind === 'end') return <End {...props} ending={screen.ending} />;
   if (screen.kind === 'broken') {
@@ -73,7 +74,7 @@ export default function MatchScreens(props: Props) {
       <Overlay
         key="broken"
         title="Match stopped"
-        delayMs={END_GUARD_MS}
+        guarded
         intro={<p>{screen.why}</p>}
         actions={[
           { label: 'Back to the waiting room', run: game.toLobby },
@@ -165,7 +166,7 @@ function End({ game, state, ending }: Props & { ending: Ending }) {
       key={again ? 'again' : 'gone'}
       title={END_TITLE[ending]}
       actions={actions}
-      delayMs={END_GUARD_MS}
+      guarded
       intro={
         <>
           {reason && <p>{reason}</p>}

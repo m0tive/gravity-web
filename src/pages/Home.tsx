@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import BuildTag from '../BuildTag.tsx';
 import { REPO } from '../build.ts';
 import { createSound, type Sound } from '../game/audio/index.ts';
+import { log } from '../log/index.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import Emblem from './Emblem.tsx';
 import { enterIfChosen } from './fullscreen.ts';
@@ -36,6 +37,7 @@ export default function Home() {
     setScheme(nextScheme(scheme));
   };
   const menu = useMenuKeys();
+  const cut = log.interrupted();
 
   return (
     <main className="screen home">
@@ -91,6 +93,11 @@ export default function Home() {
       </nav>
 
       <footer>
+        {cut && (
+          <p className="build-tag" role="status">
+            The page was reloaded during your game.{cut.newBuild && ' There is a new version.'}
+          </p>
+        )}
         <BuildTag />
       </footer>
     </main>

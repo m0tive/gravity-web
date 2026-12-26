@@ -8,12 +8,11 @@ import { note } from '../log/index.ts';
 import Controls from './Controls.tsx';
 import Corner from './Corner.tsx';
 import { clockText } from './format.ts';
+import { leaveTo } from './history.ts';
 import Overlay, { type Action } from './Overlay.tsx';
 import { schemeLabel } from './touchScheme.ts';
+import { useBackGuard } from './useBackGuard.ts';
 import { useFullscreen } from './useFullscreen.tsx';
-
-/** How long the end screens ignore presses. */
-const END_GUARD_MS = 600;
 
 function nextMission(id: string): LevelSource | undefined {
   const missions = LEVELS.filter((level) => level.mode === 'solo');
@@ -33,6 +32,10 @@ interface Props {
 export default function Screens(props: Props) {
   const { session, touch, scheme } = props;
   const state = useSyncExternalStore(session.subscribe, session.state);
+  useBackGuard(
+    () => ['playing', 'paused'].includes(session.state().phase),
+    () => session.togglePause(),
+  );
   return (
     <>
       {state.phase === 'playing' && (
@@ -51,7 +54,7 @@ export default function Screens(props: Props) {
 function Dialog(props: Props & { state: SessionState }) {
   const { session, source, touch, scheme, onSwitchScheme, state } = props;
   const navigate = useNavigate();
-  const maps: Action = { label: 'Maps', run: () => void navigate('/maps') };
+  const maps: Action = { label: 'Maps', run: () => void leaveTo('/maps') };
   const { phase, result } = state;
   const fullscreen = useFullscreen();
 
@@ -106,7 +109,7 @@ function Dialog(props: Props & { state: SessionState }) {
         key="end"
         title={result.winner === null ? 'Draw' : `Player ${result.winner + 1} wins`}
         actions={[{ label: 'Rematch', run: session.restart }, maps]}
-        delayMs={END_GUARD_MS}
+        guarded
         restart={session.restart}
         intro={
           <p className="score">
@@ -122,7 +125,7 @@ function Dialog(props: Props & { state: SessionState }) {
         key="end"
         title="Mission failed"
         actions={[{ label: 'Try again', run: session.restart }, maps]}
-        delayMs={END_GUARD_MS}
+        guarded
         restart={session.restart}
         intro={
           <>
@@ -136,14 +139,16 @@ function Dialog(props: Props & { state: SessionState }) {
   const next = nextMission(source.id);
   const actions: Action[] = [{ label: 'Again', run: session.restart }, maps];
   if (next) {
-    actions.unshift({ label: 'Next mission', run: () => void navigate(`/play/${next.id}`) });
+    // In this one's place, so that Back and Quit still lead to the maps.
+    const run = () => void navigate(`/play/${next.id}`, { replace: true });
+    actions.unshift({ label: 'Next mission', run });
   }
   return (
     <Overlay
       key="end"
       title="Mission complete"
       actions={actions}
-      delayMs={END_GUARD_MS}
+      guarded
       restart={session.restart}
       intro={
         <>

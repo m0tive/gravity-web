@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { leaveTo } from '../history.ts';
 import type { RoomState } from '../../net/room.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import { addBot, getRoom, isOffline, leaveRoom, mapName, removeBot } from './currentRoom.ts';
@@ -109,8 +110,7 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
             <Line
               tone="red"
               onClick={() => {
-                leaveRoom();
-                void navigate('/', { replace: true });
+                void leaveTo('/').then(() => leaveRoom());
               }}
             >
               Leave

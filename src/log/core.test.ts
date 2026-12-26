@@ -217,3 +217,55 @@ describe('privacy', () => {
     expect(report).toContain('index-Cx1.js:12:5');
   });
 });
+
+describe('a run cut short in a game', () => {
+  /** A run which did these, then another `later` ms after it. */
+  function after(did: (log: ReturnType<typeof run>) => void, later = 0, build = 'abc1234') {
+    did(run());
+    time += later - 60_000;
+    return run({ build }).interrupted();
+  }
+  const play = (log: ReturnType<typeof run>) => log.note('solo', { phase: 'playing' });
+
+  it('is told of, and whether the build changed with it', () => {
+    expect(after(play)).toEqual({ newBuild: false });
+    expect(after(play, 0, 'def5678')).toEqual({ newBuild: true });
+    expect(after((log) => log.note('match start', { match: 1 }))).not.toBeNull();
+    expect(after((log) => log.note('match screen', { screen: 'play' }))).not.toBeNull();
+  });
+
+  it('is not undone by what the page does on its way out', () => {
+    expect(
+      after((log) => {
+        play(log);
+        log.note('pagehide');
+        log.end('pagehide');
+        log.note('solo', { phase: 'paused' });
+        log.note('solo closed');
+      }),
+    ).not.toBeNull();
+  });
+
+  it('is nothing once the player left, the game was over, or it was long ago', () => {
+    for (const last of ['left game', 'left room', 'solo closed', 'match closed']) {
+      expect(
+        after((log) => {
+          play(log);
+          log.note(last);
+        }),
+      ).toBeNull();
+    }
+    expect(after((log) => log.note('match screen', { screen: 'end' }))).toBeNull();
+    expect(after((log) => log.note('solo', { phase: 'won' }))).toBeNull();
+    expect(after(play, 120_000)).toBeNull();
+  });
+
+  it('is forgotten when a game is started', () => {
+    play(run());
+    const log = run();
+    log.note('solo', { phase: 'briefing' });
+    expect(log.interrupted()).not.toBeNull();
+    play(log);
+    expect(log.interrupted()).toBeNull();
+  });
+});

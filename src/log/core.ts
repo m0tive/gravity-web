@@ -25,9 +25,22 @@ export interface Log {
   /** The page is being put away, or has come back from that. */
   end(how: 'pagehide' | null): void;
   flush(): void;
+  /**
+   * The run before this one stopped just now with a game on. Null once a game is started here, or
+   * if there is nothing to say.
+   */
+  interrupted(): Interrupted | null;
+  forgetInterrupted(): void;
   /** Everything there is, for a person to read. */
   report(): string;
 }
+
+export interface Interrupted {
+  newBuild: boolean;
+}
+
+/** How long after its last sign of life a run's end is still news. */
+export const RECENT_MS = 120_000;
 
 interface Head {
   started: number;
@@ -108,6 +121,23 @@ export function ending(run: Run): string {
   ].join('; ');
 }
 
+/** Whether a game was on, not left and not over, when the run stopped. */
+function midGame({ head, entries }: Run): boolean {
+  // What a page does on its way out (hidden, so paused) says nothing of what the player did.
+  const out =
+    head.end === 'pagehide' ? entries.map((entry) => entry[1]).lastIndexOf('pagehide') : -1;
+  for (let i = (out < 0 ? entries.length : out) - 1; i >= 0; i--) {
+    const [, kind, data] = entries[i]!;
+    if (kind === 'beat' || kind === 'match start') return true;
+    if (kind === 'solo') return data?.phase === 'playing' || data?.phase === 'paused';
+    if (kind === 'match screen') return data?.screen !== 'end' && data?.screen !== 'broken';
+    if (['solo opened', 'solo closed', 'match closed', 'left game', 'left room'].includes(kind)) {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function createLog(options: LogOptions = {}): Log {
   const now = options.now ?? Date.now;
   const later = options.later ?? ((fn, ms) => void setTimeout(fn, ms));
@@ -125,6 +155,7 @@ export function createLog(options: LogOptions = {}): Log {
   let foundIn: string[] = [];
   let older: Run[] = [];
   let olderIds: string[] = [];
+  let cut: Interrupted | null = null;
 
   const text = () => [JSON.stringify(head), ...lines].join('\n');
 
@@ -143,6 +174,7 @@ export function createLog(options: LogOptions = {}): Log {
   }
 
   function add(kind: string, data?: Data): void {
+    if (kind === 'match start' || (kind === 'solo' && data?.phase === 'playing')) cut = null;
     const body = data ? JSON.stringify(data, clean) : '';
     // The same thing over and over (an error in every frame) is one entry, counted.
     if (last && last.kind === kind && last.data === body) {
@@ -216,6 +248,9 @@ export function createLog(options: LogOptions = {}): Log {
     id = `${head.started}-${Math.floor(Math.random() * 1e6)}`;
     const previous = older.at(-1);
     const was = previous?.head.info.build;
+    if (previous && now() - previous.head.seen < RECENT_MS && midGame(previous)) {
+      cut = { newBuild: was !== head.info.build };
+    }
     note('previous run', {
       ended: previous ? ending(previous) : 'none kept',
       // A new version of the page reloads it for whoever has it open.
@@ -263,6 +298,10 @@ export function createLog(options: LogOptions = {}): Log {
       flush();
     },
     flush,
+    interrupted: () => cut,
+    forgetInterrupted() {
+      cut = null;
+    },
     report,
   };
 }
