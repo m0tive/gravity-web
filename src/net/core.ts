@@ -44,7 +44,7 @@ export const TIMING: Timing = {
   connectMs: 15_000,
   searchMs: 20_000,
   pairMs: 4000,
-  silenceMs: 5000,
+  silenceMs: 10_000,
   lobbySilenceMs: 15_000,
   helloMs: 10_000,
   pingMs: 500,
