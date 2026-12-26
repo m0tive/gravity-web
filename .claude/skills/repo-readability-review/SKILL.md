@@ -1,6 +1,6 @@
 ---
 name: repo-readability-review
-description: Review whether human reviewers can easily follow, verify and audit a codebase, using a cold read, claim tracing and measurements, then propose checkable rules and low-risk changes. Use only when the user explicitly asks for a readability or auditability review. Not for structure and principles (repo-architecture-review) or vulnerability hunting (repo-security-review).
+description: Review whether human reviewers can easily follow, verify and audit a codebase, using a cold read, claim tracing and measurements, then propose checkable rules and low-risk changes. Use only when the user explicitly asks for a readability or auditability review. Not for structure and principles (repo-architecture-review).
 disable-model-invocation: true
 ---
 

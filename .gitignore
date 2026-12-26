@@ -24,4 +24,4 @@ npm-debug.log*
 !public/reference/sonnet-18/sonnet-18-klett.mp3
 
 # Private review notes; never commit these
-/security-review/
+/reviews/

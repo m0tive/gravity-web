@@ -1,6 +1,6 @@
 ---
 name: repo-architecture-review
-description: Review whether a codebase has a simple structure, follows its own stated principles, and applies them through one mechanism instead of piled-up special cases, then recommend small refactors. Use only when the user explicitly asks for an architecture or design review. Not for line-level readability (repo-readability-review) or vulnerability hunting (repo-security-review).
+description: Review whether a codebase has a simple structure, follows its own stated principles, and applies them through one mechanism instead of piled-up special cases, then recommend small refactors. Use only when the user explicitly asks for an architecture or design review. Not for line-level readability (repo-readability-review).
 disable-model-invocation: true
 ---
 
