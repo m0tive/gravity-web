@@ -26,6 +26,8 @@ export type Message =
   | { t: 'welcome'; join: number; capacity: 2 | 4; levelId: string }
   | { t: 'refuse'; reason: Refusal }
   | { t: 'seats'; epoch: number; members: MemberInfo[] }
+  /** The host chose another level. */
+  | { t: 'level'; levelId: string }
   | { t: 'ready'; ready: boolean }
   | { t: 'move'; seat: Seat }
   /** Guest to host: every pair of mine for this `epoch` is direct or relayed. */
@@ -80,6 +82,8 @@ export function parseMessage(text: string): Message | null {
       const ok = (['id', 'join', 'seat'] as const).every((k) => distinct(members.map((m) => m[k])));
       return ok ? { t: 'seats', epoch: v.epoch, members } : null;
     }
+    case 'level':
+      return isText(v.levelId) ? { t: 'level', levelId: v.levelId } : null;
     case 'ready':
       return typeof v.ready === 'boolean' ? { t: 'ready', ready: v.ready } : null;
     case 'move':

@@ -6,6 +6,7 @@ import { createSound, type Sound } from '../game/audio/index.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import Emblem from './Emblem.tsx';
 import { itemProps } from './menu.ts';
+import { offerTeams } from './offer.ts';
 import Title from './Title.tsx';
 import { nextScheme, schemeLabel } from './touchScheme.ts';
 import { useMenuKeys } from './useMenuKeys.ts';
@@ -44,7 +45,24 @@ export default function Home() {
         <ul className="menu" ref={menu} data-menu>
           <li className="tone-green">
             <Link {...itemProps} to="/maps">
-              Play
+              Single player
+            </Link>
+          </li>
+          <li className="tone-cyan">
+            <Link {...itemProps} to="/online/host/2">
+              Host game
+            </Link>
+          </li>
+          {offerTeams() && (
+            <li className="tone-blue">
+              <Link {...itemProps} to="/online/host/4">
+                Host 2 against 2
+              </Link>
+            </li>
+          )}
+          <li className="tone-orange">
+            <Link {...itemProps} to="/join">
+              Join game
             </Link>
           </li>
           {touch && (

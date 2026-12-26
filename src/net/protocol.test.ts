@@ -10,6 +10,7 @@ describe('messages', () => {
       { t: 'welcome', join: 1, capacity: 4, levelId: 'bowl' },
       { t: 'seats', epoch: 1, members: [member] },
       { t: 'start', matchId: 1, levelId: 'bowl', seed: 7, seats: [0, 1] },
+      { t: 'level', levelId: 'dust' },
       { t: 'app', msg: { any: ['thing'] }, to: 3 },
       { t: 'bye' },
     ]) {
@@ -29,6 +30,8 @@ describe('messages', () => {
       { t: 'hello', v: 1, build: 'x'.repeat(65) },
       { t: 'welcome', join: 1, capacity: 3, levelId: 'bowl' },
       { t: 'refuse', reason: 'because' },
+      { t: 'level', levelId: 7 },
+      { t: 'level', levelId: 'x'.repeat(65) },
       { t: 'move', seat: 4 },
       { t: 'move', seat: -1 },
       { t: 'move', seat: 1.5 },

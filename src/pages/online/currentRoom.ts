@@ -3,14 +3,32 @@
  * There are never two. Pages that need it call `hold()`; when the last lets go, the room is left.
  */
 import { BUILD } from '../../build.ts';
+import { findArena } from '../../game/levels/arenas.ts';
 import { createMatch, type OnlineMatch } from '../../game/online/match.ts';
 import { hostRoom, joinRoom, type Match, type Room, type RoomDeps } from '../../net/room.ts';
+import { getOnlineMap, setOnlineMap } from '../../storage.ts';
 import { devDeps, exposeMatch } from './devOnly.ts';
 
 export type Intent = { kind: 'host'; capacity: 2 | 4 } | { kind: 'join'; code: string };
 
-/** The only arena played online so far. */
-export const ONLINE_LEVEL = 'the-bowl-duel';
+/** The map of a first game. */
+export const FIRST_MAP = 'the-bowl-duel';
+
+const knowsLevel = (id: string): boolean => findArena(id) !== undefined;
+export const mapName = (id: string): string => findArena(id)?.name ?? id;
+
+/** The map last chosen here, if it is still one there is. */
+function lastMap(): string {
+  const saved = getOnlineMap();
+  return saved !== null && knowsLevel(saved) ? saved : FIRST_MAP;
+}
+
+/** The host picks the map of this game and the next ones. */
+export function chooseMap(id: string): void {
+  if (!knowsLevel(id)) return;
+  setOnlineMap(id);
+  current?.room.setLevel(id);
+}
 
 interface Current {
   room: Room;
@@ -48,8 +66,8 @@ export function createRoom(intent: Intent, deps: Partial<RoomDeps> = devDeps()):
   const build = BUILD.commit;
   const room =
     intent.kind === 'host'
-      ? hostRoom({ capacity: intent.capacity, levelId: ONLINE_LEVEL, build }, deps)
-      : joinRoom({ code: intent.code, build }, deps);
+      ? hostRoom({ capacity: intent.capacity, levelId: lastMap(), build, knowsLevel }, deps)
+      : joinRoom({ code: intent.code, build, knowsLevel }, deps);
   const offState = room.subscribe(() => {
     // Back in the waiting room for good: the match is over with.
     if (current?.room === room && room.state().phase === 'lobby') {

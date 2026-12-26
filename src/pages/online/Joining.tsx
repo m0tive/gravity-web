@@ -19,7 +19,7 @@ export default function Joining(props: { role: 'host' | 'guest'; code: string })
   }, []);
   const guest = props.role === 'guest';
   return (
-    <Page title={guest ? 'Joining' : 'Your game'}>
+    <Page title={guest ? 'Join game' : 'Host game'}>
       {guest && <p className="online-code">{props.code}</p>}
       <div role="status">
         <p>{guest ? 'Looking for the game...' : 'Setting up the game...'}</p>
@@ -30,7 +30,7 @@ export default function Joining(props: { role: 'host' | 'guest'; code: string })
           tone="red"
           onClick={() => {
             leaveRoom();
-            void navigate('/online', { replace: true });
+            void navigate('/', { replace: true });
           }}
         >
           Cancel

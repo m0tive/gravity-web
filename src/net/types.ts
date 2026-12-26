@@ -47,6 +47,8 @@ export interface Room {
   subscribe(fn: () => void): () => void;
   setReady(ready: boolean): void;
   moveTo(seat: Seat): void;
+  /** Host only, in the lobby. A level the game doesn't have is ignored. Nobody stops being ready. */
+  setLevel(levelId: string): void;
   /** Host only. Needs 2 or 4 seats filled, equal teams and every guest ready and linked. */
   start(): void;
   /** Host only. Everybody goes back to the lobby, not ready. */

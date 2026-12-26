@@ -2,8 +2,7 @@
  * Switches for development, read from localStorage. The production build has none of them.
  * `gravity-web:broker` = `127.0.0.1:5310` uses a matchmaking server on this machine;
  * `gravity-web:lag` = `100,40,5` holds game packets back: one way ms, jitter ms, loss %;
- * `gravity-web:hook` = `1` puts the match on `window.__match`, to drive it from a test;
- * `gravity-web:teams` = `1` offers 2 against 2.
+ * `gravity-web:hook` = `1` puts the match on `window.__match`, to drive it from a test.
  */
 import type { OnlineMatch } from '../../game/online/match.ts';
 import { peerTransport } from '../../net/peerTransport.ts';
@@ -33,5 +32,3 @@ export function exposeMatch(match: OnlineMatch): void {
     Object.assign(window, { __match: match });
   }
 }
-
-export const devTeams = (): boolean => import.meta.env.DEV && read('gravity-web:teams') === '1';

@@ -115,13 +115,13 @@
 }
 
 .online-small {
-  margin-top: 16px;
+  margin-top: 0;
   font-size: 0.8rem;
 }
 
 .online-small a {
   display: inline-block;
-  padding: 12px;
+  padding: 8px 12px;
 }
 
 .online .check-code {
@@ -142,6 +142,24 @@
 
 .online-note {
   max-width: 24rem;
+}
+
+.online .online-fine {
+  max-width: 24rem;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.maps .room-code,
+.maps .map-joined {
+  margin: -12px 0 12px;
+}
+
+.maps .map-joined {
+  min-height: 1.5em;
+  margin: -8px 0 8px;
+  color: var(--green);
 }
 
 .online-code,
@@ -378,6 +396,15 @@
   }
 }
 
+/* A phone on its side has little height: close up, so that nothing scrolls. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .online .online-fine,
+  .online .online-small {
+    max-width: none;
+    margin: 0;
+  }
+}
+
 /* Room to spare. */
 @media (min-width: 900px) and (min-height: 600px) {
   .online .menu {
@@ -402,8 +429,9 @@
     grid-template-columns: auto minmax(0, 26rem) auto;
   }
 
+  /* Wide enough for "Map: The Bowl" on one line. */
   .room-side {
-    width: 16rem;
+    width: 19rem;
   }
 
   .online p {

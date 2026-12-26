@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { CODE_LENGTH, parseCode } from '../../net/code.ts';
 import { itemProps } from '../menu.ts';
 import { useMenuKeys } from '../useMenuKeys.ts';
@@ -13,7 +13,7 @@ const WRONG = `A code is ${CODE_LENGTH} letters and numbers. Check it and try ag
 /** Typing a code, or pasting a link. `bad` is a link's code that could not be one. */
 export default function CodeEntry({ bad = '' }: { bad?: string }) {
   const navigate = useNavigate();
-  const back = useCallback(() => void navigate('/online'), [navigate]);
+  const back = useCallback(() => void navigate('/'), [navigate]);
   const menu = useMenuKeys<HTMLFormElement>(back);
   const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(bad);
@@ -35,8 +35,8 @@ export default function CodeEntry({ bad = '' }: { bad?: string }) {
   };
 
   return (
-    <Page title="Enter the code">
-      <p className="online-note">{ADDRESS_NOTE}</p>
+    <Page title="Join game">
+      <p>Enter the code</p>
       <form ref={menu} data-menu onSubmit={join} noValidate>
         <input
           ref={field}
@@ -69,6 +69,10 @@ export default function CodeEntry({ bad = '' }: { bad?: string }) {
           </Line>
         </ul>
       </form>
+      <p className="online-fine">{ADDRESS_NOTE}</p>
+      <p className="online-small">
+        <Link to="/check">Check this phone</Link>
+      </p>
     </Page>
   );
 }

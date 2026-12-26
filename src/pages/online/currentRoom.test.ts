@@ -3,6 +3,7 @@ import { FakeNet } from '../../net/fake.testing.ts';
 import { BUILD } from '../../build.ts';
 import { joinRoom } from '../../net/room.ts';
 import {
+  chooseMap,
   createRoom,
   getMatch,
   getRoom,
@@ -95,5 +96,35 @@ describe('the current room', () => {
     expect(getRoom()).toBeNull();
     net.clock.advance(1000);
     expect(net.ids()).toEqual([]);
+  });
+});
+
+describe('the map', () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  function storage(saved: Record<string, string> = {}) {
+    const items = new Map(Object.entries(saved));
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    });
+  }
+
+  const opened = () => createRoom(HOST, new FakeNet().deps()).state().levelId;
+
+  it('is remembered for the next room', () => {
+    storage();
+    expect(opened()).toBe('the-bowl-duel');
+    chooseMap('dust-up');
+    leaveRoom();
+    expect(opened()).toBe('dust-up');
+  });
+
+  it('is checked against the maps there are', () => {
+    storage({ 'gravity-web:online-map': 'gone-map' });
+    expect(opened()).toBe('the-bowl-duel');
+    chooseMap('the-bowl');
+    leaveRoom();
+    expect(opened()).toBe('the-bowl-duel');
   });
 });

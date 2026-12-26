@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { FakeNet } from './fake.testing.ts';
-import { guest, host, links, party, startMatch, type Player } from './room.helpers.testing.ts';
+import {
+  guest,
+  host,
+  links,
+  listen,
+  party,
+  startMatch,
+  type Player,
+} from './room.helpers.testing.ts';
 import { hostRoom, joinRoom } from './room.ts';
 
 /** Everybody sends a packet and a message to everybody, and one of each to the next seat. */
@@ -340,5 +348,78 @@ describe('losing a player', () => {
     net.clock.advance(500);
     expect(second.state().phase).toBe('closed');
     expect(first.gone).toEqual([1]);
+  });
+});
+
+describe('choosing the level', () => {
+  const level = (p: Player) => p.room.state().levelId;
+
+  it('tells everyone at once, keeps them ready, and starts on it', () => {
+    const { net, players } = party(2);
+    const [first, second] = players;
+    second!.room.setReady(true);
+    net.clock.advance(200);
+    first!.room.setLevel('dust');
+    net.clock.advance(200);
+    expect(players.map(level)).toEqual(['dust', 'dust']);
+    expect(first!.room.state().canStart).toBe(true);
+    first!.room.start();
+    net.clock.advance(200);
+    expect(second!.matches[0]?.levelId).toBe('dust');
+  });
+
+  it('gives a late joiner the current one', () => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    first.room.setLevel('dust');
+    expect(level(first)).toBe('dust');
+    expect(level(guest(net, first.room.state().code))).toBe('dust');
+  });
+
+  it('can be changed between matches, not during one', () => {
+    const { net, players } = party(2);
+    const [first] = players;
+    startMatch(net, players);
+    first!.room.setLevel('dust');
+    net.clock.advance(200);
+    expect(players.map(level)).toEqual(['bowl', 'bowl']);
+    first!.room.backToLobby();
+    net.clock.advance(200);
+    first!.room.setLevel('dust');
+    net.clock.advance(200);
+    expect(players.map(level)).toEqual(['dust', 'dust']);
+    startMatch(net, players);
+    expect(players[1]!.matches[1]?.levelId).toBe('dust');
+  });
+
+  it("is the host's alone", () => {
+    const { net, players } = party(2);
+    players[1]!.room.setLevel('dust');
+    net.clock.advance(200);
+    expect(players.map(level)).toEqual(['bowl', 'bowl']);
+  });
+
+  it('ignores an unknown one on the host, and a guest leaves a host that names one', () => {
+    const net = new FakeNet();
+    const knowsLevel = (id: string) => id === 'bowl';
+    const strict = listen(
+      hostRoom({ capacity: 2, levelId: 'bowl', build: 'abc1234', knowsLevel }, net.deps()),
+      net,
+    );
+    strict.room.setLevel('nowhere');
+    expect(level(strict)).toBe('bowl');
+
+    // A host that lets anything through, and a guest that checks.
+    const loose = host(net, 2);
+    const code = loose.room.state().code;
+    const joined = listen(joinRoom({ code, build: 'abc1234', knowsLevel }, net.deps()), net);
+    net.clock.advance(400);
+    loose.room.setLevel('nowhere');
+    net.clock.advance(400);
+    expect(joined.room.state()).toMatchObject({ phase: 'closed', problem: 'version' });
+    expect(loose.room.state().seats).toHaveLength(1);
+    const late = listen(joinRoom({ code, build: 'abc1234', knowsLevel }, net.deps()), net);
+    net.clock.advance(400);
+    expect(late.room.state()).toMatchObject({ phase: 'closed', problem: 'version' });
   });
 });
