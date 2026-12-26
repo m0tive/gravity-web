@@ -56,6 +56,22 @@ Not in the first version. For talking about maps and the like before a match and
 - **Care:** plain text only, never markup or live links; at most about 120 characters and a few messages in ten seconds, checked by the one who receives; a way to mute a player.
 - **To settle:** who is talking. There are no names yet, only "Player 2"; a short name kept on the phone would serve the score and the watchers too.
 
+### Later: a relay, and "Hide my address"
+
+Friends stay on direct links, which are quickest, with the warning there is now. A relay passes the traffic on through a server in the middle, for two reasons:
+
+- **Networks that won't connect directly.** The relay is then the fallback, tried by itself. How many need it is not known for us: a video service measured 17.7% in 2017.
+- **Players who don't want the other to see their internet address.** A switch, "Hide my address: off / on", remembered on the phone, on the host and join pages. On means relay only (`iceTransportPolicy: 'relay'`). It hides your own address; the other player's stays visible to you unless they switch it on too.
+- **Always on for strangers.** If the game ever matches people who don't know each other, or lists open rooms, the relay is compulsory there.
+
+What it takes:
+
+- **Service:** Cloudflare Realtime TURN. 1,000 GB a month free, then $0.05 per GB sent out to players (their pricing page, December 2026).
+- **Data:** about 70 to 120 MB for an hour of 1v1, so roughly 8,000 hours a month free. Worked out, not measured.
+- **A small server function** that keeps the secret and hands out passwords that soon run out, since a public page can't keep one. Limit how often it can be asked, or others will use up the allowance.
+- **Delay:** vendors quote 20 to 80 ms more. Measure it, and check with the fairness tests that a relayed player is not at a disadvantage.
+- **Also to settle:** the matchmaking service still sees addresses. With the switch on, say "hidden from the other player", not "hidden".
+
 ## 1. Decisions
 
 | Question | Recommendation | What would change my mind |
