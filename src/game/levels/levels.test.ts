@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANDING, POD_RADIUS, SHIP, TILE, TURRET } from '../config.ts';
 import { Material } from '../types.ts';
 import type { Level, LevelSource, Point, Terrain } from '../types.ts';
+import { ARENAS } from './arenas.ts';
 import { compileLevel, findLevel, LEVELS, validateLevel } from './index.ts';
 
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
@@ -76,16 +77,23 @@ function explore(level: Level, radius: number, digging: boolean) {
   };
 }
 
-const sources: [string, LevelSource][] = LEVELS.map((source) => [source.id, source]);
+const sources: [string, LevelSource][] = [...LEVELS, ...ARENAS].map((source) => [
+  source.id,
+  source,
+]);
 const solos = sources.filter(([, source]) => source.mode === 'solo');
 
-describe('shipped levels', () => {
-  it('are the main mission, one more and an arena, with unique ids', () => {
-    expect(LEVELS.map((l) => l.mode)).toEqual(['solo', 'solo', 'duel']);
+describe('levels', () => {
+  it('are the main mission and one more, with unique ids', () => {
+    expect(LEVELS.map((l) => l.mode)).toEqual(['solo', 'solo']);
     expect(LEVELS[0]?.id).toBe('first-descent');
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
-    for (const [id, source] of sources) expect(findLevel(id)).toBe(source);
+    expect(new Set(sources.map(([id]) => id)).size).toBe(sources.length);
+    for (const source of LEVELS) expect(findLevel(source.id)).toBe(source);
     expect(findLevel('nowhere')).toBeUndefined();
+  });
+
+  it('do not offer the shelved duel', () => {
+    for (const { id } of ARENAS) expect(findLevel(id)).toBeUndefined();
   });
 
   it.each(sources)('%s is valid and compiles the same twice', (_, source) => {
@@ -159,7 +167,7 @@ describe('shipped levels', () => {
   });
 
   it.each(Object.entries(LEDGES))('%s keeps its ledges flat enough to land on', (id, ledges) => {
-    const source = findLevel(id);
+    const source = sources.find(([name]) => name === id)?.[1];
     if (!source) throw new Error(id);
     const { terrain } = compileLevel(source);
     const rise = LANDING.maxSlope * LANDING.legSpan;

@@ -13,17 +13,16 @@ This is an experiment in making a game with AI coding tools: first ChatGPT, with
 - Collision damage in proportion to how hard you hit
 - Safe landings on pads or any flat, stable ground; pads refuel, repair and rearm
 - Missions with pods to bring home, turrets, fuel to watch and best times
-- A duel for two on one keyboard, split screen
 - Keyboard controls on a laptop, thumb controls on a phone
 
 ## Controls
 
-|        | Keyboard (solo)   | Duel player 1 | Duel player 2 | Touch: buttons (default)  | Touch: stick                       |
-| ------ | ----------------- | ------------- | ------------- | ------------------------- | ---------------------------------- |
-| Turn   | A/D or Left/Right | A/D           | Left/Right    | two turn buttons          | point the stick where you want it  |
-| Thrust | W or Up           | W             | Up            | BURN                      | push the stick past its inner ring |
-| Fire   | Space             | Space or F    | Enter or `/`  | FIRE (roll to BURN+FIRE)  | FIRE                               |
-| Bomb   | S, Down or Shift  | S             | Down          | BOMB                      | BOMB                               |
+| | Keyboard | Touch: buttons (default) | Touch: stick |
+|---|---|---|---|
+| Turn | A/D or Left/Right | two turn buttons | point the stick where you want it |
+| Thrust | W or Up | BURN | push the stick past its inner ring |
+| Fire | Space | FIRE (roll to BURN+FIRE) | FIRE |
+| Bomb | S, Down or Shift | BOMB | BOMB |
 
 The touch scheme can be changed on the front page and in the pause menu.
 

@@ -88,12 +88,7 @@ export default function Home() {
             </li>
           )}
           {others.map((level, index) => {
-            const note =
-              level.mode === 'solo'
-                ? best(level.id)
-                : touch
-                  ? 'Duel, needs a keyboard'
-                  : 'Duel for two on one keyboard';
+            const note = best(level.id);
             return (
               <li key={level.id} className={index % 2 ? 'tone-cyan' : 'tone-blue'}>
                 <Link {...itemProps} to={`/play/${level.id}`}>

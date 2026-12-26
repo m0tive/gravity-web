@@ -15,7 +15,7 @@ From the original README, in order:
 ## 3. Core loop
 **Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. The clock gives a best time to beat.
 
-**Duel (two players, one keyboard, split screen).** Each player has a pad. First to five kills. The arena is mostly dirt, so it falls apart as you play.
+**Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five kills. The arena is mostly dirt, so it falls apart as you play.
 
 ## 4. Flight and fighting
 - Turning is direct (no angular momentum); velocity is not. That is where the skill is.
@@ -33,7 +33,7 @@ From the original README, in order:
 - What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
 
 ## 5. Controls
-| | Solo keyboard | Duel player 1 | Duel player 2 |
+| | Solo keyboard | Duel player 1 (shelved) | Duel player 2 (shelved) |
 |---|---|---|---|
 | Turn | A/D or Left/Right | A/D | Left/Right |
 | Thrust | W or Up | W | Up |
