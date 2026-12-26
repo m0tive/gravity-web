@@ -232,7 +232,7 @@ describe('a pair that cannot connect', () => {
     players[1]!.room.setReady(true);
     net.clock.advance(100);
     expect(players[0]!.room.state().canStart).toBe(false);
-    net.clock.advance(7000);
+    net.clock.advance(5000);
     expect(players[2]!.apps).toEqual([[1, 'early']]);
     expect(links(players[0]!)).toEqual(['self', 'direct', 'direct', 'direct']);
     expect(links(players[1]!)).toEqual(['direct', 'self', 'relayed', 'relayed']);
@@ -268,7 +268,7 @@ describe('losing a player', () => {
     startMatch(net, players);
     lose(net, players[2]!);
     net.clock.advance(wait);
-    net.clock.advance(10_000);
+    net.clock.advance(5000);
     for (const p of [players[0]!, players[1]!, players[3]!]) {
       expect(p.gone).toEqual([2]);
       expect(p.room.state().seats[2]!.link).toBe('gone');
@@ -292,7 +292,7 @@ describe('losing a player', () => {
     startMatch(net, players);
     if (bye) players[0]!.room.leave();
     else net.vanish(players[0]!.id);
-    net.clock.advance(7000);
+    net.clock.advance(12_000);
     for (const p of players.slice(1)) {
       expect(p.gone).toEqual([0]);
       expect(p.room.state()).toMatchObject({ phase: 'playing', problem: 'lost' });
@@ -305,10 +305,10 @@ describe('losing a player', () => {
     const net = new FakeNet();
     net.refuseGuestPairs();
     const { players } = party(4, net);
-    net.clock.advance(10_000);
+    net.clock.advance(5000);
     startMatch(net, players);
     net.vanish(players[0]!.id);
-    net.clock.advance(7000);
+    net.clock.advance(12_000);
     expect(players[1]!.gone).toEqual([0, 2, 3]);
   });
 

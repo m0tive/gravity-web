@@ -32,6 +32,8 @@ export interface Timing {
   searchMs: number;
   /** Time two guests get to connect before the host passes their traffic on. */
   pairMs: number;
+  /** Silence on a direct link between guests after which they try by way of the host. */
+  detourMs: number;
   /** Silence after which a player is gone, in a match and in the lobby. */
   silenceMs: number;
   lobbySilenceMs: number;
@@ -44,6 +46,7 @@ export const TIMING: Timing = {
   connectMs: 15_000,
   searchMs: 20_000,
   pairMs: 4000,
+  detourMs: 2500,
   silenceMs: 10_000,
   lobbySilenceMs: 15_000,
   helloMs: 10_000,
@@ -324,7 +327,12 @@ export abstract class RoomCore implements Room {
       const quiet = now - m.heard;
       if (quiet >= limit) this.markGone(m);
       else if (m.path === 'relayed' && !this.hubLink()) this.markGone(m);
-      else if (m.path === 'direct' && m !== this.hub && this.hubLink() && quiet >= limit / 2) {
+      else if (
+        m.path === 'direct' &&
+        m !== this.hub &&
+        this.hubLink() &&
+        quiet >= this.timing.detourMs
+      ) {
         // The link may be dead while the player is not: try by way of the host.
         this.relay(m);
         m.heard = now - quiet;
