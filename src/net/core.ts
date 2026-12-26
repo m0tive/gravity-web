@@ -164,6 +164,7 @@ export abstract class RoomCore implements Room {
       .map((m) => ({
         seat: m.seat,
         you: m === this.me,
+        host: m.join === 0,
         ready: m.ready,
         link: m.gone ? ('gone' as const) : m.path,
         rtt: m.rtt,

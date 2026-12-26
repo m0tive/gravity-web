@@ -14,6 +14,8 @@ export type RoomProblem =
 export interface SeatState {
   seat: Seat;
   you: boolean;
+  /** The one who opened the room, and who starts the match instead of saying 'ready'. */
+  host: boolean;
   ready: boolean;
   link: 'connecting' | 'direct' | 'relayed' | 'gone' | 'self';
   rtt: number | null;

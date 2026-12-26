@@ -229,6 +229,10 @@ h2 {
   --tone: var(--red);
 }
 
+.tone-orange {
+  --tone: var(--orange);
+}
+
 .level-note {
   display: block;
   margin: -8px 0 4px;

@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { current, menuKey, setCursor } from './menu.ts';
 
 /** The menu's keys, wherever focus has got to. Its first line starts with the arrow. */
-export function useMenuKeys(onEscape?: () => void) {
-  const menu = useRef<HTMLUListElement>(null);
+export function useMenuKeys<E extends HTMLElement = HTMLUListElement>(onEscape?: () => void) {
+  const menu = useRef<E>(null);
   // Once, on arrival: running again would move the arrow.
   useEffect(() => {
     const list = menu.current;
@@ -14,6 +14,8 @@ export function useMenuKeys(onEscape?: () => void) {
       first.focus({ preventScroll: true });
     }
     const press = (event: KeyboardEvent) => {
+      // A text field keeps its letters, Space and Enter. Only the up and down arrows leave it.
+      if (event.target instanceof HTMLInputElement && !event.code.startsWith('Arrow')) return;
       if (menuKey(list, event) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (!['Enter', 'NumpadEnter', 'Space'].includes(event.code)) return;
       // Holding the key must not run on through the next menu.
