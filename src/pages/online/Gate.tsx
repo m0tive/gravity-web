@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { enterIfChosen } from '../fullscreen.ts';
-import FullscreenLine from '../FullscreenLine.tsx';
 import { useMenuKeys } from '../useMenuKeys.ts';
 import Line from './Line.tsx';
 import Page from './Page.tsx';
@@ -26,8 +25,6 @@ export default function Gate(props: { title: string; go: string; code?: string; 
         >
           {props.go}
         </Line>
-        {/* Who comes by a link has not seen the title screen's options. */}
-        <FullscreenLine />
         <Line tone="yellow" onClick={back}>
           Back
         </Line>

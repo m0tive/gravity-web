@@ -38,7 +38,7 @@ export default function Screens(props: Props) {
         <Corner
           left={touch && scheme === 'stick-right'}
           muted={state.muted}
-          onPause={session.pause}
+          onMenu={session.pause}
           onMute={session.toggleMute}
         />
       )}
@@ -71,6 +71,7 @@ function Dialog(props: Props & { state: SessionState }) {
     return (
       <Overlay
         key="paused"
+        light
         title="Paused"
         restart={session.restart}
         actions={[
@@ -84,7 +85,8 @@ function Dialog(props: Props & { state: SessionState }) {
           { ...maps, label: 'Quit' },
         ]}
       >
-        <Controls mode={source.mode} touch={touch} scheme={scheme} />
+        {/* Touch controls say what they are; keys don't. */}
+        {!touch && <Controls mode={source.mode} touch={false} scheme={scheme} />}
       </Overlay>
     );
   }

@@ -109,7 +109,7 @@ export default function MatchScreens(props: Props) {
         <Corner
           left={touch && scheme === 'stick-right'}
           muted={state.muted}
-          onPause={() => game.setMenu(true)}
+          onMenu={() => game.setMenu(true)}
           onMute={game.toggleMute}
         />
       )}
