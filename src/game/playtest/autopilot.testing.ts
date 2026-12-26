@@ -22,7 +22,7 @@ export interface PilotStyle {
   aimNoise: number;
   /** Top speed it lets itself fly at, px/s. */
   cruise: number;
-  /** Pod indexes collected per trip, in order. */
+  /** Pod indexes collected per trip, in order. Pods not named are fetched after, one a trip. */
   trips: number[][];
   /** Land on open ground once on the first trip. */
   rest: boolean;
@@ -348,7 +348,11 @@ export function createPilot(style: PilotStyle): Pilot {
     // The nearest fuel stop.
     const spare = pads.filter((p) => p.owner === null).sort((a, b) => away(a) - away(b))[0];
     const padSpot = (p: (typeof pads)[number]) => ({ x: p.x + p.width / 2, y: p.y - SHIP.radius });
-    const trip = style.trips.find((t) => t.some((i) => world.pods[i]!.state !== 'delivered'));
+    const due = (i: number) => world.pods[i] !== undefined && world.pods[i].state !== 'delivered';
+    const named = new Set(style.trips.flat());
+    const trip =
+      style.trips.find((t) => t.some(due)) ??
+      world.pods.map((_, i) => [i]).find(([i]) => !named.has(i!) && due(i!));
     const pod = trip?.find((i) => world.pods[i]!.state === 'waiting');
 
     // Sit on a pad until serviced, or on open ground for a moment.

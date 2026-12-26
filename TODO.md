@@ -20,13 +20,14 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Smaller review points: one `dig()` that also drops turrets; a test for the session or a browser smoke test; key bindings listed once; `src/game/playtest/run.ts` counts 16 damage a turret hit, not 22.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
-- Redraw `watchtower` as a tall map too, then fly it by hand; only its geometry is tested.
+- Nobody has flown `watchtower` by hand yet; only the autopilot has.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
   - Teams of two (2v2) on `the-bowl`, whose pads are long enough for two ships each. The sim knows two ships today.
   - Level editor (M3), online duel (M4).
 
 ## Done (recent)
+- `watchtower` redrawn at 48 by 132 tiles: towers of snow, five guns, four pods and two fuel pads, with its own playtest.
 - Explosion fragments that chip the terrain: ragged pits around craters and under girder pads.
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.

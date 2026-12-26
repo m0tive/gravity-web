@@ -33,8 +33,9 @@ export function play(
   style: PilotStyle,
   change: (level: Level) => void = () => {},
   limit = 400,
+  id = 'first-descent',
 ): Report {
-  const level = compileLevel(findLevel('first-descent')!);
+  const level = compileLevel(findLevel(id)!);
   change(level);
   const world = createWorld(level);
   const pilot = createPilot(style);

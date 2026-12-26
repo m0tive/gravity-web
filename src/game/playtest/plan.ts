@@ -19,25 +19,27 @@ function distances(terrain: Terrain, wanted: (m: number) => boolean): Float32Arr
   const { width: w, height: h, cells } = terrain;
   const d = new Float32Array(w * h);
   for (let i = 0; i < d.length; i++) d[i] = wanted(cells[i]!) ? 0 : 1e4;
-  const relax = (i: number, j: number, cost: number) => {
-    if (d[j]! + cost < d[i]!) d[i] = d[j]! + cost;
-  };
+  // Written out, with no calls inside the loops: this runs over every pixel, twice, per dig.
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
-      relax(i, i - 1, 1);
-      relax(i, i - w, 1);
-      relax(i, i - w - 1, 1.414);
-      relax(i, i - w + 1, 1.414);
+      let v = d[i]!;
+      if (d[i - 1]! + 1 < v) v = d[i - 1]! + 1;
+      if (d[i - w]! + 1 < v) v = d[i - w]! + 1;
+      if (d[i - w - 1]! + 1.414 < v) v = d[i - w - 1]! + 1.414;
+      if (d[i - w + 1]! + 1.414 < v) v = d[i - w + 1]! + 1.414;
+      d[i] = v;
     }
   }
   for (let y = h - 2; y > 0; y--) {
     for (let x = w - 2; x > 0; x--) {
       const i = y * w + x;
-      relax(i, i + 1, 1);
-      relax(i, i + w, 1);
-      relax(i, i + w + 1, 1.414);
-      relax(i, i + w - 1, 1.414);
+      let v = d[i]!;
+      if (d[i + 1]! + 1 < v) v = d[i + 1]! + 1;
+      if (d[i + w]! + 1 < v) v = d[i + w]! + 1;
+      if (d[i + w + 1]! + 1.414 < v) v = d[i + w + 1]! + 1.414;
+      if (d[i + w - 1]! + 1.414 < v) v = d[i + w - 1]! + 1.414;
+      d[i] = v;
     }
   }
   return d;
@@ -75,15 +77,17 @@ export interface Path {
   length: number;
 }
 
-/**
- * Shortest comfortable way from `from` to `to`. Dirt may be crossed at `digCost` times the
- * price (it will have to be shot away); pass Infinity to forbid digging.
- */
-export function findPath(c: Clearance, from: Point, to: Point, digCost: number): Path | null {
+/** The price of each grid cell, kept for as long as its clearance is. */
+const priced = new WeakMap<Clearance, Map<number, Float32Array>>();
+
+function prices(c: Clearance, digCost: number): Float32Array {
+  const known = priced.get(c) ?? new Map<number, Float32Array>();
+  priced.set(c, known);
+  const done = known.get(digCost);
+  if (done) return done;
   const cols = Math.floor(c.width / CELL);
   const rows = Math.floor(c.height / CELL);
-  const n = cols * rows;
-  const price = new Float32Array(n);
+  const price = new Float32Array(cols * rows);
   for (let gy = 0; gy < rows; gy++) {
     for (let gx = 0; gx < cols; gx++) {
       const x = gx * CELL + CELL / 2;
@@ -100,46 +104,85 @@ export function findPath(c: Clearance, from: Point, to: Point, digCost: number):
       price[gy * cols + gx] = p;
     }
   }
+  known.set(digCost, price);
+  return price;
+}
+
+/** A binary heap of grid cells by cost, in arrays so that nothing is allocated per entry. */
+function createHeap() {
+  let keys = new Float64Array(1024);
+  let cells = new Int32Array(1024);
+  let size = 0;
+  const swap = (a: number, b: number) => {
+    const key = keys[a]!;
+    const cell = cells[a]!;
+    keys[a] = keys[b]!;
+    cells[a] = cells[b]!;
+    keys[b] = key;
+    cells[b] = cell;
+  };
+  return {
+    get size() {
+      return size;
+    },
+    push(key: number, cell: number) {
+      if (size === keys.length) {
+        const moreKeys = new Float64Array(size * 2);
+        const moreCells = new Int32Array(size * 2);
+        moreKeys.set(keys);
+        moreCells.set(cells);
+        [keys, cells] = [moreKeys, moreCells];
+      }
+      let k = size++;
+      keys[k] = key;
+      cells[k] = cell;
+      while (k > 0) {
+        const up = (k - 1) >> 1;
+        if (keys[up]! <= keys[k]!) break;
+        swap(up, k);
+        k = up;
+      }
+    },
+    pop(): number {
+      const top = cells[0]!;
+      size -= 1;
+      keys[0] = keys[size]!;
+      cells[0] = cells[size]!;
+      for (let k = 0; ;) {
+        let m = k;
+        const left = 2 * k + 1;
+        if (left < size && keys[left]! < keys[m]!) m = left;
+        if (left + 1 < size && keys[left + 1]! < keys[m]!) m = left + 1;
+        if (m === k) return top;
+        swap(m, k);
+        k = m;
+      }
+    },
+  };
+}
+
+/**
+ * Shortest comfortable way from `from` to `to`. Dirt may be crossed at `digCost` times the
+ * price (it will have to be shot away); pass Infinity to forbid digging.
+ */
+export function findPath(c: Clearance, from: Point, to: Point, digCost: number): Path | null {
+  const cols = Math.floor(c.width / CELL);
+  const rows = Math.floor(c.height / CELL);
+  const n = cols * rows;
+  const price = prices(c, digCost);
   const node = (p: Point) => Math.floor(p.y / CELL) * cols + Math.floor(p.x / CELL);
   const start = node(from);
   const goal = node(to);
   const g = new Float64Array(n).fill(Infinity);
   const parent = new Int32Array(n).fill(-1);
-  const heap: [number, number][] = [];
-  const push = (f: number, i: number) => {
-    let k = heap.push([f, i]) - 1;
-    while (k > 0) {
-      const up = (k - 1) >> 1;
-      if (heap[up]![0] <= heap[k]![0]) break;
-      [heap[up], heap[k]] = [heap[k]!, heap[up]!];
-      k = up;
-    }
-  };
-  const pop = (): number => {
-    const top = heap[0]![1];
-    const last = heap.pop()!;
-    if (heap.length > 0) {
-      heap[0] = last;
-      let k = 0;
-      for (;;) {
-        let m = k;
-        for (const child of [2 * k + 1, 2 * k + 2]) {
-          if (child < heap.length && heap[child]![0] < heap[m]![0]) m = child;
-        }
-        if (m === k) break;
-        [heap[m], heap[k]] = [heap[k]!, heap[m]!];
-        k = m;
-      }
-    }
-    return top;
-  };
+  const heap = createHeap();
   const h = (i: number) =>
     Math.hypot((i % cols) - (goal % cols), ((i / cols) | 0) - ((goal / cols) | 0));
   g[start] = 0;
-  push(h(start), start);
+  heap.push(h(start), start);
   const closed = new Uint8Array(n);
-  while (heap.length > 0) {
-    const i = pop();
+  while (heap.size > 0) {
+    const i = heap.pop();
     if (i === goal) break;
     if (closed[i]) continue;
     closed[i] = 1;
@@ -156,7 +199,7 @@ export function findPath(c: Clearance, from: Point, to: Point, digCost: number):
         if (cost >= g[j]!) continue;
         g[j] = cost;
         parent[j] = i;
-        push(cost + h(j), j);
+        heap.push(cost + h(j), j);
       }
     }
   }

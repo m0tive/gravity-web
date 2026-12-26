@@ -13,6 +13,12 @@ const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, n
     'pocket floor': [8, 78, 5],
     'gun floor': [18, 127, 3],
   },
+  watchtower: {
+    'tower cave': [28, 28, 5],
+    'chimney cave': [13, 80, 4],
+    'right tower cave': [29, 98, 5],
+    'bottom floor': [10, 127, 8],
+  },
 };
 
 /** How many pods, and which neutral pads, a circle of `radius` can get to from the start. */
@@ -146,8 +152,8 @@ describe('levels', () => {
     }
   });
 
-  it('first-descent is a tall map, 48 tiles wide', () => {
-    const source = findLevel('first-descent');
+  it.each(['first-descent', 'watchtower'])('%s is a tall map, 48 tiles wide', (id) => {
+    const source = findLevel(id);
     expect(source?.rows[0]).toHaveLength(48);
     expect(source?.rows.length).toBeGreaterThanOrEqual(128);
     expect(source?.rows.length).toBeLessThanOrEqual(136);

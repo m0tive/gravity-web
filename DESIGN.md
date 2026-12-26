@@ -13,7 +13,7 @@ From the original README, in order:
 4. A level editor.
 
 ## 3. Core loop
-**Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. The clock gives a best time to beat.
+**Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. There is no time limit: a mission ends when every pod is home or no ships are left. The clock counts up and gives a best time to beat.
 
 **Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five kills. The arena is mostly dirt, so it falls apart as you play.
 
@@ -70,6 +70,8 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 **The Bowl comes first:** an easy, open map with no guns, for learning to fly. It is nearly mirror-symmetric, with two long pads facing each other, after Gravity Power's battle maps, so that it can be an arena for two sides once two can play (`THE_BOWL_DUEL`).
 
 **First Descent is tall** (48 by 132 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with big islands to fly round and passages about 8 to 14 tiles wide; steel is kept for what has a job (short supports, turret mounts, thin beams buried in soil that stop a straight tunnel). Two fuel pads, about a third and two thirds down, make the climbs fair. The top third has no guns. The lower one watches the second fuel pad, so leaving it alive is costly.
+
+**The Watchtower** is the hardest, the same size: towers of snow with guns on their heads, shafts between them, and cross passages, open or plugged, so that you choose between a watched way round and a slow dug one. Four pods, two fuel pads.
 
 **Views.** A phone on its side shows the whole width of a 48 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. A wide window rounds the scale up where rounding down would leave a small picture between broad walls. The touch controls lie over the foot of the view, so the camera may go past the bottom of a map by a quarter of the view height above 220 px, at most 140 px: a lot on an upright phone, little on its side or on a laptop. Keep the floor a few tiles above the bottom of the map. The ship is drawn a little above the middle, to show more of the ground below and to stay clear of the thumbs. Where a map is narrower than the view, the border rock carries on.
 
