@@ -24,7 +24,7 @@ This is an experiment in making a game with AI coding tools: first ChatGPT, with
 | Fire | Space | FIRE (roll to BURN+FIRE) | FIRE |
 | Bomb | S, Down or Shift | BOMB | BOMB |
 
-The touch scheme can be changed on the front page and in the pause menu.
+The touch scheme can be changed on the front page and in the pause menu: buttons, stick on the left or stick on the right.
 
 P or Escape pauses. R restarts from the pause and end screens. Enter or Space starts.
 

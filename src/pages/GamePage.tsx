@@ -9,7 +9,7 @@ import Emblem from './Emblem.tsx';
 import Hud from './Hud.tsx';
 import { itemProps } from './menu.ts';
 import Screens from './Screens.tsx';
-import { otherScheme } from './touchScheme.ts';
+import { nextScheme } from './touchScheme.ts';
 import { useTouchInUse } from './useTouchInUse.ts';
 
 export default function GamePage() {
@@ -72,13 +72,15 @@ function Game({ source }: { source: LevelSource }) {
   }, [session, touch, source, scheme]);
 
   const switchScheme = () => {
-    setTouchScheme(otherScheme(scheme));
-    setScheme(otherScheme(scheme));
+    setTouchScheme(nextScheme(scheme));
+    setScheme(nextScheme(scheme));
   };
   const controls = touch && source.mode === 'solo';
 
   return (
-    <main className={`game game--${source.mode}${controls ? ` game--touch game--${scheme}` : ''}`}>
+    <main
+      className={`game game--${source.mode}${controls ? ` game--touch${scheme === 'buttons' ? '' : ' game--stick'}` : ''}`}
+    >
       {/* The canvas fills this, which stops above the controls on a portrait touch screen. */}
       <div className="stage">
         <canvas ref={canvas} aria-label={`${source.name}, game view`} />

@@ -42,9 +42,9 @@ From the original README, in order:
 
 Escape or P pauses; R restarts from the pause and end screens. Everything works from the keyboard alone, with no trackpad. In every menu a red arrow marks one line: Up/Down or W/S move it (the mouse and a finger take it too) and Enter or Space takes that line. W and S share a finger, so thrust and bomb together is what Shift is for.
 
-**Touch has two schemes,** chosen in a setting, until a real phone tells us which one wins:
+**Touch has two schemes,** the second in a left and a right version, chosen in a setting, until a real phone tells us which one wins:
 - **Buttons (default):** left thumb has two turn zones; right thumb has a pad with FIRE above, BURN below and a strip between that does both, so the thumb rolls. BOMB sits up and to the left. Turning never starts the engine, which matters when landing.
-- **Stick:** a floating stick points the nose, and pushing it further thrusts. Right thumb has FIRE and BOMB. Quicker to learn, but turning without burning is a narrow band.
+- **Stick:** a floating stick points the nose, and pushing it further thrusts. The other thumb has FIRE and BOMB. The stick can be on the left or the right. Quicker to learn, but turning without burning is a narrow band.
 
 In portrait the controls have their own band under the play field, so thumbs don't cover the ground you are landing on. In landscape they lie over it.
 

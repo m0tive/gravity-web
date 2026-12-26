@@ -25,14 +25,22 @@
   bottom: 0;
 }
 
-/* The split moves left on narrow screens, so that all of BOMB is on the buttons' side. */
+/*
+ * The stick's parts are placed from the inline start and FIRE and BOMB from the inline end, so that
+ * turning the direction round swaps the thumbs.
+ */
+.gw-touch--mirrored {
+  direction: rtl;
+}
+
+/* The split moves away from the buttons on narrow screens, so that all of BOMB is on the buttons' side. */
 .gw-touch__zone--stick {
-  left: 0;
+  inset-inline-start: 0;
   width: min(55%, calc(100% - 192px));
 }
 
 .gw-touch__zone--buttons {
-  right: 0;
+  inset-inline-end: 0;
   width: max(45%, 192px);
 }
 
@@ -60,7 +68,7 @@
 }
 
 .gw-touch__hint {
-  left: 24px;
+  inset-inline-start: 24px;
   bottom: 32px;
   border: 1px solid rgb(34 204 221 / 38%);
 }
@@ -130,7 +138,7 @@
 }
 
 .gw-touch__button--fire {
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 32px;
   width: 92px;
   height: 92px;
@@ -140,7 +148,7 @@
 }
 
 .gw-touch__button--bomb {
-  right: 122px;
+  inset-inline-end: 122px;
   bottom: 16px;
   width: 68px;
   height: 68px;
@@ -313,11 +321,11 @@
 /* On the narrowest phones, keep the stick's ring and BOMB apart. */
 @media (max-width: 360px) {
   .gw-touch__hint {
-    left: 8px;
+    inset-inline-start: 8px;
   }
 
   .gw-touch__button--bomb {
-    right: 116px;
+    inset-inline-end: 116px;
   }
 
   .gw-touch__zone--stick {

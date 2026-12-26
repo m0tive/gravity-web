@@ -9,7 +9,7 @@ import Emblem from './Emblem.tsx';
 import { clockText } from './format.ts';
 import { current, itemProps, menuKey, setCursor } from './menu.ts';
 import Title from './Title.tsx';
-import { otherScheme, schemeLabel } from './touchScheme.ts';
+import { nextScheme, schemeLabel } from './touchScheme.ts';
 import { useTouchInUse } from './useTouchInUse.ts';
 
 /** The sound module owns the mute setting. Nothing is opened until `unlock`, which we never call. */
@@ -58,8 +58,8 @@ export default function Home() {
   const touch = useTouchInUse();
   const [scheme, setScheme] = useState(getTouchScheme);
   const switchScheme = () => {
-    setTouchScheme(otherScheme(scheme));
-    setScheme(otherScheme(scheme));
+    setTouchScheme(nextScheme(scheme));
+    setScheme(nextScheme(scheme));
   };
   const menu = useMenuKeys();
   const best = (id: string) => {

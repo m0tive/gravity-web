@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TOUCH_SCHEMES } from './game/input/index.ts';
 import { getBest, getTouchScheme, saveBest, setTouchScheme } from './storage.ts';
 
 function memory() {
@@ -25,8 +26,19 @@ describe('storage', () => {
   it('remembers the touch scheme, buttons by default', () => {
     vi.stubGlobal('localStorage', memory());
     expect(getTouchScheme()).toBe('buttons');
-    setTouchScheme('stick');
-    expect(getTouchScheme()).toBe('stick');
+    for (const scheme of TOUCH_SCHEMES) {
+      setTouchScheme(scheme);
+      expect(getTouchScheme()).toBe(scheme);
+    }
+  });
+
+  it('reads a stick saved before it had a side, and ignores nonsense', () => {
+    const storage = memory();
+    vi.stubGlobal('localStorage', storage);
+    storage.setItem('gravity-web:touch', 'stick');
+    expect(getTouchScheme()).toBe('stick-left');
+    storage.setItem('gravity-web:touch', 'pedals');
+    expect(getTouchScheme()).toBe('buttons');
   });
 
   it('survives storage that throws', () => {

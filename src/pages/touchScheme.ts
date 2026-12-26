@@ -1,7 +1,13 @@
-import type { TouchScheme } from '../game/input/index.ts';
+import { TOUCH_SCHEMES, type TouchScheme } from '../game/input/index.ts';
 
-export const schemeLabel = (scheme: TouchScheme) =>
-  `Touch controls: ${scheme === 'stick' ? 'Stick' : 'Buttons'}`;
+const LABELS: Record<TouchScheme, string> = {
+  buttons: 'Buttons',
+  'stick-left': 'Stick left',
+  'stick-right': 'Stick right',
+};
 
-export const otherScheme = (scheme: TouchScheme): TouchScheme =>
-  scheme === 'stick' ? 'buttons' : 'stick';
+/** Short enough for one line on the narrowest phone. */
+export const schemeLabel = (scheme: TouchScheme) => `Touch: ${LABELS[scheme]}`;
+
+export const nextScheme = (scheme: TouchScheme): TouchScheme =>
+  TOUCH_SCHEMES[(TOUCH_SCHEMES.indexOf(scheme) + 1) % TOUCH_SCHEMES.length] ?? 'buttons';

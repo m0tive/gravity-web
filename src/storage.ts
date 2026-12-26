@@ -1,4 +1,4 @@
-import type { TouchScheme } from './game/input/index.ts';
+import { TOUCH_SCHEMES, type TouchScheme } from './game/input/index.ts';
 
 /** What the game remembers between visits. Storage may be blocked or full, so never throw. */
 
@@ -37,7 +37,10 @@ export function saveBest(levelId: string, seconds: number): boolean {
 const TOUCH = 'gravity-web:touch';
 
 export function getTouchScheme(): TouchScheme {
-  return read(TOUCH) === 'stick' ? 'stick' : 'buttons';
+  const saved = read(TOUCH);
+  // Saved before there was a choice of side.
+  if (saved === 'stick') return 'stick-left';
+  return TOUCH_SCHEMES.find((scheme) => scheme === saved) ?? 'buttons';
 }
 
 export function setTouchScheme(scheme: TouchScheme): void {

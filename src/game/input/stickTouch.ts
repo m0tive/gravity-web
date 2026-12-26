@@ -11,8 +11,8 @@ function size(div: HTMLElement, radius: number): void {
   div.style.width = div.style.height = `${radius * 2}px`;
 }
 
-/** A floating stick under the left thumb, FIRE and BOMB under the right. */
-export function createStickTouch(host: HTMLElement): InputSource {
+/** A floating stick under one thumb, FIRE and BOMB under the other. */
+export function createStickTouch(host: HTMLElement, side: 'left' | 'right'): InputSource {
   let stick: Stick | null = null;
   let stickId: number | null = null;
   const buttons = new ButtonState();
@@ -53,6 +53,7 @@ export function createStickTouch(host: HTMLElement): InputSource {
     },
   });
   const { root, safe } = overlay;
+  root.classList.toggle('gw-touch--mirrored', side === 'right');
   const stickZone = el(root, 'gw-touch__zone gw-touch__zone--stick');
   const buttonZone = el(root, 'gw-touch__zone gw-touch__zone--buttons');
   // Above the zones, so the buttons it holds are drawn over them.

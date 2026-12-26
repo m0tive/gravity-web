@@ -17,12 +17,18 @@ const SOLO_BUTTONS = [
   ['Bomb', 'Right thumb: BOMB'],
 ] as const;
 
-const SOLO_STICK = [
-  ['Turn', 'Left thumb: point the stick where the nose should go'],
+const soloStick = (stick: string, other: string) => [
+  ['Turn', `${stick} thumb: point the stick where the nose should go`],
   ['Thrust', 'Push the stick past its inner ring'],
-  ['Fire', 'Right thumb: FIRE'],
-  ['Bomb', 'Right thumb: BOMB'],
-] as const;
+  ['Fire', `${other} thumb: FIRE`],
+  ['Bomb', `${other} thumb: BOMB`],
+];
+
+const SOLO_TOUCH: Record<TouchScheme, readonly (readonly string[])[]> = {
+  buttons: SOLO_BUTTONS,
+  'stick-left': soloStick('Left', 'Right'),
+  'stick-right': soloStick('Right', 'Left'),
+};
 
 const DUEL_KEYS = [
   ['Turn', 'A D', 'Left right'],
@@ -70,7 +76,7 @@ export default function Controls({ mode, touch, scheme, starting = false }: Prop
       </>
     );
   }
-  const rows = !touch ? SOLO_KEYS : scheme === 'stick' ? SOLO_STICK : SOLO_BUTTONS;
+  const rows = touch ? SOLO_TOUCH[scheme] : SOLO_KEYS;
   return (
     <>
       <table className="controls">
