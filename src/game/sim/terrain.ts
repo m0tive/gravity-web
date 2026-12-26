@@ -36,7 +36,8 @@ export function digCircle(terrain: Terrain, x: number, y: number, r: number): bo
 
 /**
  * Walks every cell the segment passes through, so thin walls cannot be skipped.
- * Returns the fraction of the segment at which it enters the first solid cell, or null.
+ * Returns the fraction of the segment at which it enters the first cell that `blocks` (by
+ * default any solid one), or null.
  */
 export function raycast(
   terrain: Terrain,
@@ -44,6 +45,7 @@ export function raycast(
   y0: number,
   x1: number,
   y1: number,
+  blocks: (cx: number, cy: number) => boolean = (cx, cy) => isSolid(terrain, cx, cy),
 ): number | null {
   const dx = x1 - x0;
   const dy = y1 - y0;
@@ -57,7 +59,7 @@ export function raycast(
   let nextY = dy === 0 ? Infinity : (dy > 0 ? cy + 1 - y0 : y0 - cy) * deltaY;
   let t = 0;
   while (t <= 1) {
-    if (isSolid(terrain, cx, cy)) return t;
+    if (blocks(cx, cy)) return t;
     if (nextX < nextY) {
       t = nextX;
       nextX += deltaX;

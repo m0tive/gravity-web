@@ -240,8 +240,8 @@ export class Effects {
     this.blastNext = (this.blastNext + 1) % this.blasts.length;
     Object.assign(b, { x: Math.round(x), y: Math.round(y), radius: 9 * scale, age: 0 });
     // Not stopped by terrain: a blast starts against a wall as often as not.
-    this.burst(x, y, Math.round(12 * scale), 90 * scale, 0.5, FIRE, 2, 60, 2, 0);
-    this.burst(x, y, Math.round(10 * scale), 150 * scale, 0.35, SPARK, 1, 90, 1.5);
+    this.burst(x, y, Math.round(8 * scale), 90 * scale, 0.5, FIRE, 2, 60, 2, 0);
+    this.burst(x, y, Math.round(4 * scale), 150 * scale, 0.35, SPARK, 1, 90, 1.5);
   }
 
   step(world: World): void {
@@ -315,6 +315,10 @@ export class Effects {
           this.explode(event.x, event.y, 1.2);
           this.burst(event.x, event.y, 14, 110, 1, SMOKE, 2, 130, 0.5);
           this.shake(event.x, event.y, 2);
+          break;
+        case 'chip':
+          // A speck or two of earth where a fragment bit in.
+          this.burst(event.x, event.y, 1 + (this.steps % 2), 30, 0.35, DUST, 1, 90, 2, 0);
           break;
         case 'respawn':
           this.ring(event.x, event.y, 20, 0.5, playerColour(event.player).main);

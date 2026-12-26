@@ -161,6 +161,21 @@ export interface Pod extends Point {
   carrier: number | null;
 }
 
+/** A hot bit of an explosion. It hurts nobody; where it lands in dirt it digs a small pit. */
+export interface Fragment {
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  vx: number;
+  vy: number;
+  life: number;
+  /** The life it started with. */
+  span: number;
+  /** Drawn width in pixels. */
+  size: 1 | 2;
+}
+
 /** What did the damage that destroyed a ship. */
 export type LossCause =
   | { by: 'shot'; kind: ShotKind; owner: number }
@@ -185,6 +200,8 @@ export type GameEvent =
   | { type: 'pickup'; player: number; x: number; y: number }
   | { type: 'deliver'; player: number; count: number; x: number; y: number }
   | { type: 'turretLost'; x: number; y: number }
+  /** A fragment dug its pit. */
+  | { type: 'chip'; x: number; y: number }
   | { type: 'fuelLow'; player: number }
   | { type: 'end'; status: 'won' | 'lost'; winner: number | null };
 
@@ -198,6 +215,9 @@ export interface World {
   shots: Shot[];
   turrets: Turret[];
   pods: Pod[];
+  fragments: Fragment[];
+  /** State of the sim's own random numbers. */
+  rng: number;
   /** Replaced at every step. */
   events: GameEvent[];
 }

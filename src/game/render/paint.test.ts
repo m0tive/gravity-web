@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Material, type Terrain } from '../types.ts';
-import { abgr, clipRect, isLandable, PAINT_MARGIN, paintTerrain } from './paint.ts';
+import { abgr, clipRect, isLandable, mergeRects, PAINT_MARGIN, paintTerrain } from './paint.ts';
 import { THEMES } from './themes.ts';
 
 function ground(width = 80, height = 60, top = 30): Terrain {
@@ -46,4 +46,12 @@ describe('paintTerrain', () => {
     for (let y = 20; y < 30; y++) t.cells.fill(Material.Dirt, y * 80 + 43, y * 80 + 80);
     expect(isLandable(t, 40, 30)).toBe(false);
   });
+});
+
+test('nearby repaints are joined, far ones are not', () => {
+  const pit = (x: number, y: number) => ({ x, y, w: 20, h: 20 });
+  expect(mergeRects([pit(0, 0), pit(30, 0), pit(10, 0), pit(400, 400)])).toEqual([
+    { x: 0, y: 0, w: 50, h: 20 },
+    pit(400, 400),
+  ]);
 });

@@ -74,6 +74,31 @@ export const TURRET = {
   radius: 8,
 } as const;
 
+/** Thickness of the metal on top of a pad. Over a drop this lattice is all there is of it. */
+export const PAD_SLAB = 5;
+
+/**
+ * Hot bits thrown off an explosion. Each one digs a small pit where it lands in dirt, so keep
+ * `pit` small: flat ground must stay fit to land on. Counts and ranges are [least, most].
+ */
+export const FRAGMENT = {
+  ship: [14, 24],
+  turret: [10, 14],
+  bomb: [10, 16],
+  /** Launch speed. */
+  speed: [25, 130],
+  /** Seconds before one burns out in mid air. */
+  life: [1, 2],
+  /** Pit radius. */
+  pit: [1.5, 2.3],
+  /** Share of the wreck's velocity they keep. */
+  inherit: 0.4,
+  /** Share of them drawn two pixels wide. */
+  big: 0.2,
+  /** Most alive at once. */
+  max: 200,
+} as const;
+
 export const POD_RADIUS = 6;
 export const SOLO_LIVES = 3;
 export const DUEL_KILLS = 5;

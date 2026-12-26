@@ -1,5 +1,5 @@
 /** Turns level text into terrain and objects. The format is described in DESIGN.md §6. */
-import { GRAVITY, SHIP, POD_RADIUS, TILE, TURRET } from '../config.ts';
+import { GRAVITY, PAD_SLAB, SHIP, POD_RADIUS, TILE, TURRET } from '../config.ts';
 import { Material } from '../types.ts';
 import type { Level, LevelSource, PadDef, Point, Rect, Terrain, TurretDef } from '../types.ts';
 import { valueNoise } from './noise.ts';
@@ -7,8 +7,6 @@ import { valueNoise } from './noise.ts';
 export const MIN_PAD_TILES = 3;
 /** Tiles of empty space a pad needs above every one of its tiles. */
 export const PAD_HEADROOM = 2;
-/** Thickness of the metal on top of a pad, in pixels. */
-export const PAD_SLAB = 5;
 
 const KNOWN = '#+.=-12To';
 const PAD_CHARS = '=-12';

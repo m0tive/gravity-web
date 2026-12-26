@@ -205,6 +205,9 @@ export function voicesFor(event: GameEvent, world: Pick<World, 'level'>): Voice[
   const pan = 'player' in event ? panFor(event.player, duel) : 0;
 
   switch (event.type) {
+    // Dozens at once, under the noise of the explosion that made them.
+    case 'chip':
+      return [];
     case 'shot':
       return [FIRING[event.kind](event.owner < 0 ? 0 : panFor(event.owner, duel))];
     case 'impact':

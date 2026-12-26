@@ -304,6 +304,17 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
   }
 
+  /** Single hot pixels, a few of them two wide, cooling from white to red. */
+  function drawFragments(alpha: number) {
+    for (const f of world.fragments) {
+      const age = 1 - f.life / f.span;
+      ctx.fillStyle = age < 0.2 ? C.white : age < 0.45 ? C.yellow : age < 0.75 ? C.orange : C.red;
+      const x = Math.round(lerp(f.prevX, f.x, alpha) - f.size / 2);
+      const y = Math.round(lerp(f.prevY, f.y, alpha) - f.size / 2);
+      ctx.fillRect(x, y, f.size, f.size);
+    }
+  }
+
   function pointAt(
     camX: number,
     camY: number,
@@ -411,6 +422,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     for (const s of world.ships) drawShip(s, alpha);
     for (const shot of world.shots) drawShot(shot, alpha);
     drawEffects();
+    drawFragments(alpha);
     ctx.restore();
 
     drawArrows(ship, camX, camY, index);

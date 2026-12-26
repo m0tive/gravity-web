@@ -2,6 +2,7 @@ import { SHIP } from '../config.ts';
 import { NO_INPUT, type Ship, type ShipInput, type World } from '../types.ts';
 import { isFree } from './collide.ts';
 import { decideDuel } from './damage.ts';
+import { stepFragments } from './fragments.ts';
 import { stepShip } from './ship.ts';
 import { stepShots } from './shots.ts';
 import { stepTurrets } from './turrets.ts';
@@ -54,10 +55,15 @@ export function stepWorld(world: World, inputs: readonly ShipInput[]): void {
     shot.prevX = shot.x;
     shot.prevY = shot.y;
   }
+  for (const fragment of world.fragments) {
+    fragment.prevX = fragment.x;
+    fragment.prevY = fragment.y;
+  }
   for (const ship of world.ships) stepShip(world, ship, inputs[ship.player] ?? NO_INPUT);
   const [a, b] = world.ships;
   if (a && b) collideShips(world, a, b);
   stepShots(world);
   stepTurrets(world);
+  stepFragments(world);
   decideDuel(world);
 }

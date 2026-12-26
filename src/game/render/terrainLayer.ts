@@ -1,6 +1,6 @@
 /** The terrain as a map-sized offscreen canvas, repainted only where the sim dug. */
 import { Material, type PadDef, type Rect, type Terrain } from '../types.ts';
-import { clipRect, PAINT_MARGIN, paintTerrain } from './paint.ts';
+import { clipRect, mergeRects, PAINT_MARGIN, paintTerrain } from './paint.ts';
 import { canvasOf } from './sprites.ts';
 import type { Theme } from './themes.ts';
 
@@ -32,7 +32,8 @@ export function createTerrainLayer(
     canvas,
     update() {
       if (terrain.dirty.length === 0) return;
-      for (const rect of terrain.dirty) paint(clipRect(rect, width, height, PAINT_MARGIN));
+      const areas = terrain.dirty.map((rect) => clipRect(rect, width, height, PAINT_MARGIN));
+      for (const area of mergeRects(areas)) paint(area);
       terrain.dirty.length = 0;
     },
   };

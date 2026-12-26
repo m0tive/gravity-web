@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { DT, LANDING, POD_RADIUS, SHIP, TILE } from '../config.ts';
 import { CAREFUL, createPilot, SLOPPY, type PilotStyle } from '../playtest/autopilot.testing.ts';
 import { createWorld, stepWorld } from '../sim/index.ts';
-import { Material, type Level, type Point, type Terrain } from '../types.ts';
+import { Material, type Level } from '../types.ts';
 import { compileLevel, validateLevel } from './compile.ts';
+import { cellAt, flood } from './reach.testing.ts';
 import { THE_BOWL, THE_BOWL_DUEL } from './training.ts';
 
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
@@ -16,41 +17,6 @@ const LEDGES: Readonly<Record<string, [number, number, number]>> = {
   'left island': [11, 48, 6],
   'third pod, hill top': [20, 62, 8],
 };
-
-function cellAt(t: Terrain, x: number, y: number): number {
-  if (x < 0 || y < 0 || x >= t.width || y >= t.height) return Material.Rock;
-  return t.cells[y * t.width + x] ?? Material.Rock;
-}
-
-/** Every place on a 2 px grid that a circle of `radius` can fly to from `start`. */
-function flood(t: Terrain, start: Point, radius: number): Point[] {
-  const free = (x: number, y: number) => {
-    for (let dy = -radius; dy < radius; dy++) {
-      for (let dx = -radius; dx < radius; dx++) {
-        if ((dx + 0.5) ** 2 + (dy + 0.5) ** 2 > radius * radius) continue;
-        if (cellAt(t, x + dx, y + dy) !== Material.Empty) return false;
-      }
-    }
-    return true;
-  };
-  const first = { x: Math.round(start.x), y: Math.round(start.y) };
-  const seen = new Set([first.y * t.width + first.x]);
-  const reached = free(first.x, first.y) ? [first] : [];
-  for (const p of reached) {
-    for (const [x, y] of [
-      [p.x + 2, p.y],
-      [p.x - 2, p.y],
-      [p.x, p.y + 2],
-      [p.x, p.y - 2],
-    ] as const) {
-      const key = y * t.width + x;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      if (free(x, y)) reached.push({ x, y });
-    }
-  }
-  return reached;
-}
 
 function fly(level: Level, style: PilotStyle) {
   const world = createWorld(level);
@@ -93,6 +59,7 @@ describe.each([THE_BOWL, THE_BOWL_DUEL])('$id', (source) => {
       level.terrain,
       { x: start.x, y: start.y + SHIP.radius - radius - 1 },
       radius,
+      false,
     );
     const near = (x: number, y: number, within: number) =>
       area.some((p) => Math.hypot(p.x - x, p.y - y) <= within);

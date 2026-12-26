@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SHIP } from '../config.ts';
+import { FRAGMENT, SHIP } from '../config.ts';
 import { Material, type Level, type ShipInput } from '../types.ts';
 import { isFree } from './collide.ts';
 import { createWorld, stepWorld } from './index.ts';
@@ -75,7 +75,7 @@ test('same seed and inputs give the same world all the way through', () => {
     if (i % 300 === 0) expect(b.world.level).toEqual(a.world.level);
     for (const e of a.world.events) seen.add(e.type === 'shot' ? `${e.kind} shot` : e.type);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump']));
+  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump', 'chip']));
 });
 
 test('random play keeps the invariants and each step is cheap', () => {
@@ -92,6 +92,12 @@ test('random play keeps the invariants and each step is cheap', () => {
       stepWorld(world, inputs);
       spent += performance.now() - before;
       steps++;
+      const sane =
+        world.fragments.length <= FRAGMENT.max &&
+        world.fragments.every(
+          (f) => [f.x, f.y, f.vx, f.vy].every(Number.isFinite) && f.life > 0 && f.life <= f.span,
+        );
+      if (!sane) expect.fail(`seed ${seed} step ${i}: bad fragments`);
       for (const s of world.ships) {
         const ok =
           [s.x, s.y, s.vx, s.vy, s.angle].every(Number.isFinite) &&

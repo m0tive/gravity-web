@@ -59,6 +59,8 @@ export function createWorld(level: Level, seed = 0): World {
       aim: def.angle,
     })),
     pods: level.pods.map((p) => ({ x: p.x, y: p.y, state: 'waiting', carrier: null })),
+    fragments: [],
+    rng: seed | 0,
     events: [],
   };
   const players = level.mode === 'duel' ? 2 : 1;

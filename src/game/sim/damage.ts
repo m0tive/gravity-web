@@ -1,5 +1,6 @@
 import { CRASH, DUEL_KILLS, SHIP } from '../config.ts';
 import type { LossCause, Ship, World } from '../types.ts';
+import { throwFragments } from './fragments.ts';
 import { digCircle } from './terrain.ts';
 import { dropUnmountedTurrets } from './turrets.ts';
 
@@ -23,6 +24,7 @@ export function loseShip(world: World, ship: Ship, cause: LossCause): void {
   ship.alive = false;
   ship.shield = 0;
   ship.respawnIn = SHIP.respawnDelay;
+  const { vx, vy } = ship;
   ship.vx = 0;
   ship.vy = 0;
   ship.thrusting = false;
@@ -31,6 +33,7 @@ export function loseShip(world: World, ship: Ship, cause: LossCause): void {
   ship.cargo = 0;
   const dug = digCircle(world.level.terrain, ship.x, ship.y, CRASH.lostCrater);
   world.events.push({ type: 'shipLost', player: ship.player, x: ship.x, y: ship.y, dug, cause });
+  throwFragments(world, 'ship', ship.x, ship.y, vx, vy);
   if (dug) dropUnmountedTurrets(world);
 
   world.pods.forEach((pod, i) => {

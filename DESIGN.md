@@ -23,6 +23,7 @@ From the original README, in order:
 - **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Pads also refuel, repair and rearm; open ground is only a place to rest and take stock.
 - **Ground can stop being stable.** Dig it away under a landed ship and the ship drops. Bombing a ledge flat makes a landing spot.
 - Hard hits knock a hole in dirt as well as in the ship, and a lost ship leaves a crater.
+- **Explosions throw fragments** (a lost ship, a turret, a bomb; not bullets). They are part of the sim: each digs a tiny ragged pit where it lands in dirt, rock and steel stop it, and it falls through the slab of a pad, so a bare girder lets it past. They hurt nobody. Pits are small enough that flat ground can still be landed on, and a test holds that.
 - Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
 - A ship that comes to rest on its side on good ground rights itself, slowly, and is then landed.
 - The engine must be off to land. A soft touch under power costs nothing.

@@ -27,6 +27,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - Level editor (M3), online duel (M4).
 
 ## Done (recent)
+- Explosion fragments that chip the terrain: ragged pits around craters and under girder pads.
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.

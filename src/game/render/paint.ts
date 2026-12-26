@@ -6,8 +6,7 @@
  * Two families that must never be confused: dirt is soft, one organic texture with a lighter rim
  * along its contour; rock and metal are built, bevelled blue blocks on the tile grid.
  */
-import { LANDING, TILE } from '../config.ts';
-import { PAD_SLAB } from '../levels/compile.ts';
+import { LANDING, PAD_SLAB, TILE } from '../config.ts';
 import { Material, type PadDef, type Rect, type Terrain } from '../types.ts';
 import { C } from './palette.ts';
 import type { Theme } from './themes.ts';
@@ -97,6 +96,30 @@ export function clipRect(r: Rect, width: number, height: number, grow = 0): Rect
     w: Math.max(0, Math.min(width, Math.ceil(r.x + r.w) + grow) - x),
     h: Math.max(0, Math.min(height, Math.ceil(r.y + r.h) + grow) - y),
   };
+}
+
+/**
+ * Joins areas wherever painting their common box is no more work than painting both, so that the
+ * pits of an explosion cost a few repaints and not one each.
+ */
+export function mergeRects(rects: readonly Rect[]): Rect[] {
+  const out: Rect[] = [];
+  for (let next of rects) {
+    for (let i = 0; i < out.length; i++) {
+      const other = out[i]!;
+      const x = Math.min(next.x, other.x);
+      const y = Math.min(next.y, other.y);
+      const w = Math.max(next.x + next.w, other.x + other.w) - x;
+      const h = Math.max(next.y + next.h, other.y + other.h) - y;
+      if (w * h > next.w * next.h + other.w * other.h) continue;
+      next = { x, y, w, h };
+      out.splice(i, 1);
+      // The bigger box may now take in ones already passed over.
+      i = -1;
+    }
+    out.push(next);
+  }
+  return out;
 }
 
 /** Outside the map is rock. */

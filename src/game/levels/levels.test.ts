@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { LANDING, POD_RADIUS, SHIP, TILE, TURRET } from '../config.ts';
 import { Material } from '../types.ts';
-import type { Level, LevelSource, Point, Terrain } from '../types.ts';
+import type { Level, LevelSource, Point } from '../types.ts';
 import { ARENAS } from './arenas.ts';
 import { compileLevel, findLevel, LEVELS, validateLevel } from './index.ts';
+import { cellAt, disc, flood, STEP } from './reach.testing.ts';
 
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
 const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, number]>>>> = {
@@ -13,53 +14,6 @@ const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, n
     'gun floor': [18, 127, 3],
   },
 };
-
-/** Grid step of the flood fill, in pixels. */
-const STEP = 2;
-
-function cellAt(t: Terrain, x: number, y: number): number {
-  if (x < 0 || y < 0 || x >= t.width || y >= t.height) return Material.Rock;
-  return t.cells[y * t.width + x] ?? Material.Rock;
-}
-
-/** Offsets of the pixels whose centres lie within `radius` of a pixel corner. */
-function disc(radius: number): [number, number][] {
-  const offsets: [number, number][] = [];
-  for (let y = -radius; y < radius; y++) {
-    for (let x = -radius; x < radius; x++) {
-      if ((x + 0.5) ** 2 + (y + 0.5) ** 2 <= radius * radius) offsets.push([x, y]);
-    }
-  }
-  return offsets;
-}
-
-/** Every position a circle of `radius` can fly to from `start`. */
-function flood(t: Terrain, start: Point, radius: number, digging: boolean): Point[] {
-  const whole = disc(radius);
-  // One step from a free place, only the rim can meet anything new.
-  const rim = whole.filter(([dx, dy]) => Math.hypot(dx + 0.5, dy + 0.5) > radius - STEP);
-  const blocks = (m: number) => m !== Material.Empty && !(digging && m === Material.Dirt);
-  const free = (x: number, y: number, offsets: readonly [number, number][]) =>
-    offsets.every(([dx, dy]) => !blocks(cellAt(t, x + dx, y + dy)));
-  const first = { x: Math.round(start.x), y: Math.round(start.y) };
-  if (!free(first.x, first.y, whole)) return [];
-  const seen = new Set<number>([first.y * t.width + first.x]);
-  const reached = [first];
-  for (const p of reached) {
-    for (const [x, y] of [
-      [p.x + STEP, p.y],
-      [p.x - STEP, p.y],
-      [p.x, p.y + STEP],
-      [p.x, p.y - STEP],
-    ] as const) {
-      const key = y * t.width + x;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      if (free(x, y, rim)) reached.push({ x, y });
-    }
-  }
-  return reached;
-}
 
 /** How many pods, and which neutral pads, a circle of `radius` can get to from the start. */
 function explore(level: Level, radius: number, digging: boolean) {

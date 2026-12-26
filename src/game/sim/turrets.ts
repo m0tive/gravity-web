@@ -1,5 +1,6 @@
 import { DT, SHIP, TURRET } from '../config.ts';
 import type { Ship, Terrain, Turret, World } from '../types.ts';
+import { throwFragments } from './fragments.ts';
 import { approach, clamp, wrapAngle } from './math.ts';
 import { isSolid, raycast } from './terrain.ts';
 
@@ -91,6 +92,7 @@ export function removeTurrets(world: World, dead: (turret: Turret) => boolean): 
   world.turrets = world.turrets.filter((turret) => {
     if (!dead(turret)) return true;
     world.events.push({ type: 'turretLost', x: turret.x, y: turret.y });
+    throwFragments(world, 'turret', turret.x, turret.y);
     return false;
   });
 }

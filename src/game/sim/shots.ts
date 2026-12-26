@@ -1,6 +1,7 @@
 import { BOMB, DT, GUN, SHIP, TURRET } from '../config.ts';
 import type { LossCause, Ship, Shot, ShotKind, World } from '../types.ts';
 import { damageShip } from './damage.ts';
+import { throwFragments } from './fragments.ts';
 import { digCircle, raycast } from './terrain.ts';
 import { dropUnmountedTurrets, removeTurrets } from './turrets.ts';
 
@@ -87,6 +88,9 @@ function detonate(
   let dug = false;
   if (blast > 0) {
     dug = digCircle(world.level.terrain, x, y, crater);
+    // Thrown from just short of what it struck, or a wall would swallow them all.
+    const back = 1.5 / (Math.hypot(shot.vx, shot.vy) || 1);
+    throwFragments(world, 'bomb', x - shot.vx * back, y - shot.vy * back);
     // Arming only stops a direct hit: a bomb dropped very low still catches its owner in the blast.
     for (const s of world.ships) {
       const falloff = 1 - Math.hypot(s.x - x, s.y - y) / (blast + SHIP.radius);
