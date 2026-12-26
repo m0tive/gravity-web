@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Navigate } from 'react-router';
 import type { OnlineMatch, View } from '../../game/online/match.ts';
+import { note } from '../../log/index.ts';
 import Hud from '../Hud.tsx';
 import { useInGame, useTouchScheme } from '../useGameScreen.ts';
 import { useTouchInUse } from '../useTouchInUse.ts';
@@ -15,7 +16,10 @@ export default function MatchPage() {
   const game = useGame();
   useHold();
   const intent = getIntent();
-  if (!state || !intent) return <Navigate to="/" replace />;
+  if (!state || !intent) {
+    note('sent home', { why: 'the match page has no room: a reload, or the room is gone' });
+    return <Navigate to="/" replace />;
+  }
   // A new page for each match. It stays through the change to the next one.
   if (game) return <Playing key={game.matchId} game={game} />;
   if (state.phase === 'closed' && state.problem) {

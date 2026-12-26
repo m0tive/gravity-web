@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { findLevel } from '../game/levels/index.ts';
+import { watchSession } from '../log/solo.ts';
 import { createSession, type Session } from '../game/session.ts';
 import type { LevelSource } from '../game/types.ts';
 import { exposeSession } from './debug.ts';
@@ -45,8 +46,10 @@ function Game({ source }: { source: LevelSource }) {
     (element: HTMLCanvasElement) => {
       const created = createSession(element, source);
       const unexpose = exposeSession(created);
+      const unwatch = watchSession(created, source);
       setSession(created);
       return () => {
+        unwatch();
         unexpose();
         created.dispose();
         setSession(null);

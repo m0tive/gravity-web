@@ -9,6 +9,7 @@ import { enterIfChosen } from './fullscreen.ts';
 import FullscreenLine from './FullscreenLine.tsx';
 import { itemProps } from './menu.ts';
 import { offerTeams } from './offer.ts';
+import ShareLogLine from './ShareLogLine.tsx';
 import Title from './Title.tsx';
 import { nextScheme, schemeLabel } from './touchScheme.ts';
 import { useMenuKeys } from './useMenuKeys.ts';
@@ -85,6 +86,7 @@ export default function Home() {
               GitHub
             </a>
           </li>
+          <ShareLogLine />
         </ul>
       </nav>
 

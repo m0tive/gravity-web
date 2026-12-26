@@ -1,3 +1,4 @@
+import { count } from '../log/counts.ts';
 import { getBest, saveBest } from '../storage.ts';
 import { createSound } from './audio/index.ts';
 import { DT } from './config.ts';
@@ -46,6 +47,8 @@ export interface Session {
   subscribe: (listener: () => void) => () => void;
   /** Called after every drawn frame, with the time the clock should show. */
   onFrame: (listener: (world: World, seconds: number) => void) => () => void;
+  /** Called after each step that moved the world, while `world.events` are its events. */
+  onStep: (listener: (world: World) => void) => () => void;
   /** Leave the briefing. Call from a click or key press so that sound may start. */
   start: () => void;
   pause: () => void;
@@ -80,6 +83,7 @@ export function lossReason(cause: LossCause, player: number): string {
 }
 
 export function createSession(canvas: HTMLCanvasElement, source: LevelSource): Session {
+  const uncount = count('sessions');
   let level = compileLevel(source);
   let world = createWorld(level);
   let renderer = createRenderer(canvas, world);
@@ -88,6 +92,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   let state: SessionState = { phase: 'briefing', muted: sound.muted, result: null };
   const listeners = new Set<() => void>();
   const frameListeners = new Set<(world: World, seconds: number) => void>();
+  const stepListeners = new Set<(world: World) => void>();
   /** Steps since the game ended, and the tick on which it did. */
   let endSteps = 0;
   let endTick: number | null = null;
@@ -133,6 +138,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     if (world.tick !== tick) {
       renderer.onEvents(world);
       sound.onStep(world);
+      stepListeners.forEach((listener) => listener(world));
       for (const event of world.events) {
         if (event.type === 'shipLost') reason = lossReason(event.cause, event.player);
       }
@@ -178,6 +184,10 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       frameListeners.add(listener);
       return () => void frameListeners.delete(listener);
     },
+    onStep(listener) {
+      stepListeners.add(listener);
+      return () => void stepListeners.delete(listener);
+    },
     start() {
       if (state.phase !== 'briefing') return;
       sound.unlock();
@@ -215,6 +225,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     dispose() {
       if (disposed) return;
       disposed = true;
+      uncount();
       stopLoop();
       unwatch();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -223,6 +234,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       sound.dispose();
       listeners.clear();
       frameListeners.clear();
+      stepListeners.clear();
     },
   };
 }

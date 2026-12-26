@@ -2,6 +2,7 @@
  * One online match: the world, rollback, sound and the room's messages from the moment it starts,
  * and, while a page shows it, canvas, input and the frame loop. All outside React.
  */
+import { count } from '../../log/counts.ts';
 import type { Match, Room } from '../../net/room.ts';
 import { createSound, type Sound } from '../audio/index.ts';
 import { DT, DUEL_KILLS, TEAM_KILLS } from '../config.ts';
@@ -66,8 +67,11 @@ export interface OnlineMatch {
   rematching: () => boolean;
   /** One frame without drawing: `attach` does this itself. `elapsed` is in seconds. */
   frame: (elapsed: number) => FrameResult;
-  /** Called with each frame's seconds, drawn or not: for who has no frames of their own. */
-  onElapsed: (listener: (seconds: number) => void) => () => void;
+  /**
+   * Called with each frame's seconds, drawn or not, and what came of it: for who has no frames of
+   * their own, or watches the game from outside.
+   */
+  onElapsed: (listener: (seconds: number, result: FrameResult) => void) => () => void;
   /** Fly the ship by program (a bot, or a test), and look inside. */
   drive: (pilot: ((world: World) => ShipInput) | null) => void;
   world: World;
@@ -115,7 +119,7 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
 
   const listeners = new Set<() => void>();
   const frameListeners = new Set<(world: World, seconds: number) => void>();
-  const elapsedListeners = new Set<(seconds: number) => void>();
+  const elapsedListeners = new Set<(seconds: number, result: FrameResult) => void>();
   let controls: Controls | null = null;
   let pilot: ((world: World) => ShipInput) | null = null;
   let menu = false;
@@ -236,7 +240,7 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
   function frame(elapsed: number) {
     const result = net.frame(elapsed * 1000, read);
     update();
-    elapsedListeners.forEach((listener) => listener(elapsed));
+    elapsedListeners.forEach((listener) => listener(elapsed, result));
     return result;
   }
 
@@ -284,6 +288,7 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
     };
   }
 
+  const uncount = count('matches');
   publish();
   return {
     matchId: match.matchId,
@@ -326,6 +331,7 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
     dispose() {
       if (disposed) return;
       disposed = true;
+      uncount();
       clearTimeout(awayTimer);
       globalThis.document?.removeEventListener('visibilitychange', onVisibility);
       globalThis.window?.removeEventListener('pagehide', onPageHide);

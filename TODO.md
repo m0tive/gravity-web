@@ -12,6 +12,9 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the in-game menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 
+- **The reset during a bot game** (mid-flight, third or fourth game, in the Claude app's viewer). The debug log is built for it: when it happens again, press "Share log" on the title screen before reloading twice.
+  - **To check in the viewer:** does "Share log" say "Log copied" or show the box; does the log after a reload list the earlier run.
+
 ## Next
 - **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
   1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.

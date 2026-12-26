@@ -3,6 +3,7 @@
  * readies itself, plays, and agrees to a rematch. The host's frames are its frames.
  */
 import { createBot } from '../../game/bot.ts';
+import { count } from '../../log/counts.ts';
 import { createMatch, type OnlineMatch } from '../../game/online/match.ts';
 import { joinRoom, type GuestOptions, type RoomDeps } from '../../net/room.ts';
 import type { Seat } from '../../net/types.ts';
@@ -30,6 +31,7 @@ export function createBotPlayer(
   let game: OnlineMatch | null = null;
   let seat: Seat | null = null;
   let ended = 0;
+  const uncount = count('bots');
 
   function end(): void {
     game?.dispose();
@@ -49,6 +51,7 @@ export function createBotPlayer(
       end();
       offStart();
       offState();
+      uncount();
       onClosed();
     } else if (state.phase === 'lobby') {
       if (game && !game.rematching()) end();

@@ -4,6 +4,8 @@
  */
 import { BUILD } from '../../build.ts';
 import { findArena } from '../../game/levels/arenas.ts';
+import { note } from '../../log/index.ts';
+import { watchMatch, watchRoom } from '../../log/online.ts';
 import { createMatch, type OnlineMatch } from '../../game/online/match.ts';
 import { cryptoBytes } from '../../net/code.ts';
 import { localDoor, offlineTransport, type LocalDoor } from '../../net/local.ts';
@@ -42,6 +44,7 @@ interface Current {
   match: Match | null;
   /** The match being played or just ended. It listens from the moment it starts. */
   game: OnlineMatch | null;
+  unwatchGame: () => void;
   /** Host only: how a bot gets into this room. */
   door: LocalDoor | null;
   deps: Partial<RoomDeps>;
@@ -94,6 +97,7 @@ export function addBot(): void {
     () => {
       // Turned away, or put out: the seat is free again once the host's room says so.
       if (of.bot !== bot) return;
+      note('bot gone');
       of.botLeaving = true;
       forgetBot(of);
       emit();
@@ -101,10 +105,12 @@ export function addBot(): void {
   );
   of.bot = bot;
   of.botLeaving = false;
+  note('bot added');
   emit();
 }
 
 export function removeBot(): void {
+  if (current?.bot) note('bot removed');
   current?.bot?.leave();
 }
 
@@ -133,8 +139,9 @@ export function createRoom(
   deps: Partial<RoomDeps> = devDeps(),
   offline = false,
 ): Room {
-  drop();
+  drop('making or joining another');
   const build = BUILD.commit;
+  note('new room', { ...(intent.kind === 'host' ? intent : { kind: 'join' }), offline });
   let door: LocalDoor | null = null;
   let room: Room;
   if (intent.kind === 'host') {
@@ -166,21 +173,25 @@ export function createRoom(
     current.match = match;
     const of = current;
     of.game = createMatch(room, match, { local: () => of.bot !== null });
+    of.unwatchGame = watchMatch(of.game, room, match, of.bot !== null);
     of.game.onElapsed((seconds) => of.bot?.frame(seconds));
     exposeMatch(of.game);
     emit();
   });
+  const unwatchRoom = watchRoom(room);
   current = {
     room,
     intent,
     match: null,
     game: null,
+    unwatchGame: () => {},
     door,
     deps,
     bot: null,
     botLeaving: false,
     offline,
     off: () => {
+      unwatchRoom();
       offState();
       offStart();
     },
@@ -190,13 +201,15 @@ export function createRoom(
 }
 
 function endGame(of: Current): void {
+  if (of.game) of.unwatchGame();
   of.game?.dispose();
   of.game = null;
 }
 
-function drop(): void {
+function drop(why: string): void {
   const old = current;
   if (!old) return;
+  note('left room', { why, phase: old.room.state().phase });
   current = null;
   old.off();
   endGame(old);
@@ -204,9 +217,10 @@ function drop(): void {
   old.room.leave();
 }
 
-export function leaveRoom(): void {
+/** `why` goes in the debug log. */
+export function leaveRoom(why = 'Leave pressed'): void {
   if (!current) return;
-  drop();
+  drop(why);
   emit();
 }
 
@@ -222,7 +236,7 @@ export function hold(later: (fn: () => void) => void = (fn) => void setTimeout(f
     held = false;
     holders--;
     later(() => {
-      if (holders === 0) leaveRoom();
+      if (holders === 0) leaveRoom('left the online pages');
     });
   };
 }

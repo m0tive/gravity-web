@@ -4,6 +4,7 @@ import { LEVELS } from '../game/levels/index.ts';
 import type { Session, SessionState } from '../game/session.ts';
 import type { TouchScheme } from '../game/input/index.ts';
 import type { LevelSource } from '../game/types.ts';
+import { note } from '../log/index.ts';
 import Controls from './Controls.tsx';
 import Corner from './Corner.tsx';
 import { clockText } from './format.ts';
@@ -82,7 +83,13 @@ function Dialog(props: Props & { state: SessionState }) {
             ? [{ label: schemeLabel(scheme), run: onSwitchScheme }]
             : []),
           ...(fullscreen.action ? [fullscreen.action] : []),
-          { ...maps, label: 'Quit' },
+          {
+            label: 'Quit',
+            run: () => {
+              note('left game', { why: 'Quit' });
+              maps.run();
+            },
+          },
         ]}
       >
         {/* Touch controls say what they are; keys don't. */}

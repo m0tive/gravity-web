@@ -1,3 +1,5 @@
+import ShareLogLine from '../ShareLogLine.tsx';
+
 /** The online pages could not be fetched: no network, or a newer version is up. */
 export default function LoadError() {
   return (
@@ -9,6 +11,9 @@ export default function LoadError() {
       <button type="button" onClick={() => window.location.reload()}>
         Reload
       </button>
+      <ul className="menu" data-menu>
+        <ShareLogLine />
+      </ul>
     </main>
   );
 }

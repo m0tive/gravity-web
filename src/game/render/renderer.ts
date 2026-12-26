@@ -1,3 +1,4 @@
+import { count } from '../../log/counts.ts';
 import { TILE } from '../config.ts';
 import { type Ship, type Shot, type ShotKind, type World } from '../types.ts';
 import { placeArrow } from './arrows.ts';
@@ -81,6 +82,7 @@ function pixelRing(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: OwnView): Renderer {
+  const uncount = count('renderers');
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('2D canvas not available');
   const ctx: CanvasRenderingContext2D = context;
@@ -474,6 +476,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
       }
     },
     dispose() {
+      uncount();
       canvas.style.width = originalStyle.width;
       canvas.style.height = originalStyle.height;
       canvas.style.imageRendering = originalStyle.imageRendering;

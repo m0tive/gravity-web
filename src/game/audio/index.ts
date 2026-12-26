@@ -1,4 +1,5 @@
 /** The game's sound, all synthesised. A silent no-op until unlocked, and where there is no audio. */
+import { count } from '../../log/counts.ts';
 import type { World } from '../types.ts';
 import { createGate } from './gate.ts';
 import { createEngine, createMaster, playVoice } from './synth.ts';
@@ -49,6 +50,7 @@ function contextClass(): typeof AudioContext | undefined {
 
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
+  let uncount = () => {};
   let master: Master | null = null;
   const engines = new Map<number, Engine>();
   const playing = new Map<number, Playing>();
@@ -93,6 +95,7 @@ export function createSound(): Sound {
         if (!Context) return;
         try {
           ctx = new Context();
+          uncount = count('audio');
           master = createMaster(ctx, muted);
           engines.clear();
           playing.clear();
@@ -104,6 +107,7 @@ export function createSound(): Sound {
           blip.start();
         } catch {
           ctx?.close().catch(() => {});
+          uncount();
           ctx = null;
           master = null;
           return;
@@ -186,6 +190,7 @@ export function createSound(): Sound {
       for (const engine of engines.values()) engine.stop();
       engines.clear();
       playing.clear();
+      uncount();
       ctx?.close().catch(() => {});
       ctx = null;
       master = null;

@@ -19,8 +19,15 @@ describe('the menus', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
     vi.stubGlobal('navigator', { maxTouchPoints: 0 });
     const html = await page('/');
-    const order = ['Single player', 'Host game', 'Join game', 'Sound', 'GitHub'];
-    const places = order.map((words) => html.indexOf(`>${words}`));
+    const order = [
+      'Single player',
+      'Host game',
+      'Join game',
+      'Sound',
+      'GitHub',
+      '<span aria-live="polite">Share log',
+    ];
+    const places = order.map((words) => html.indexOf(words.startsWith('<') ? words : `>${words}`));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(html).toContain('href="/online/host/2"');

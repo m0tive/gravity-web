@@ -3,6 +3,7 @@
  * the host), noticing who has gone, and the store that pages subscribe to. One timer drives every
  * deadline.
  */
+import { count } from '../log/counts.ts';
 import { cryptoBytes, type RandomBytes } from './code.ts';
 import {
   BYE,
@@ -128,6 +129,7 @@ export abstract class RoomCore implements Room {
   private gones = new Listeners<[Seat]>();
   private stopTick: () => void = () => {};
   private stopPageHide: () => void = () => {};
+  private readonly uncount = count('rooms');
   private lastTick = 0;
   private lastPing = 0;
 
@@ -457,6 +459,7 @@ export abstract class RoomCore implements Room {
   protected close(problem: RoomProblem | null): void {
     if (this.phase === 'closed') return;
     this.phase = 'closed';
+    this.uncount();
     this.problem = problem;
     this.stopTick();
     this.stopPageHide();
