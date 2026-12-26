@@ -96,7 +96,8 @@ Units: 50 frames/s (PAL; main loop waits for the raster once per frame). Speeds 
   are footprint up to about 48x27 px (ship about 16 px); bullet chips about 4 px high. Footprints inferred from blit sizes.
 - Weapons: cannon (reload 5 frames), about 234 bullets; specials: free-fall bomb (about 6), missile, guided missile,
   16-way burst, rear cannon, remote bomb, airburst bomb, mines. Blast pressure pushes and damages ships.
-  The guided missile was asked for by Amiga Power, and was almost too deadly (developer interview, seen as a search
+  The guided missile followed the other player by itself once it got close enough (the owner's memory of playing it).
+  It was asked for by Amiga Power, and was almost too deadly (developer interview, seen as a search
   summary: https://www.amigapd.com/interview-jens-andersson--jan-kronquist.html).
 - Fuel: 37.5 s of thrust. Lives: 5. Respawn about 1.2 s at start with all tanks full.
 - Hazards: target-seeking cannons (some indestructible), magnets (indestructible), hidden mines, water.

@@ -9,7 +9,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 ## Next
 - **Special weapons** (next feature, after the first pull request is merged). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
   1. The slot itself, with its gauge and pickups, and the bomb moved into it.
-  2. Homing missile: strong against turrets, tense in a duel. It turns slowly enough to dodge or to lure into a wall.
+  2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
