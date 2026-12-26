@@ -29,6 +29,21 @@ These decisions came after the plan below and win where they differ.
 | Rooms, codes, links between phones. Knows nothing about the game | `src/net/` |
 | Screens | `src/pages/` |
 
+### Later: watching
+
+Not in the first version. For a TV or other large screen, and for a player who sits out a round. It builds on the 1v1 match and comes in its own pull request.
+
+- **A watcher runs the same game from everybody's buttons** and sends none of its own. It is never waited for, so a slow TV can't hold up a match.
+- **It runs about a second behind,** on certain ticks only. So it never has to rewind, plays no sounds that didn't happen, and is little use for peeking at the other player.
+- **Only the host sends to it:** all players' certain buttons over the reliable channel, a few hundred bytes a second. Someone who joins in mid-match first gets the whole world (the repair snapshot, about 10 to 25 KB), then the buttons.
+- **The screen:** the whole map in the middle, tall as it is, with a close view of each player beside it: one each side for 1v1, two each side for 2v2. Score and clock large enough to read from a sofa. On a phone: the whole map, or one player's view, tap to change.
+- **Joining:** the same code or link. A room with a free seat offers "Play" or "Watch"; a full one or a match under way offers "Watch" instead of turning people away. Watchers don't count as players, at most four to a room.
+- **Taking turns:** in the waiting room between rounds a player can step out to watch and a watcher can take the free seat.
+- **The TV opens the room (second step):** it shows a big QR and code, and everyone scans it from the sofa. That needs a host without a seat, and hands the start to the players. If the TV is switched off, players linked to each other carry on.
+- **To find out:** which TV browsers can make these connections and keep up. A laptop on an HDMI cable, or a cast browser tab, is the safe way.
+
+Order: watch a 1v1 by code; join in mid-match; swap seats between rounds; the TV as host.
+
 ## 1. Decisions
 
 | Question | Recommendation | What would change my mind |
