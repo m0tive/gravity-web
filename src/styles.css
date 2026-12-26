@@ -528,10 +528,6 @@ h2 {
   white-space: nowrap;
 }
 
-.clock {
-  color: var(--text);
-}
-
 .pods {
   color: var(--cyan);
 }
@@ -711,6 +707,11 @@ h2 {
   z-index: 3;
   display: flex;
   gap: 8px;
+}
+
+.corner--left {
+  right: auto;
+  left: max(8px, env(safe-area-inset-left));
 }
 
 .icon-button {

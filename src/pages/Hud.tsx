@@ -57,7 +57,6 @@ function Panel({ player, mode }: { player: number; mode: Mode }) {
         ))}
       </div>
       <div className="readouts">
-        {!duel && <span className="clock" data-hud="clock" />}
         {!duel && (
           <span className="pods">
             Pods <span data-hud="pods" /> <span className="cargo" data-hud="cargo" />

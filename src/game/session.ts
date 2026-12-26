@@ -49,8 +49,8 @@ export interface Session {
   /** Changes only when the phase or mute does; safe for useSyncExternalStore. */
   state: () => SessionState;
   subscribe: (listener: () => void) => () => void;
-  /** Called after every drawn frame, with the time the clock should show. */
-  onFrame: (listener: (world: World, seconds: number) => void) => () => void;
+  /** Called after every drawn frame. */
+  onFrame: (listener: (world: World) => void) => () => void;
   /** Leave the briefing. Call from a click or key press so that sound may start. */
   start: () => void;
   pause: () => void;
@@ -92,7 +92,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
 
   let state: SessionState = { phase: 'briefing', muted: sound.muted, result: null };
   const listeners = new Set<() => void>();
-  const frameListeners = new Set<(world: World, seconds: number) => void>();
+  const frameListeners = new Set<(world: World) => void>();
   /** Steps since the game ended, and the tick on which it did. */
   let endSteps = 0;
   let endTick: number | null = null;
@@ -156,8 +156,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
 
   const draw = (alpha: number, frameDt: number) => {
     renderer.draw(world, alpha, frameDt);
-    const seconds = (endTick ?? world.tick) * DT;
-    frameListeners.forEach((listener) => listener(world, seconds));
+    frameListeners.forEach((listener) => listener(world));
   };
 
   const ended = () => state.phase === 'won' || state.phase === 'lost';

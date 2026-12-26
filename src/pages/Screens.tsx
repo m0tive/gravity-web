@@ -29,12 +29,15 @@ interface Props {
 
 /** Everything over the canvas that changes with the phase: buttons and dialogs. */
 export default function Screens(props: Props) {
-  const { session } = props;
+  const { session, touch, scheme } = props;
   const state = useSyncExternalStore(session.subscribe, session.state);
   return (
     <>
       {state.phase === 'playing' && (
-        <div className="corner">
+        <div
+          // On the side away from the stick, where no thumb rests.
+          className={`corner${touch && scheme === 'stick-right' ? ' corner--left' : ''}`}
+        >
           <button
             type="button"
             className="icon-button"
