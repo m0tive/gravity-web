@@ -1,0 +1,28 @@
+# Keeps dependencies current. CI runs on every Dependabot PR (lint, typecheck, test, build).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Brand-new releases are the riskiest (bugs, supply-chain attacks): wait a few days.
+    cooldown:
+      default-days: 5
+    groups:
+      # One PR a month for everything non-breaking; majors still get their own PRs.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1, hence the ~6.0 pin in package.json.
+      # Remove this once typescript-eslint supports the newer TypeScript.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import BuildTag from '../BuildTag.tsx';
+import { REPO } from '../build.ts';
+import { createSound, type Sound } from '../game/audio/index.ts';
+import { getTouchScheme, setTouchScheme } from '../storage.ts';
+import Emblem from './Emblem.tsx';
+import { itemProps } from './menu.ts';
+import Title from './Title.tsx';
+import { nextScheme, schemeLabel } from './touchScheme.ts';
+import { useMenuKeys } from './useMenuKeys.ts';
+import { useTouchInUse } from './useTouchInUse.ts';
+
+/** The sound module owns the mute setting. Nothing is opened until `unlock`, which we never call. */
+function withSound<T>(read: (sound: Sound) => T): T {
+  const sound = createSound();
+  const result = read(sound);
+  sound.dispose();
+  return result;
+}
+
+export default function Home() {
+  const [muted, setMuted] = useState(() => withSound((sound) => sound.muted));
+  const toggle = () => {
+    withSound((sound) => sound.setMuted(!muted));
+    setMuted(!muted);
+  };
+  const touch = useTouchInUse();
+  const [scheme, setScheme] = useState(getTouchScheme);
+  const switchScheme = () => {
+    setTouchScheme(nextScheme(scheme));
+    setScheme(nextScheme(scheme));
+  };
+  const menu = useMenuKeys();
+
+  return (
+    <main className="screen home">
+      <Emblem />
+      <header>
+        <Title />
+      </header>
+
+      <nav aria-label="Main menu">
+        <ul className="menu" ref={menu} data-menu>
+          <li className="tone-green">
+            <Link {...itemProps} to="/maps">
+              Play
+            </Link>
+          </li>
+          {touch && (
+            <li className="tone-magenta">
+              <button {...itemProps} type="button" onClick={switchScheme}>
+                {schemeLabel(scheme)}
+              </button>
+            </li>
+          )}
+          <li className="tone-white">
+            <button {...itemProps} type="button" aria-pressed={!muted} onClick={toggle}>
+              {muted ? 'Sound off' : 'Sound on'}
+            </button>
+          </li>
+          <li className="tone-red">
+            <a {...itemProps} href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <footer>
+        <BuildTag />
+      </footer>
+    </main>
+  );
+}

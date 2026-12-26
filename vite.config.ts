@@ -1,24 +1,33 @@
-import { defineConfig } from 'vite';
+import { execSync } from 'node:child_process';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-//import viteTsconfigPaths from 'vite-tsconfig-paths';
 
+function commit(): string {
+  const sha = process.env.GITHUB_SHA;
+  if (sha) return sha.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'dev';
+  }
+}
+
+// https://vite.dev/config/
 export default defineConfig({
   base: '/gravity-web/',
-  plugins: [
-    react(),
-    //viteTsconfigPaths()
-  ],
-  /*resolve: {
-    alias: {
-      '@': '/src' // Adjust the alias as needed
-    }
-  },*/
-  css: {
-    modules: {
-      localsConvention: 'camelCase', // Optional: Converts class names to camelCase
-    },
+  plugins: [react()],
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __COMMIT__: JSON.stringify(commit()),
   },
   server: {
-    port: 3000, // Change the port if necessary
+    host: true,
+  },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    globals: false,
   },
 });

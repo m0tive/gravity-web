@@ -1,0 +1,104 @@
+# Gravity Web: Design Doc
+
+*Living document. Record design decisions here; day-to-day threads are in [TODO.md](TODO.md).*
+
+## 1. Pitch
+A small ship, too much gravity and not enough cave. Gravity Web is a browser game in the spirit of the Amiga cave flyers (Gravity Force, Gravity Force 2, Thrust): turn, burn, and try not to touch the walls. It runs from a link on a phone or a desktop, with nothing to install.
+
+## 2. Goals
+From the original README, in order:
+1. A ship with thrust and gravity that is fun to fly by itself.
+2. Levels with solid collisions, and terrain you can blow holes in.
+3. Multiplayer.
+4. A level editor.
+
+## 3. Core loop
+**Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. There is no time limit: a mission ends when every pod is home or no ships are left. The clock counts up and gives a best time to beat.
+
+**Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five kills. The arena is mostly dirt, so it falls apart as you play.
+
+## 4. Flight and fighting
+- Turning is direct (no angular momentum); velocity is not. That is where the skill is.
+- Slow bumps are forgiven, fast ones cost shield in proportion to the speed above a safe limit. The limit is higher when the legs take the hit, so a slightly hard landing costs slightly, not suddenly a lot. No instant death from a graze: phones are less precise than an Amiga joystick. (Gravity Force seems to have killed on contact; Gravity Force 2 had a shield.)
+- **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Pads also refuel, repair and rearm; open ground is only a place to rest and take stock.
+- **Ground can stop being stable.** Dig it away under a landed ship and the ship drops. Bombing a ledge flat makes a landing spot.
+- Hard hits knock a hole in dirt as well as in the ship, and a lost ship leaves a crater.
+- **Explosions throw fragments** (a lost ship, a turret, a bomb; not bullets). They are part of the sim: each digs a tiny ragged pit where it lands in dirt, rock and steel stop it, and it falls through the slab of a pad, so a bare girder lets it past. They hurt nobody. Pits are small enough that flat ground can still be landed on, and a test holds that.
+- Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
+- A ship that comes to rest on its side on good ground rights itself, slowly, and is then landed.
+- The engine must be off to land. A soft touch under power costs nothing.
+- **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
+- **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
+- Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
+- The numbers that tune the game are in `src/game/config.ts`; those that matter to one file only sit in that file.
+- What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.
+
+## 5. Controls
+| | Solo keyboard | Duel player 1 (shelved) | Duel player 2 (shelved) |
+|---|---|---|---|
+| Turn | A/D or Left/Right | A/D | Left/Right |
+| Thrust | W or Up | W | Up |
+| Fire | Space | Space or F | Enter or `/` |
+| Bomb | S, Down or Shift | S | Down |
+
+Escape or P pauses; R restarts from the pause and end screens. Everything works from the keyboard alone, with no trackpad. In every menu a red arrow marks one line: Up/Down or W/S move it (the mouse and a finger take it too) and Enter or Space takes that line. W and S share a finger, so thrust and bomb together is what Shift is for.
+
+**Touch has two schemes,** the second in a left and a right version, chosen in a setting, until a real phone tells us which one wins:
+- **Buttons (default):** left thumb has two turn zones; right thumb has a pad with FIRE above, BURN below and a strip between that does both, so the thumb rolls. BOMB sits up and to the left. Turning never starts the engine, which matters when landing.
+- **Stick:** a floating stick points the nose, and pushing it further thrusts. The other thumb has FIRE and BOMB. The stick can be on the left or the right. Quicker to learn, but turning without burning is a narrow band.
+
+Whichever way the phone is held, the gauges sit at the very bottom and the controls lie over the cave just above them, see-through, so that the cave gets the whole screen. The camera may go past the bottom of a map so that the ground there clears the controls.
+
+## 6. Levels
+Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps them easy to edit by hand, review in a diff and, later, write from an editor.
+
+**Soft ground is organic, built things are square** (after Gravity Power). Nearly all ground is dirt, rounded and diggable. Whatever can't be destroyed looks constructed: square blocks, beams, girders. A player can tell at a glance what a shot will do. Since a gun can tunnel through dirt, beams are what stop one straight tunnel from solving a level.
+
+| Char | Meaning |
+|---|---|
+| `#` | rock: an exact square block, never roughened. The outer border must be `#` |
+| `+` | dirt: blurred into rounded blobs that fill into any block they touch; stray specks are tidied away |
+| `.` | empty |
+| `=` | home pad, a horizontal run of at least 3 (solo: player 1's). The pad surface is the top of the tile |
+| `-` | neutral pad, anyone may refuel |
+| `1` `2` | duel pads: a run of the owner's digit instead of `=` |
+| `T` | turret; attaches to the solid neighbour, preferring the floor, then ceiling, then sides |
+| `o` | pod |
+
+A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, or `arctic`) only changes how it is painted.
+
+**The Bowl comes first:** an easy, open map with no guns, for learning to fly. It is nearly mirror-symmetric, with two long pads facing each other, after Gravity Power's battle maps, so that it can be an arena for two sides once two can play (`THE_BOWL_DUEL`).
+
+**First Descent is tall** (48 by 132 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with big islands to fly round and passages about 8 to 14 tiles wide; steel is kept for what has a job (short supports, turret mounts, thin beams buried in soil that stop a straight tunnel). Two fuel pads, about a third and two thirds down, make the climbs fair. The top third has no guns. The lower one watches the second fuel pad, so leaving it alive is costly.
+
+**The Watchtower** is the hardest, the same size: towers of snow with guns on their heads, shafts between them, and cross passages, open or plugged, so that you choose between a watched way round and a slow dug one. Four pods, two fuel pads.
+
+**Views.** A phone on its side shows the whole width of a 48 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. A wide window rounds the scale up where rounding down would leave a small picture between broad walls. The touch controls lie over the foot of the view, so the camera may go past the bottom of a map by a quarter of the view height above 220 px, at most 140 px: a lot on an upright phone, little on its side or on a laptop. Keep the floor a few tiles above the bottom of the map. The ship is drawn a little above the middle, to show more of the ground below and to stay clear of the thumbs. Where a map is narrower than the view, the border rock carries on.
+
+## 7. Technology
+- **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
+- **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result. That makes it testable in Node and leaves room for online play later (lockstep or replayed inputs).
+- **Canvas 2D** (`src/game/render/`): the world is drawn into a low-resolution canvas and scaled up by a whole number, for chunky Amiga pixels and low cost on phones.
+- **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
+- **Sound** is synthesised with Web Audio; no audio files.
+- `types.ts` is the contract between the parts; events flow one way, from sim to renderer and sound.
+
+## 8. Look
+Retro and flat, in the manner of the Amiga originals, closest to Gravity Power (studied for style only; every pixel here is our own). Few colours, flat areas, black space with a few stars, 1px world pixels. No gradients, glow, soft light, transparency or parallax in the game world.
+
+- **One palette** of at most 32 colours in `src/game/render/palette.ts`; every world pixel comes from it, and a test holds the renderer to that.
+- **Soft ground against built things** must be unmistakable at a glance.
+  - Dirt (diggable) is one organic material per world: a small repeating 16x16 texture in tones of one hue, with a lighter rim 2px deep along its whole contour and a dark seam where it meets blocks. A fresh crater gets the same rim.
+  - Rock and metal (indestructible) are built: blue cut blocks on the 16px grid, lit from the top left; metal is a cross-braced, riveted plate.
+- **Themes** (`themes.ts`, chosen by `theme` in the level): a ground texture, its four tones, what stands on flat ground and what hangs from ceilings. `alien` (default) is red bubbly ground with small palms and drips; `arctic` is pale lilac speckled snow with snowy firs and icicles. Decorations are placed deterministically, have no collision, and go when their ground is dug (`decor.ts`).
+- **Landable ground** carries a 1px yellow line, with a 1px dark seam under it on dirt so that it stands clear of the rim.
+- **Ship:** a small triangle, nose up, with a notch in its base so that the two rear corners read as legs, `LANDING.legSpan` apart. A black edge above and beside sets it off from bright ground. Player 1 is white and grey with a cyan canopy and nose; player 2 is orange with a white nose. 32 headings from five hand-drawn ones (`shipArt.ts`), mirrored and turned.
+- **Objects:** a pad is a girder (double blue rail with zigzag bracing, struts beneath, a post at each end with a lamp in the owner's colour), painted only on cells that really are solid. Turrets are a barrel on a swivel on a blue block. Pods are small outlined crates with a blinking core. Explosions are flat discs and rings stepping white, yellow, orange, red, with square debris in the colours of what was hit.
+- **Screens:** the title screen has Play and the settings only; Play leads to a list of maps, with best times once there are any. Leaving a map goes back to that list, and Escape there goes back to the title.
+- **HUD and menus:** a flat steel gauge strip under the cave, thin bars in one colour each, a big yellow number for ships left (kills in a duel). Menus are black with a faint emblem, one bright colour per line and a red arrow. Headings and labels use our own pixel font (`src/pages/pixelFont.ts`), built in code; longer text stays monospace. Touch controls are black with 1px borders.
+
+## 9. Milestones
+- **M1 (now):** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It has to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. The local duel, more missions and further sound work wait.
+- **M2:** feel, tuned on real phones and by playing: gravity, thrust, touch stick, difficulty.
+- **M3:** level editor in the browser, sharing levels by link.
+- **M4:** online duel (WebRTC, built on Two Beat's research and documentation for WebRTC, PeerJS and TURN; don't repeat that research here).

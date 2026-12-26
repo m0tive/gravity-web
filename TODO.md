@@ -1,0 +1,36 @@
+# TODO
+
+Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
+
+## In progress
+- **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
+  - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
+
+## Next
+- **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
+  1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
+  2. An arrow to the next gate, and the lap and its time in the gauge strip.
+  3. Two maps, one per world, tall and 48 tiles wide like `first-descent`, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
+  4. Later, with gamepads: two players at once, and a tournament of duels.
+- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
+  1. The slot itself, with its gauge and pickups, and the bomb moved into it.
+  2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
+  3. Mines: for blocking tunnels in a duel.
+  4. Airburst bomb: clears a wide area of soft ground.
+- Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
+- Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
+- More worlds, one palette and a few decorations each.
+- Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them wins as often as not.
+- Later:
+  - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
+  - Teams of two (2v2) on `the-bowl`, whose pads are long enough for two ships each. The sim knows two ships today.
+  - Level editor (M3), online duel (M4).
+
+## Done (recent)
+- `watchtower` redrawn at 48 by 132 tiles: towers of snow, five guns, four pods and two fuel pads, with its own playtest.
+- Explosion fragments that chip the terrain: ragged pits around craters and under girder pads.
+- Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
+- Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
+- Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
+- `the-bowl`: an easy, open first map without guns, with a duel version ready for later.
+- `first-descent` redrawn as a tall map, 48 by 132 tiles, after Gravity Power, with the zoom to match: digging is a real shortcut, a turret guards the third pod.

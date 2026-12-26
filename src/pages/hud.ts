@@ -1,0 +1,101 @@
+/**
+ * The in-game read-outs. React builds the elements once; after that they are written here, and
+ * only when a value changes, so that nothing re-renders while flying.
+ */
+import { DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
+import type { World } from '../game/types.ts';
+import { clockText, percent, shieldTone, speedReadout } from './format.ts';
+
+/** At or below this share, the warning shows. */
+const LOW_FUEL = 20;
+
+export function createHudWriter(root: HTMLElement): (world: World, seconds: number) => void {
+  const written = new Map<string, string>();
+  const elements = new Map<string, HTMLElement | null>();
+
+  const put = (
+    player: number,
+    name: string,
+    value: string,
+    apply: (element: HTMLElement) => void = (element) => (element.textContent = value),
+  ) => {
+    const key = `${player}:${name}`;
+    if (written.get(key) === value) return;
+    let element = elements.get(key);
+    if (element === undefined) {
+      element = root.querySelector<HTMLElement>(`[data-player="${player}"] [data-hud="${name}"]`);
+      elements.set(key, element);
+    }
+    if (!element) return;
+    written.set(key, value);
+    apply(element);
+  };
+
+  const shields = new Map<number, number>();
+  /** Flash the shield gauge when it has taken damage since the last frame. */
+  const hit = (player: number, shield: number) => {
+    const before = shields.get(player);
+    shields.set(player, shield);
+    if (before === undefined || shield > before - 0.5) return;
+    // The bar and its plate flash white, then red, and are done: flat steps, nothing moves.
+    elements
+      .get(`${player}:shield`)
+      ?.animate([{ backgroundColor: '#ffffff' }, { backgroundColor: '#ff6655' }], {
+        duration: 500,
+        easing: 'steps(2, jump-none)',
+      });
+  };
+
+  const gauge = (player: number, name: string, share: number, tone: string) => {
+    put(player, name, `${share}:${tone}`, (element) => {
+      element.style.setProperty('--share', String(share / 100));
+      element.setAttribute('data-tone', tone);
+      element.setAttribute('aria-valuenow', String(share));
+    });
+  };
+
+  return (world, seconds) => {
+    for (const ship of world.ships) {
+      const p = ship.player;
+      const fuel = percent(ship.fuel, SHIP.fuel);
+      const shield = percent(ship.shield, SHIP.shield);
+      gauge(p, 'fuel', fuel, fuel <= LOW_FUEL ? 'red' : 'blue');
+      gauge(p, 'shield', shield, shieldTone(shield));
+      hit(p, ship.shield);
+      const duel = world.level.mode === 'duel';
+      const readout = speedReadout(
+        Math.hypot(ship.vx, ship.vy),
+        IMPACT.safeSpeed,
+        LANDING.maxSpeed,
+      );
+      const resting = !ship.alive || ship.landed;
+      const word = ship.landed ? 'Landed' : readout.text;
+      // In a duel the label between the two sides says "Speed".
+      const text = !ship.alive ? '' : resting || duel ? word : `Speed ${word}`;
+      put(p, 'speed', text, (element) => {
+        element.textContent = text;
+        element.setAttribute('data-tone', resting ? 'green' : readout.tone);
+      });
+      // Bombs refill on a pad a fraction at a time; only whole ones can be dropped.
+      const bombs = Math.floor(ship.bombs);
+      put(p, 'bombs', String(bombs), (element) => {
+        element.style.setProperty('--share', String(bombs / SHIP.bombs));
+        element.setAttribute('aria-valuenow', String(bombs));
+      });
+      const low = ship.alive && fuel <= LOW_FUEL && world.status === 'playing';
+      put(p, 'warning', low ? (fuel === 0 ? 'Out of fuel' : 'Low fuel') : '');
+      if (duel) {
+        put(p, 'kills', String(ship.kills), (element) => {
+          element.textContent = String(ship.kills);
+          element.setAttribute('aria-label', `${ship.kills} of ${DUEL_KILLS}`);
+        });
+      } else {
+        const delivered = world.pods.filter((pod) => pod.state === 'delivered').length;
+        put(p, 'lives', String(Math.max(0, ship.lives)));
+        put(p, 'pods', `${delivered}/${world.pods.length}`);
+        put(p, 'cargo', ship.cargo > 0 ? `${ship.cargo} aboard` : '');
+        put(p, 'clock', clockText(seconds));
+      }
+    }
+  };
+}

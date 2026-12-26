@@ -1,0 +1,48 @@
+import { TOUCH_SCHEMES, type TouchScheme } from './game/input/index.ts';
+
+/** What the game remembers between visits. Storage may be blocked or full, so never throw. */
+
+const BEST = 'gravity-web:best:';
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not remembered; the game still works.
+  }
+}
+
+/** Best time for a mission in seconds, or null. */
+export function getBest(levelId: string): number | null {
+  const value = Number(read(BEST + levelId));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Record a finished time. True if it beats (or is) the first best. */
+export function saveBest(levelId: string, seconds: number): boolean {
+  const best = getBest(levelId);
+  if (best !== null && seconds >= best) return false;
+  write(BEST + levelId, String(seconds));
+  return true;
+}
+
+const TOUCH = 'gravity-web:touch';
+
+export function getTouchScheme(): TouchScheme {
+  const saved = read(TOUCH);
+  // Saved before there was a choice of side.
+  if (saved === 'stick') return 'stick-left';
+  return TOUCH_SCHEMES.find((scheme) => scheme === saved) ?? 'buttons';
+}
+
+export function setTouchScheme(scheme: TouchScheme): void {
+  write(TOUCH, scheme);
+}
