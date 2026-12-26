@@ -1,6 +1,6 @@
 /** Turns sim events into debris, blasts, shake and hit flashes. Uses Math.random freely. */
 import { BOMB, CRASH, GUN, LANDING, SHIP } from '../config.ts';
-import { Material, type Ship, type World } from '../types.ts';
+import { Material, type Ship, type ShotKind, type World } from '../types.ts';
 import { C, playerColour } from './palette.ts';
 import { Particles } from './particles.ts';
 import type { Theme } from './themes.ts';
@@ -63,6 +63,31 @@ export const SHAKE_TIME = 0.4;
 
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
+interface ImpactLook {
+  /** A full explosion with shake, rather than a few sparks. */
+  explodes: boolean;
+  /** Size of the dirt burst when it digs. */
+  crater: number;
+  /** Chips thrown off rock or metal within `reach`. */
+  chips: { reach: number; count: number; speed: number; size: number };
+}
+
+const SMALL_IMPACT: ImpactLook = {
+  explodes: false,
+  crater: GUN.crater,
+  chips: { reach: 3, count: 4, speed: 45, size: 1 },
+};
+
+const IMPACT_LOOKS: Record<ShotKind, ImpactLook> = {
+  bullet: SMALL_IMPACT,
+  bomb: {
+    explodes: true,
+    crater: BOMB.crater,
+    chips: { reach: 8, count: 22, speed: 110, size: 2 },
+  },
+  turret: SMALL_IMPACT,
+};
+
 export class Effects {
   readonly particles = new Particles();
   readonly rings: Ring[] = Array.from({ length: 12 }, () => ({
@@ -82,13 +107,6 @@ export class Effects {
   private blastNext = 0;
   private readonly wasLanded: (boolean | undefined)[] = [];
   private steps = 0;
-
-  /** Whether the sim dug within reach of a point since the last draw. */
-  private dugNear(world: World, x: number, y: number) {
-    return world.level.terrain.dirty.some(
-      (r) => x > r.x - 14 && y > r.y - 14 && x < r.x + r.w + 14 && y < r.y + r.h + 14,
-    );
-  }
 
   private materialNear(world: World, x: number, y: number, reach: number): Material {
     const { cells, width, height } = world.level.terrain;
@@ -256,20 +274,20 @@ export class Effects {
           this.burst(event.x, event.y, 3, 45, 0.1, SPARK, 1, 0, 2);
           break;
         case 'impact': {
-          const { x, y, kind } = event;
-          const bomb = kind === 'bomb';
-          if (bomb) {
+          const { x, y } = event;
+          const { explodes, crater, chips } = IMPACT_LOOKS[event.kind];
+          if (explodes) {
             this.explode(x, y, 1.6);
             this.shake(x, y, 3);
           } else {
             this.burst(x, y, 6, 70, 0.22, SPARK, 1, 80, 2, 0);
           }
           if (event.dug) {
-            this.dirtBurst(x, y, bomb ? BOMB.crater : GUN.crater);
+            this.dirtBurst(x, y, crater);
           } else {
-            const material = this.materialNear(world, x, y, bomb ? 8 : 3);
+            const material = this.materialNear(world, x, y, chips.reach);
             if (material === Material.Rock || material === Material.Metal) {
-              this.burst(x, y, bomb ? 22 : 4, bomb ? 110 : 45, 0.6, ROCK, bomb ? 2 : 1, 170, 0.6);
+              this.burst(x, y, chips.count, chips.speed, 0.6, ROCK, chips.size, 170, 0.6);
             }
           }
           break;
@@ -281,7 +299,7 @@ export class Effects {
             this.flash[event.player] = FLASH;
             this.shake(event.x, event.y, Math.min(3, hard / 12));
           }
-          if (this.dugNear(world, event.x, event.y)) this.dirtBurst(event.x, event.y, 7);
+          if (event.dug) this.dirtBurst(event.x, event.y, 7);
           break;
         case 'shipHit':
           this.burst(event.x, event.y, 12, 90, 0.3, SPARK, 1, 60, 2);
@@ -289,9 +307,7 @@ export class Effects {
           break;
         case 'shipLost':
           this.explode(event.x, event.y, 1.8);
-          if (this.dugNear(world, event.x, event.y)) {
-            this.dirtBurst(event.x, event.y, CRASH.lostCrater);
-          }
+          if (event.dug) this.dirtBurst(event.x, event.y, CRASH.lostCrater);
           this.burst(event.x, event.y, 26, 120, 1.3, playerRamp(event.player), 2, 90, 0.8);
           this.shake(event.x, event.y, 4);
           break;

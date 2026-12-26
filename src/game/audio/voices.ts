@@ -2,7 +2,7 @@
  * What each game event sounds like, as plain data. Pure: no Web Audio here.
  * The recipes aim at Paula-era chunk: square and triangle waves, and noise with a low sample rate.
  */
-import type { GameEvent, World } from '../types.ts';
+import type { GameEvent, ShotKind, World } from '../types.ts';
 
 export type Wave = 'square' | 'triangle' | 'sawtooth' | 'noise';
 
@@ -131,102 +131,84 @@ function deliverNotes(count: number): number[] {
   return SCALE.slice(0, length);
 }
 
-/** The player whose nose a new shot is at: shot events carry only a position. */
-function shooter(x: number, y: number, world: Pick<World, 'ships'>): number | null {
-  let best: number | null = null;
-  let bestDistance = Infinity;
-  for (const ship of world.ships) {
-    const d = Math.hypot(ship.x - x, ship.y - y);
-    if (d < bestDistance) {
-      best = ship.player;
-      bestDistance = d;
-    }
+const FIRING: Record<ShotKind, (pan: number) => Voice> = {
+  bullet: (pan) =>
+    voice(
+      'gun',
+      [
+        {
+          wave: 'square',
+          at: 0,
+          dur: 0.07,
+          gain: 0.24,
+          freq: 880,
+          to: 220,
+          filter: { type: 'lowpass', freq: 3200 },
+        },
+      ],
+      pan,
+    ),
+  bomb: (pan) =>
+    voice('bombDrop', [{ wave: 'triangle', at: 0, dur: 0.22, gain: 0.3, freq: 420, to: 130 }], pan),
+  turret: (pan) =>
+    voice(
+      'turretShot',
+      [
+        { wave: 'sawtooth', at: 0, dur: 0.13, gain: 0.18, freq: 330, to: 110 },
+        { wave: 'noise', at: 0, dur: 0.05, gain: 0.12, freq: 5000 },
+      ],
+      pan,
+    ),
+};
+
+/** A small shot ending: a thud in dirt, a tick off anything else. */
+function smallImpact(dug: boolean): Voice {
+  if (dug) {
+    return voice('thud', [
+      {
+        wave: 'noise',
+        at: 0,
+        dur: 0.08,
+        gain: 0.3,
+        freq: 2500,
+        to: 900,
+        filter: { type: 'lowpass', freq: 800 },
+      },
+    ]);
   }
-  return best;
+  return voice('tick', [
+    { wave: 'square', at: 0, dur: 0.03, gain: 0.16, freq: 2100, to: 1700 },
+    { wave: 'noise', at: 0, dur: 0.02, gain: 0.14, freq: 8000 },
+  ]);
 }
 
-export function voicesFor(event: GameEvent, world: Pick<World, 'level' | 'ships'>): Voice[] {
+const IMPACTS: Record<ShotKind, (dug: boolean) => Voice> = {
+  bullet: smallImpact,
+  bomb: () =>
+    voice('explosion', [
+      {
+        wave: 'noise',
+        at: 0,
+        dur: 0.7,
+        gain: 0.6,
+        freq: 6000,
+        to: 700,
+        filter: { type: 'lowpass', freq: 2600, to: 180 },
+      },
+      { wave: 'triangle', at: 0, dur: 0.45, gain: 0.5, freq: 150, to: 38 },
+    ]),
+  turret: smallImpact,
+};
+
+export function voicesFor(event: GameEvent, world: Pick<World, 'level'>): Voice[] {
   const duel = world.level.mode === 'duel';
   const pan = 'player' in event ? panFor(event.player, duel) : 0;
 
   switch (event.type) {
-    case 'shot': {
-      if (event.kind === 'turret') {
-        return [
-          voice('turretShot', [
-            { wave: 'sawtooth', at: 0, dur: 0.13, gain: 0.18, freq: 330, to: 110 },
-            { wave: 'noise', at: 0, dur: 0.05, gain: 0.12, freq: 5000 },
-          ]),
-        ];
-      }
-      const player = shooter(event.x, event.y, world);
-      const side = player === null ? 0 : panFor(player, duel);
-      if (event.kind === 'bomb') {
-        return [
-          voice(
-            'bombDrop',
-            [{ wave: 'triangle', at: 0, dur: 0.22, gain: 0.3, freq: 420, to: 130 }],
-            side,
-          ),
-        ];
-      }
-      return [
-        voice(
-          'gun',
-          [
-            {
-              wave: 'square',
-              at: 0,
-              dur: 0.07,
-              gain: 0.24,
-              freq: 880,
-              to: 220,
-              filter: { type: 'lowpass', freq: 3200 },
-            },
-          ],
-          side,
-        ),
-      ];
-    }
-    case 'impact': {
-      if (event.kind === 'bomb') {
-        return [
-          voice('explosion', [
-            {
-              wave: 'noise',
-              at: 0,
-              dur: 0.7,
-              gain: 0.6,
-              freq: 6000,
-              to: 700,
-              filter: { type: 'lowpass', freq: 2600, to: 180 },
-            },
-            { wave: 'triangle', at: 0, dur: 0.45, gain: 0.5, freq: 150, to: 38 },
-          ]),
-        ];
-      }
-      if (event.dug) {
-        return [
-          voice('thud', [
-            {
-              wave: 'noise',
-              at: 0,
-              dur: 0.08,
-              gain: 0.3,
-              freq: 2500,
-              to: 900,
-              filter: { type: 'lowpass', freq: 800 },
-            },
-          ]),
-        ];
-      }
-      return [
-        voice('tick', [
-          { wave: 'square', at: 0, dur: 0.03, gain: 0.16, freq: 2100, to: 1700 },
-          { wave: 'noise', at: 0, dur: 0.02, gain: 0.14, freq: 8000 },
-        ]),
-      ];
-    }
+    case 'shot':
+      return [FIRING[event.kind](event.owner < 0 ? 0 : panFor(event.owner, duel))];
+    case 'impact':
+      return [IMPACTS[event.kind](event.dug)];
     case 'bump': {
       // 0 (a graze that costs nothing) to 1 (a third of the shield or more).
       const force = Math.min(1, Math.max(0, event.damage) / 33);

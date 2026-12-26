@@ -26,6 +26,8 @@ From the original README, in order:
 - Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
 - A ship that comes to rest on its side on good ground rights itself, slowly, and is then landed.
 - The engine must be off to land. A soft touch under power costs nothing.
+- **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
+- **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
 - All numbers are in `src/game/config.ts`.
 - What the originals did, with numbers from the Gravity Force 2 source: [docs/research/gravity-force.md](docs/research/gravity-force.md). We take rules and proportions from it, never code or artwork.

@@ -129,6 +129,8 @@ export interface Ship {
   /** Solo: ships left including this one. Duel: Infinity. */
   lives: number;
   kills: number;
+  /** Seconds spent dry, at rest and off any pad. On the ship so that a copied World keeps it. */
+  strandedFor: number;
 }
 
 export type ShotKind = 'bullet' | 'bomb' | 'turret';
@@ -159,15 +161,24 @@ export interface Pod extends Point {
   carrier: number | null;
 }
 
+/** What did the damage that destroyed a ship. */
+export type LossCause =
+  | { by: 'shot'; kind: ShotKind; owner: number }
+  /** Flew into the ground. `dry` if the tank was empty. */
+  | { by: 'crash'; dry: boolean }
+  /** Out of fuel, at rest, nowhere to refuel. */
+  | { by: 'stranded' };
+
 /** Things that happened during the last step, for sound, particles and rumble. */
 export type GameEvent =
-  | { type: 'shot'; kind: ShotKind; x: number; y: number }
+  /** `owner` is a player index, or -1 for turrets. */
+  | { type: 'shot'; kind: ShotKind; owner: number; x: number; y: number }
   /** A shot ended. `dug` is true if it removed dirt. */
-  | { type: 'impact'; kind: ShotKind; x: number; y: number; dug: boolean }
+  | { type: 'impact'; kind: ShotKind; owner: number; x: number; y: number; dug: boolean }
   /** The ship hit terrain. */
-  | { type: 'bump'; player: number; x: number; y: number; damage: number }
+  | { type: 'bump'; player: number; x: number; y: number; damage: number; dug: boolean }
   | { type: 'shipHit'; player: number; x: number; y: number }
-  | { type: 'shipLost'; player: number; x: number; y: number }
+  | { type: 'shipLost'; player: number; x: number; y: number; dug: boolean; cause: LossCause }
   | { type: 'respawn'; player: number; x: number; y: number }
   /** `pad` is null for a landing on open ground. */
   | { type: 'land'; player: number; pad: number | null }

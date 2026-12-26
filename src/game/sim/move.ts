@@ -143,13 +143,16 @@ export function moveShip(world: World, ship: Ship): number {
 
   if (!ship.thrusting) rest(world, ship, startX, startY);
 
-  if (impact > BUMP_MIN) {
-    const felt = ship.grace > 0 || world.status !== 'playing' ? 0 : damage;
-    world.events.push({ type: 'bump', player: ship.player, x: ship.x, y: ship.y, damage: felt });
-  }
+  let dug = false;
   if (impact >= CRASH.minSpeed) {
     const radius = Math.min(CRASH.maxCrater, impact * CRASH.craterPerSpeed);
-    if (digCircle(terrain, hitX, hitY, radius)) dropUnmountedTurrets(world);
+    dug = digCircle(terrain, hitX, hitY, radius);
   }
+  if (impact > BUMP_MIN) {
+    const felt = ship.grace > 0 || world.status !== 'playing' ? 0 : damage;
+    const { player, x, y } = ship;
+    world.events.push({ type: 'bump', player, x, y, damage: felt, dug });
+  }
+  if (dug) dropUnmountedTurrets(world);
   return damage;
 }

@@ -1,5 +1,5 @@
 import { TILE } from '../config.ts';
-import { type Ship, type Shot, type World } from '../types.ts';
+import { type Ship, type Shot, type ShotKind, type World } from '../types.ts';
 import { placeArrow } from './arrows.ts';
 import { createCamera, updateCamera, viewOrigin, type Camera } from './camera.ts';
 import { findDecor, type Decor } from './decor.ts';
@@ -173,24 +173,25 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
   }
 
-  function drawShot(shot: Shot, alpha: number) {
-    const x = Math.round(lerp(shot.prevX, shot.x, alpha));
-    const y = Math.round(lerp(shot.prevY, shot.y, alpha));
-    const speed = Math.hypot(shot.vx, shot.vy) || 1;
-    const ux = shot.vx / speed;
-    const uy = shot.vy / speed;
-    if (shot.kind === 'bullet') {
+  /** Each kind at (x, y), heading along the unit vector (ux, uy). */
+  const shotArt: Record<
+    ShotKind,
+    (shot: Shot, x: number, y: number, ux: number, uy: number) => void
+  > = {
+    bullet(shot, x, y, ux, uy) {
       ctx.fillStyle = playerColour(shot.owner).main;
       ctx.fillRect(Math.round(x - ux * 3), Math.round(y - uy * 3), 1, 1);
       ctx.fillStyle = C.white;
       ctx.fillRect(x - 1, y - 1, 2, 2);
-    } else if (shot.kind === 'turret') {
+    },
+    turret(_shot, x, y) {
       ctx.fillStyle = C.red;
       ctx.fillRect(x - 2, y - 1, 4, 2);
       ctx.fillRect(x - 1, y - 2, 2, 4);
       ctx.fillStyle = C.yellow;
       ctx.fillRect(x - 1, y - 1, 2, 2);
-    } else {
+    },
+    bomb(_shot, x, y) {
       ctx.fillStyle = C.grey;
       ctx.fillRect(x - 2, y - 1, 5, 3);
       ctx.fillRect(x - 1, y - 2, 3, 5);
@@ -198,7 +199,14 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
       ctx.fillRect(x - 1, y - 1, 2, 2);
       ctx.fillStyle = Math.floor(time * 10) % 2 ? C.red : C.yellow;
       ctx.fillRect(x, y, 1, 1);
-    }
+    },
+  };
+
+  function drawShot(shot: Shot, alpha: number) {
+    const x = Math.round(lerp(shot.prevX, shot.x, alpha));
+    const y = Math.round(lerp(shot.prevY, shot.y, alpha));
+    const speed = Math.hypot(shot.vx, shot.vy) || 1;
+    shotArt[shot.kind](shot, x, y, shot.vx / speed, shot.vy / speed);
   }
 
   /** On the ground, a corner left in the air by a slope or a bump is drawn down to meet it. */

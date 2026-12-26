@@ -12,7 +12,14 @@ import { compileLevel } from './levels/index.ts';
 import { startLoop } from './loop.ts';
 import { createRenderer } from './render/index.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
-import { NO_INPUT, type GameEvent, type LevelSource, type ShipInput, type World } from './types.ts';
+import {
+  NO_INPUT,
+  type LevelSource,
+  type LossCause,
+  type ShipInput,
+  type ShotKind,
+  type World,
+} from './types.ts';
 
 export type Phase = 'briefing' | 'playing' | 'paused' | 'won' | 'lost';
 
@@ -58,17 +65,23 @@ export interface Session {
   dispose: () => void;
 }
 
-/** Why a ship was lost, from the events of the step it happened on. */
-function lossReason(events: readonly GameEvent[], fuel: number): string {
-  const has = (test: (event: GameEvent) => boolean) => events.some(test);
-  if (has((e) => e.type === 'shipHit')) {
-    return has((e) => e.type === 'impact' && e.kind === 'bomb')
-      ? 'Caught in your own bomb blast.'
-      : 'Shot down by a turret.';
+const SHOT_LOSS: Record<ShotKind, (own: boolean) => string> = {
+  bullet: () => 'Shot down by the other ship.',
+  bomb: (own) =>
+    own ? 'Caught in your own bomb blast.' : "Caught in the other ship's bomb blast.",
+  turret: () => 'Shot down by a turret.',
+};
+
+/** The end screen's words for what destroyed a player's ship. */
+export function lossReason(cause: LossCause, player: number): string {
+  switch (cause.by) {
+    case 'shot':
+      return SHOT_LOSS[cause.kind](cause.owner === player);
+    case 'crash':
+      return cause.dry ? 'Ran out of fuel and fell.' : 'The impact was too hard.';
+    case 'stranded':
+      return 'Stranded without fuel.';
   }
-  const crashed = has((e) => e.type === 'bump' && e.damage > 0);
-  if (fuel <= 0) return crashed ? 'Ran out of fuel and fell.' : 'Stranded without fuel.';
-  return crashed ? 'The impact was too hard.' : 'The ship was lost.';
 }
 
 export function createSession(canvas: HTMLCanvasElement, source: LevelSource): Session {
@@ -129,8 +142,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       renderer.onEvents(world);
       sound.onStep(world);
       for (const event of world.events) {
-        if (event.type !== 'shipLost') continue;
-        reason = lossReason(world.events, world.ships[event.player]?.fuel ?? 0);
+        if (event.type === 'shipLost') reason = lossReason(event.cause, event.player);
       }
     }
     if (world.status === 'playing') return;

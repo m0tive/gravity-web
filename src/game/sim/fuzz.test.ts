@@ -60,14 +60,22 @@ function pilot(seed: number) {
   };
 }
 
-test('same inputs, same world', () => {
-  const run = () => {
-    const world = createWorld(messy(3), 7);
-    const next = pilot(11);
-    for (let i = 0; i < 1500; i++) stepWorld(world, next());
-    return world;
-  };
-  expect(run()).toEqual(run());
+test('same seed and inputs give the same world all the way through', () => {
+  const start = () => ({ world: createWorld(messy(3), 7), next: pilot(11) });
+  const a = start();
+  const b = start();
+  const seen = new Set<string>();
+  // Turrets soon get shot in random play; these last, so that their aim is compared too.
+  for (const { world } of [a, b]) for (const t of world.turrets) t.hp = 1e9;
+  for (let i = 1; i <= 1500; i++) {
+    stepWorld(a.world, a.next());
+    stepWorld(b.world, b.next());
+    // Everything but the level, every step: a difference can heal before the end.
+    expect({ ...b.world, level: null }, `step ${i}`).toEqual({ ...a.world, level: null });
+    if (i % 300 === 0) expect(b.world.level).toEqual(a.world.level);
+    for (const e of a.world.events) seen.add(e.type === 'shot' ? `${e.kind} shot` : e.type);
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump']));
 });
 
 test('random play keeps the invariants and each step is cheap', () => {

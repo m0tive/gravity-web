@@ -69,7 +69,7 @@ export function stepTurrets(world: World): void {
       vy: -cos * TURRET.speed,
       life: TURRET.life,
     });
-    world.events.push({ type: 'shot', kind: 'turret', x, y });
+    world.events.push({ type: 'shot', kind: 'turret', owner: -1, x, y });
   }
 }
 

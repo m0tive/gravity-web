@@ -1,6 +1,7 @@
 import { SHIP } from '../config.ts';
 import { NO_INPUT, type Ship, type ShipInput, type World } from '../types.ts';
 import { isFree } from './collide.ts';
+import { decideDuel } from './damage.ts';
 import { stepShip } from './ship.ts';
 import { stepShots } from './shots.ts';
 import { stepTurrets } from './turrets.ts';
@@ -58,4 +59,5 @@ export function stepWorld(world: World, inputs: readonly ShipInput[]): void {
   if (a && b) collideShips(world, a, b);
   stepShots(world);
   stepTurrets(world);
+  decideDuel(world);
 }

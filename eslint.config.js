@@ -25,6 +25,15 @@ export default tseslint.config(
     },
   },
   {
+    // The sim must give the same result from the same inputs, and run without a page.
+    files: ['src/game/sim/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-properties': ['error', { object: 'Math', property: 'random' }],
+      'no-restricted-globals': ['error', 'Date', 'performance', 'window', 'document'],
+    },
+  },
+  {
     files: ['vite.config.ts', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },

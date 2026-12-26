@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { DUEL_KILLS, SHIP, SOLO_LIVES } from '../config.ts';
-import { Material, type Level } from '../types.ts';
+import { Material, type Level, type Shot, type ShotKind, type World } from '../types.ts';
 import { createWorld, digCircle, materialAt } from './index.ts';
 import { box, fill, padLevel, place, run } from './testing.ts';
 
@@ -132,10 +132,125 @@ test('turrets need line of sight and a delay before the first shot', () => {
   expect(run(hidden, 200)).toHaveLength(0);
 });
 
-test('turrets leave landed and graced ships alone', () => {
-  const level = padLevel({ turrets: [{ x: 250, y: 242, angle: 0 }] });
-  const world = createWorld(level);
-  expect(run(world, 200)).toHaveLength(0);
+/** A turret looking straight down at the pad. */
+function overPad() {
+  const world = createWorld(padLevel({ turrets: [{ x: 124, y: 110, angle: Math.PI }] }));
+  world.level.gravity = 0;
+  return world;
+}
+
+test('turrets fire at a ship that is flying over the pad', () => {
+  const world = overPad();
+  place(world, 124, 200);
+  expect(run(world, 200).some((e) => e.type === 'shot')).toBe(true);
+});
+
+test('turrets leave a landed ship alone', () => {
+  const world = overPad();
+  expect([world.ships[0]!.landedOn, world.ships[0]!.grace]).toEqual([0, 0]);
+  expect(run(world, 200)).toEqual([]);
+});
+
+test('turrets leave a graced ship alone', () => {
+  const world = overPad();
+  place(world, 124, 200).grace = 99;
+  expect(run(world, 200)).toEqual([]);
+});
+
+test('no bombs while landed', () => {
+  const world = createWorld(padLevel());
+  expect(run(world, 60, { bomb: true })).toEqual([]);
+  expect(world.ships[0]!.bombs).toBe(SHIP.bombs);
+  place(world, 124, 150);
+  expect(run(world, 1, { bomb: true }).some((e) => e.type === 'shot')).toBe(true);
+});
+
+test('a respawned ship takes no damage until its grace runs out', () => {
+  const world = createWorld(padLevel());
+  const ship = place(world, 250, 240, 0, 200);
+  ship.shield = 1;
+  const events = run(world, 4);
+  while (!events.some((e) => e.type === 'respawn')) events.push(...run(world, 1));
+  const crash = () => {
+    // Not `place`, which takes the grace away.
+    Object.assign(ship, { x: 200, y: 240, vx: 0, vy: 150, landed: false, landedOn: null });
+    run(world, 4);
+  };
+  crash();
+  expect(ship.shield).toBe(SHIP.shield);
+  ship.grace = 0;
+  crash();
+  expect(ship.shield).toBeLessThan(SHIP.shield);
+});
+
+/** A turret on a scrap of dirt small enough for one crater to take all of it. */
+function perched() {
+  const level = box(300, 300, { turrets: [{ x: 150, y: 242, angle: 0 }] });
+  fill(level, 146, 246, 9, 4, Material.Dirt);
+  return createWorld(level);
+}
+
+test('a turret falls when a crash knocks its ground away', () => {
+  const world = perched();
+  place(world, 150, 236, 0, 120);
+  const events = run(world, 4);
+  expect(world.ships[0]!.alive).toBe(true);
+  expect(events).toContainEqual(expect.objectContaining({ type: 'bump', dug: true }));
+  expect(world.turrets).toHaveLength(0);
+});
+
+test("a turret falls when a lost ship's crater takes its ground", () => {
+  const world = perched();
+  // Too slow to dig by itself.
+  place(world, 150, 236, 0, 60).shield = 1;
+  const events = run(world, 4);
+  expect(events).toContainEqual(expect.objectContaining({ type: 'bump', dug: false }));
+  expect(events).toContainEqual(expect.objectContaining({ type: 'shipLost', dug: true }));
+  expect(world.turrets).toHaveLength(0);
+});
+
+test('a bomb dropped very low hurts its owner although it is not armed', () => {
+  const world = createWorld(padLevel());
+  place(world, 200, 238);
+  const events = run(world, 6, { bomb: true });
+  expect(events).toContainEqual(expect.objectContaining({ type: 'impact', kind: 'bomb' }));
+  expect(events.some((e) => e.type === 'shipHit')).toBe(true);
+});
+
+/** A shot placed just short of (x, y), falling onto it. */
+function incoming(kind: ShotKind, owner: number, x: number, y: number): Shot {
+  const at = y - SHIP.radius - 1;
+  return { kind, owner, x, y: at, prevX: x, prevY: at, vx: 0, vy: 200, life: 2 };
+}
+
+const causes = (events: World['events']) =>
+  events.flatMap((e) => (e.type === 'shipLost' ? [e.cause] : []));
+
+test('the cause is what destroyed the ship, whatever else happens in that step', () => {
+  const world = createWorld(padLevel());
+  place(world, 150, 100).shield = 1;
+  world.shots.push(incoming('bomb', 0, 40, 256), incoming('turret', -1, 150, 100));
+  const events = run(world, 1);
+  expect(events).toContainEqual(expect.objectContaining({ type: 'impact', kind: 'bomb' }));
+  expect(causes(events)).toEqual([{ by: 'shot', kind: 'turret', owner: -1 }]);
+});
+
+test('causes: own bomb, the other player, and crashing with and without fuel', () => {
+  const own = createWorld(padLevel());
+  place(own, 200, 238).shield = 1;
+  expect(causes(run(own, 6, { bomb: true }))).toEqual([{ by: 'shot', kind: 'bomb', owner: 0 }]);
+
+  const duel = createWorld(arena());
+  place(duel, 160, 100, 0, 0, 1).shield = 1;
+  duel.shots.push(incoming('bullet', 0, 160, 100));
+  expect(causes(run(duel, 1))).toEqual([{ by: 'shot', kind: 'bullet', owner: 0 }]);
+
+  for (const dry of [false, true]) {
+    const world = createWorld(padLevel());
+    const ship = place(world, 250, 240, 0, 200);
+    Object.assign(ship, { shield: 1, fuel: dry ? 0 : SHIP.fuel });
+    expect(causes(run(world, 4))).toEqual([{ by: 'crash', dry }]);
+  }
 });
 
 test('bullets and bombs destroy turrets', () => {
@@ -222,4 +337,59 @@ test('duel ships bounce off each other', () => {
   run(world, 10);
   expect(world.ships[0]!.vx).toBeLessThan(0);
   expect(world.ships[1]!.vx).toBeGreaterThan(0);
+});
+
+/** Both duellists dry on the open floor, with the score given. */
+function bothStranded(first: number, second: number) {
+  const world = createWorld(arena());
+  [first, second].forEach((kills, player) => {
+    Object.assign(place(world, 150 + player * 100, 243, 0, 0, player), { fuel: 0, kills });
+  });
+  return world;
+}
+
+const score = (world: World) => world.ships.map((s) => s.kills);
+
+test('duel: a stranded ship is lost and the other player scores', () => {
+  const world = createWorld(arena());
+  place(world, 200, 243, 0, 0, 1).fuel = 0;
+  expect(causes(run(world, 120))).toEqual([]);
+  expect(causes(run(world, 60))).toEqual([{ by: 'stranded' }]);
+  expect(score(world)).toEqual([1, 0]);
+});
+
+test('duel: ships stranded together both count, whoever comes first', () => {
+  const level = bothStranded(0, 0);
+  expect(causes(run(level, 200))).toHaveLength(2);
+  expect([...score(level), level.status]).toEqual([1, 1, 'playing']);
+
+  for (const [first, second, winner] of [
+    [DUEL_KILLS - 1, DUEL_KILLS - 1, null],
+    [DUEL_KILLS - 1, 0, 0],
+    [0, DUEL_KILLS - 1, 1],
+  ] as const) {
+    const world = bothStranded(first, second);
+    const events = run(world, 200);
+    expect(score(world)).toEqual([first + 1, second + 1]);
+    expect(events.filter((e) => e.type === 'end')).toEqual([
+      { type: 'end', status: 'won', winner },
+    ]);
+  }
+});
+
+test('a copied world strands its ships at the same moment', () => {
+  const solo = createWorld(padLevel());
+  place(solo, 250, 243).fuel = 0;
+  for (const world of [solo, bothStranded(0, 0)]) {
+    run(world, 100);
+    expect(world.ships[0]!.strandedFor).toBeGreaterThan(1);
+    const copy = structuredClone(world);
+    const losses = [];
+    for (let i = 0; i < 100; i++) {
+      const events = run(world, 1);
+      expect(run(copy, 1)).toEqual(events);
+      losses.push(...causes(events));
+    }
+    expect(losses).toHaveLength(world.ships.length);
+  }
 });

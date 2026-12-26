@@ -9,14 +9,8 @@ import { launch } from './shots.ts';
 import { spawnShip } from './spawn.ts';
 
 const FUEL_LOW = SHIP.fuel * 0.2;
-/** Solo: a dry ship lying off its pad this long is written off. */
+/** A dry ship lying where it can't refuel this long is written off. */
 export const STRANDED_TIME = 2.5;
-
-/**
- * How long each ship has been stranded. Kept beside the World because the shared Ship type has
- * no field for it; it only depends on the steps taken, so the sim stays deterministic.
- */
-const stranded = new WeakMap<Ship, number>();
 
 function turn(ship: Ship, input: ShipInput): void {
   const step = SHIP.turnRate * DT;
@@ -77,29 +71,25 @@ function fly(world: World, ship: Ship): void {
     ship.vx *= SHIP.maxSpeed / speed;
     ship.vy *= SHIP.maxSpeed / speed;
   }
-  damageShip(world, ship, moveShip(world, ship));
+  const damage = moveShip(world, ship);
+  damageShip(world, ship, damage, { by: 'crash', dry: ship.fuel <= 0 });
 }
 
 function checkStranded(world: World, ship: Ship): void {
   const idle =
-    world.level.mode === 'solo' &&
-    ship.fuel <= 0 &&
-    ship.landedOn === null &&
-    (ship.landed || Math.hypot(ship.vx, ship.vy) < 2);
+    ship.fuel <= 0 && ship.landedOn === null && (ship.landed || Math.hypot(ship.vx, ship.vy) < 2);
   if (!idle) {
-    stranded.delete(ship);
+    ship.strandedFor = 0;
     return;
   }
-  const time = (stranded.get(ship) ?? 0) + DT;
-  stranded.set(ship, time);
-  if (time >= STRANDED_TIME) loseShip(world, ship);
+  ship.strandedFor += DT;
+  if (ship.strandedFor >= STRANDED_TIME) loseShip(world, ship, { by: 'stranded' });
 }
 
 export function stepShip(world: World, ship: Ship, input: ShipInput): void {
   if (!ship.alive) {
     ship.respawnIn = Math.max(0, ship.respawnIn - DT);
     if (ship.respawnIn === 0 && ship.lives > 0) {
-      stranded.delete(ship);
       spawnShip(world, ship);
       world.events.push({ type: 'respawn', player: ship.player, x: ship.x, y: ship.y });
     }

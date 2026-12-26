@@ -3,15 +3,7 @@ import type { GameEvent, World } from '../types.ts';
 import { DUEL_PAN, voiceDuration, voicesFor } from './voices.ts';
 import type { Voice } from './voices.ts';
 
-function world(mode: 'solo' | 'duel'): Pick<World, 'level' | 'ships'> {
-  return {
-    level: { mode } as World['level'],
-    ships: [
-      { player: 0, x: 0, y: 0 },
-      { player: 1, x: 500, y: 0 },
-    ] as World['ships'],
-  };
-}
+const world = (mode: 'solo' | 'duel') => ({ level: { mode } as World['level'] });
 
 function one(event: GameEvent, mode: 'solo' | 'duel' = 'solo'): Voice {
   const voices = voicesFor(event, world(mode));
@@ -23,20 +15,22 @@ const at = { x: 0, y: 0 };
 
 describe('voicesFor', () => {
   it('tells the three shots apart', () => {
-    expect(one({ type: 'shot', kind: 'bullet', ...at }).kind).toBe('gun');
-    expect(one({ type: 'shot', kind: 'bomb', ...at }).kind).toBe('bombDrop');
-    expect(one({ type: 'shot', kind: 'turret', ...at }).kind).toBe('turretShot');
+    expect(one({ type: 'shot', kind: 'bullet', owner: 0, ...at }).kind).toBe('gun');
+    expect(one({ type: 'shot', kind: 'bomb', owner: 0, ...at }).kind).toBe('bombDrop');
+    expect(one({ type: 'shot', kind: 'turret', owner: -1, ...at }).kind).toBe('turretShot');
   });
 
   it('picks the impact by weapon and by what was hit', () => {
-    expect(one({ type: 'impact', kind: 'bomb', dug: false, ...at }).kind).toBe('explosion');
-    expect(one({ type: 'impact', kind: 'bullet', dug: true, ...at }).kind).toBe('thud');
-    expect(one({ type: 'impact', kind: 'bullet', dug: false, ...at }).kind).toBe('tick');
+    expect(one({ type: 'impact', kind: 'bomb', owner: 0, dug: false, ...at }).kind).toBe(
+      'explosion',
+    );
+    expect(one({ type: 'impact', kind: 'bullet', owner: 0, dug: true, ...at }).kind).toBe('thud');
+    expect(one({ type: 'impact', kind: 'bullet', owner: 0, dug: false, ...at }).kind).toBe('tick');
   });
 
   it('makes a harder bump louder', () => {
     const level = (damage: number) =>
-      one({ type: 'bump', player: 0, damage, ...at }).layers[0]!.gain;
+      one({ type: 'bump', player: 0, damage, dug: false, ...at }).layers[0]!.gain;
     expect(level(20)).toBeGreaterThan(level(2));
     expect(level(1000)).toBe(level(100));
   });
@@ -52,8 +46,8 @@ describe('voicesFor', () => {
     expect(one({ type: 'fuelLow', player: 0 }, 'duel').pan).toBe(-DUEL_PAN);
     expect(one({ type: 'fuelLow', player: 1 }, 'duel').pan).toBe(DUEL_PAN);
     expect(one({ type: 'fuelLow', player: 1 }, 'solo').pan).toBe(0);
-    expect(one({ type: 'shot', kind: 'bullet', x: 495, y: 3 }, 'duel').pan).toBe(DUEL_PAN);
-    expect(one({ type: 'shot', kind: 'bomb', x: 4, y: 3 }, 'duel').pan).toBe(-DUEL_PAN);
+    expect(one({ type: 'shot', kind: 'bullet', owner: 1, ...at }, 'duel').pan).toBe(DUEL_PAN);
+    expect(one({ type: 'shot', kind: 'bomb', owner: 0, ...at }, 'duel').pan).toBe(-DUEL_PAN);
   });
 
   it('has a different jingle for winning and losing', () => {
