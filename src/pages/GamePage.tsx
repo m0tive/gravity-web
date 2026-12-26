@@ -23,8 +23,8 @@ export default function GamePage() {
         <p>There is no mission at this address. It may have been renamed.</p>
         <ul className="menu">
           <li className="tone-green">
-            <Link {...itemProps} data-cursor to="/">
-              Choose a mission
+            <Link {...itemProps} data-cursor to="/maps">
+              Choose a map
             </Link>
           </li>
         </ul>

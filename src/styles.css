@@ -254,8 +254,14 @@ h2 {
   padding: 12px 0;
 }
 
-.missing h1 {
+.missing h1,
+.maps h1 {
   font-size: 30px;
+}
+
+.maps h1 {
+  margin: 0 0 20px;
+  color: var(--yellow);
 }
 
 /* The smallest phones, held upright: tighter, so that the whole list shows. */
@@ -278,7 +284,8 @@ h2 {
     width: 30rem;
   }
 
-  .home .menu {
+  .home .menu,
+  .maps .menu {
     font-size: 30px;
     --arrow: 40px;
   }

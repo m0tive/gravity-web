@@ -73,7 +73,7 @@ export default function Screens(props: Props) {
 function Dialog(props: Props & { state: SessionState }) {
   const { session, source, touch, scheme, onSwitchScheme, state } = props;
   const navigate = useNavigate();
-  const menu: Action = { label: 'Menu', run: () => void navigate('/') };
+  const maps: Action = { label: 'Maps', run: () => void navigate('/maps') };
   const { phase, result } = state;
 
   if (phase === 'briefing') {
@@ -81,7 +81,7 @@ function Dialog(props: Props & { state: SessionState }) {
       <Overlay
         key="briefing"
         title={source.name}
-        actions={[{ label: 'Start', run: session.start }, menu]}
+        actions={[{ label: 'Start', run: session.start }, maps]}
         intro={<p>{source.brief}</p>}
       >
         <Controls mode={source.mode} touch={touch} scheme={scheme} starting />
@@ -101,7 +101,7 @@ function Dialog(props: Props & { state: SessionState }) {
           ...(touch && source.mode === 'solo'
             ? [{ label: schemeLabel(scheme), run: onSwitchScheme }]
             : []),
-          { ...menu, label: 'Quit' },
+          { ...maps, label: 'Quit' },
         ]}
       >
         <Controls mode={source.mode} touch={touch} scheme={scheme} />
@@ -116,7 +116,7 @@ function Dialog(props: Props & { state: SessionState }) {
       <Overlay
         key="end"
         title={result.winner === null ? 'Draw' : `Player ${result.winner + 1} wins`}
-        actions={[{ label: 'Rematch', run: session.restart }, menu]}
+        actions={[{ label: 'Rematch', run: session.restart }, maps]}
         delayMs={END_GUARD_MS}
         restart={session.restart}
         intro={
@@ -133,7 +133,7 @@ function Dialog(props: Props & { state: SessionState }) {
       <Overlay
         key="end"
         title="Mission failed"
-        actions={[{ label: 'Try again', run: session.restart }, menu]}
+        actions={[{ label: 'Try again', run: session.restart }, maps]}
         delayMs={END_GUARD_MS}
         restart={session.restart}
         intro={
@@ -146,7 +146,7 @@ function Dialog(props: Props & { state: SessionState }) {
     );
   }
   const next = nextMission(source.id);
-  const actions: Action[] = [{ label: 'Again', run: session.restart }, menu];
+  const actions: Action[] = [{ label: 'Again', run: session.restart }, maps];
   if (next) {
     actions.unshift({ label: 'Next mission', run: () => void navigate(`/play/${next.id}`) });
   }
