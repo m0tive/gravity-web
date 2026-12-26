@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { createCamera, GLIDE, LINGER, updateCamera, viewOrigin } from './camera.ts';
+import {
+  BOTTOM_ROOM,
+  bottomRoom,
+  createCamera,
+  GLIDE,
+  LINGER,
+  updateCamera,
+  viewOrigin,
+} from './camera.ts';
 
 const home = { x: 100, y: 100 };
 const ship = { x: 500, y: 300, vx: 0, vy: 0, alive: true, respawns: true };
@@ -14,6 +22,14 @@ describe('viewOrigin', () => {
     expect(viewOrigin(10, -200, 400, 1000)).toBe(0);
     expect(viewOrigin(1500, -200, 400, 1000)).toBe(600);
     expect(viewOrigin(50, -200, 400, 300)).toBe(-50);
+  });
+
+  test('goes past the bottom of the map in a low view only', () => {
+    expect(bottomRoom(170)).toBe(BOTTOM_ROOM);
+    expect(bottomRoom(293)).toBe(0);
+    expect(viewOrigin(1500, 0, 170, 1056, bottomRoom(170))).toBe(1056 - 170 + BOTTOM_ROOM);
+    expect(viewOrigin(0, 0, 170, 1056, BOTTOM_ROOM)).toBe(0);
+    expect(viewOrigin(50, 0, 400, 300, BOTTOM_ROOM)).toBe(-50);
   });
 
   test('keeps the ship on one screen pixel while it moves', () => {
@@ -31,6 +47,14 @@ describe('updateCamera', () => {
     const still = createCamera();
     updateCamera(still, { ...ship, vx: 100 }, home, 400, 240, 1, true);
     expect(still.offsetX).toBe(0);
+  });
+
+  test('looks further ahead when falling than when climbing', () => {
+    const falling = createCamera();
+    run(falling, { ...ship, vy: 50 }, 3);
+    const climbing = createCamera();
+    run(climbing, { ...ship, vy: -50 }, 3);
+    expect(falling.offsetY).toBeGreaterThan(-climbing.offsetY + 10);
   });
 
   test('lingers at the wreck, then glides to the pad', () => {

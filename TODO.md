@@ -10,7 +10,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
   1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
-  3. Two maps, one per world, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
+  3. Two maps, one per world, tall and 24 tiles wide like `first-descent`, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
   4. Later, with gamepads: two players at once, and a tournament of duels.
 - **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
   1. The slot itself, with its gauge and pickups, and the bomb moved into it.
@@ -20,7 +20,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Smaller review points: one `dig()` that also drops turrets; a test for the session or a browser smoke test; key bindings listed once; `src/game/playtest/run.ts` counts 16 damage a turret hit, not 22.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
-- Fly `watchtower` by hand; only its geometry is tested.
+- Redraw `watchtower` as a tall map too, then fly it by hand; only its geometry is tested.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
   - Level editor (M3), online duel (M4).
@@ -29,4 +29,4 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
-- `first-descent` redrawn: digging is a real shortcut, a turret guards the third pod.
+- `first-descent` redrawn as a tall map, 24 by 66 tiles, after Gravity Power, with the zoom to match: digging is a real shortcut, a turret guards the third pod.

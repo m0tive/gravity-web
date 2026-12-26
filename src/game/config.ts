@@ -9,8 +9,15 @@ export const DT = 1 / 60;
 /** Level text: one character is a TILE x TILE square of terrain. */
 export const TILE = 16;
 
-/** The shorter side of a view shows roughly this many world pixels. */
+/** A duel view's shorter side shows roughly this many world pixels. */
 export const VIEW_SHORT_SIDE = 260;
+
+/**
+ * How much cave a solo view shows. The same for every level, so the ship is always the same size.
+ * Upright: about this width (half of a 24 tile map). Wide: at least this width (a whole one),
+ * unless that would leave less than `minHeight`.
+ */
+export const VIEW = { uprightWidth: 192, wideWidth: 384, minHeight: 160 } as const;
 
 export const SHIP = {
   /** Collision circle; the drawn ship is about 2 * radius long. */

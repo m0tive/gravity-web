@@ -1,7 +1,7 @@
 import { TILE } from '../config.ts';
 import { type Ship, type Shot, type ShotKind, type World } from '../types.ts';
 import { placeArrow } from './arrows.ts';
-import { createCamera, updateCamera, viewOrigin, type Camera } from './camera.ts';
+import { bottomRoom, createCamera, updateCamera, viewOrigin, type Camera } from './camera.ts';
 import { findDecor, type Decor } from './decor.ts';
 import { BLAST_FRAME, Effects, rampsFor } from './effects.ts';
 import { computeLayout, type Layout } from './layout.ts';
@@ -358,7 +358,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
       motion.matches,
     );
     let camX = viewOrigin(cam.baseX, cam.offsetX, view.w, terrain.width);
-    let camY = viewOrigin(cam.baseY, cam.offsetY, view.h, terrain.height);
+    let camY = viewOrigin(cam.baseY, cam.offsetY, view.h, terrain.height, bottomRoom(view.h));
     const shake =
       motion.matches || dt === 0 ? 0 : effects.shakeAt(camX + view.w / 2, camY + view.h / 2);
     if (shake >= 0.5) {

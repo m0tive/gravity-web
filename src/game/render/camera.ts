@@ -3,10 +3,12 @@
  * ship is drawn at, so the ship never wobbles by a pixel against the screen.
  */
 
-/** Seconds of velocity the camera looks ahead. */
-const LOOK_SECONDS = 0.45;
-/** Look-ahead never exceeds this fraction of the view. */
+/** Seconds of velocity the camera looks ahead. Furthest when falling: the ground comes fast. */
+const LOOK_SECONDS = 0.5;
+const FALL_SECONDS = 0.8;
+/** Look-ahead never exceeds these fractions of the view. */
 const LOOK_LIMIT = 0.2;
+const FALL_LIMIT = 0.25;
 const LOOK_RATE = 2.5;
 /** Time at the wreck, then time to glide to the pad. */
 export const LINGER = 0.85;
@@ -69,6 +71,7 @@ export function updateCamera(
 ): void {
   const ease = 1 - Math.exp(-LOOK_RATE * dt);
   const seconds = reducedMotion ? 0 : LOOK_SECONDS;
+  const down = reducedMotion ? 0 : FALL_SECONDS;
   if (target.alive) {
     if (!cam.started) {
       cam.started = true;
@@ -81,7 +84,11 @@ export function updateCamera(
     }
     cam.deadFor = 0;
     const wantX = clamp(target.vx * seconds, -viewW * LOOK_LIMIT, viewW * LOOK_LIMIT);
-    const wantY = clamp(target.vy * seconds, -viewH * LOOK_LIMIT, viewH * LOOK_LIMIT);
+    const wantY = clamp(
+      target.vy * (target.vy > 0 ? down : seconds),
+      -viewH * LOOK_LIMIT,
+      viewH * FALL_LIMIT,
+    );
     cam.lookX += (wantX - cam.lookX) * ease;
     cam.lookY += (wantY - cam.lookY) * ease;
     const decay = Math.exp(-6 * dt);
@@ -109,8 +116,26 @@ export function updateCamera(
   cam.offsetY = cam.lookY + cam.lagY;
 }
 
-/** Left (or top) world coordinate of the view: clamped to the map, or the map centred. */
-export function viewOrigin(base: number, offset: number, view: number, map: number): number {
+/** A view lower than this may go past the bottom of the map, to lift the floor up the screen. */
+export const LOW_VIEW = 240;
+/** How far past, in world pixels. */
+export const BOTTOM_ROOM = 48;
+
+export function bottomRoom(viewH: number): number {
+  return viewH < LOW_VIEW ? BOTTOM_ROOM : 0;
+}
+
+/**
+ * Left (or top) world coordinate of the view: clamped to the map, or the map centred. `past` lets
+ * it go that far beyond the far end of a map bigger than the view.
+ */
+export function viewOrigin(
+  base: number,
+  offset: number,
+  view: number,
+  map: number,
+  past = 0,
+): number {
   if (map <= view) return Math.floor((map - view) / 2);
-  return clamp(Math.round(base) + Math.round(offset - view / 2), 0, map - view);
+  return clamp(Math.round(base) + Math.round(offset - view / 2), 0, map - view + past);
 }

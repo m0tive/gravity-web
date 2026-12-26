@@ -66,6 +66,10 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 
 A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, or `arctic`) only changes how it is painted.
 
+**First Descent is tall** (24 by 66 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with islands to fly round; steel is kept for what has a job (short supports, the turret's mount, thin beams buried in soil that stop a straight tunnel).
+
+**Views.** A phone on its side shows the whole width of a 24 tile map and one held upright half of it; the sizes are fixed numbers (`VIEW` in `config.ts`), so the ship is the same size on every map. Little height is visible on a phone on its side, so there is a ledge or a bend about every 200 px of fall, the camera looks further ahead downwards than up, and in low views it goes 48 px past the bottom of the map so the floor sits above the touch controls. Keep things to land beside away from the outer 100 px, where the controls lie. Beside a map narrower than the view the border rock carries on.
+
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
 - **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result. That makes it testable in Node and leaves room for online play later (lockstep or replayed inputs).
