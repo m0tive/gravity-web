@@ -3,6 +3,7 @@
 Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
+- **Online 2v2** (and 1v1), planned in [docs/multiplayer.md](docs/multiplayer.md): exact and fair sim, rollback, rooms by code, link and QR, then the screens.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 
