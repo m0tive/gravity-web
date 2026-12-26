@@ -2,14 +2,14 @@
 
 https://m0tive.github.io/gravity-web/
 
-Gravity Web is a web-based game inspired by the classic Amiga cave flyers (Gravity Force and Thrust). A small ship, too much gravity and not enough cave. It runs in the browser on a laptop or a phone.
+Gravity Web is a web-based game inspired by the classic Amiga cave flyers, above all Gravity Force and Gravity Power. A small ship, too much gravity and not enough cave. It runs in the browser on a laptop or a phone.
 
-Note. this began by being muddled together using GitHub on a mobile + chatgpt, so is not the most elegant project ever conceived.
+This is an experiment in making a game with AI coding tools: first ChatGPT, with GitHub on a phone, and later Claude Code.
 
 ## Features
 
 - Thrust, turn and fall, with gravity that never lets go
-- Destructible dirt: shoot or bomb your way through (rock stays put)
+- Destructible ground: shoot or bomb your way through (blue blocks and girders stay put)
 - Collision damage in proportion to how hard you hit
 - Safe landings on pads or any flat, stable ground; pads refuel, repair and rearm
 - Missions with pods to bring home, turrets, fuel to watch and best times
@@ -29,7 +29,7 @@ The touch scheme can be changed on the front page and in the pause menu.
 
 P or Escape pauses. R restarts from the pause and end screens. Enter or Space starts.
 
-To land, come down slowly and upright. The speed read-out under the shield gauge says when you are slow enough.
+To land, come down slowly and upright. The speed read-out in the panel says when you are slow enough: "safe" or "ok to land".
 
 ## Development
 

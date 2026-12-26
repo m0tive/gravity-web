@@ -7,17 +7,24 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - **To check on a phone:** buttons or stick (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the landscape controls hide too much; sound levels.
 
 ## Next
-- **Special weapons** (next feature, after the first pull request is merged). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
+- **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
+  1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
+  2. An arrow to the next gate, and the lap and its time in the gauge strip.
+  3. Two maps, one per world, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
+  4. Later: two players at once, and a tournament of duels.
+- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
   1. The slot itself, with its gauge and pickups, and the bomb moved into it.
   2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
+- Smaller review points: one `dig()` that also drops turrets; a test for the session or a browser smoke test; key bindings listed once; `src/game/playtest/run.ts` counts 16 damage a turret hit, not 22.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
 - Fly `watchtower` and the duel by hand; only their geometry is tested.
 - Later: level editor (M3), online duel (M4).
 
 ## Done (recent)
+- Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
 - `first-descent` redrawn: digging is a real shortcut, a turret guards the third pod.

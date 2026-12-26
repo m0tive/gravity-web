@@ -70,6 +70,9 @@ Units: 50 frames/s (PAL; main loop waits for the raster once per frame). Speeds 
 
 - Authors Jens Andersson, Jan Kronqvist, 1994; source CC BY-SA (SINGLE, lysator page via search:
   https://www.lysator.liu.se/~jensa/gf2). Made with Wenzler's permission (WP).
+- Modes (in-game help text, `code/menyer.S`): duel; race, added "to make it possible to play on your own", for one or
+  two players: numbered gates in order, 3 laps, 20 s penalty per death, records saved, and marked "Unfair" if the
+  settings were changed; tournament, a league of duels for up to 8 players, 3 points a win and 1 a draw.
 - Goal: "kill the other player". Solo play is Race levels (numbered gates, 3 laps, 20 s death penalty). No solo
   cargo missions in this build. CONFLICT: a search summary of WP says GF2 added single-player missions.
 - Controls: left/right rotate; up/space/joy up fire; down held about 0.3 s = special weapon; Shift/Return/fire = thrust.
