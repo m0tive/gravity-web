@@ -1,0 +1,24 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.swp
+npm-debug.log*
+.env
+.env.*
+
+# Audio recordings (test takes stay out of the repo). The one approved exception is the public-domain
+# reference clip, credited in CREDITS.md.
+*.wav
+*.webm
+*.m4a
+*.ogg
+*.mp3
+*.opus
+*.aac
+*.flac
+!public/reference/sonnet-18/sonnet-18-klett.mp3
