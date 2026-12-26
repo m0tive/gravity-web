@@ -53,3 +53,14 @@ export function getTouchScheme(): TouchScheme {
 export function setTouchScheme(scheme: TouchScheme): void {
   write(TOUCH, scheme);
 }
+
+const FULLSCREEN = 'gravity-web:fullscreen';
+
+/** Whether to play in full screen. Off unless chosen. */
+export function getFullscreen(): boolean {
+  return read(FULLSCREEN) === 'on';
+}
+
+export function setFullscreen(on: boolean): void {
+  write(FULLSCREEN, on ? 'on' : 'off');
+}

@@ -1,3 +1,6 @@
 # Track JPEG and PNG images with Git LFS
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
+# What the live site serves is kept as it is: the deploy job doesn't fetch LFS files.
+public/** -filter -diff -merge
+public/**/*.png binary

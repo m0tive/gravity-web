@@ -6,8 +6,10 @@ import type { Ending } from '../../game/online/screen.ts';
 import { playerColour } from '../../game/render/palette.ts';
 import Corner from '../Corner.tsx';
 import { clockText } from '../format.ts';
+import { enterIfChosen } from '../fullscreen.ts';
 import Overlay, { type Action } from '../Overlay.tsx';
 import { schemeLabel } from '../touchScheme.ts';
+import { useFullscreen } from '../useFullscreen.tsx';
 import { createRoom, leaveRoom, lobbyPath, type Intent } from './currentRoom.ts';
 import {
   canPlayAgain,
@@ -61,6 +63,7 @@ export default function MatchScreens(props: Props) {
   const { game, state, touch, scheme, onSwitchScheme } = props;
   const { screen, menu } = state;
   const { leave } = useLeave();
+  const fullscreen = useFullscreen();
 
   if (screen.kind === 'end') return <End {...props} ending={screen.ending} />;
   if (screen.kind === 'broken') {
@@ -81,19 +84,28 @@ export default function MatchScreens(props: Props) {
     <>
       <Score game={game} state={state} />
       {state.slow !== null && <p className="match-hint">Slow connection: {state.slow} ms</p>}
-      {menu ? (
+      {menu && fullscreen.note}
+      {menu && !fullscreen.note && (
         <Overlay
           key="menu"
           light
           title="The game goes on"
           actions={[
-            { label: 'Back to the game', run: () => game.setMenu(false) },
+            {
+              label: 'Back to the game',
+              run: () => {
+                enterIfChosen();
+                game.setMenu(false);
+              },
+            },
             ...(touch ? [{ label: schemeLabel(scheme), run: onSwitchScheme }] : []),
             { label: state.muted ? 'Sound off' : 'Sound on', run: game.toggleMute },
+            ...(fullscreen.action ? [fullscreen.action] : []),
             { label: 'Leave', run: leave },
           ]}
         />
-      ) : (
+      )}
+      {!menu && (
         <Corner
           left={touch && scheme === 'stick-right'}
           muted={state.muted}

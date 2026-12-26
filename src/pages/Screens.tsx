@@ -9,6 +9,7 @@ import Corner from './Corner.tsx';
 import { clockText } from './format.ts';
 import Overlay, { type Action } from './Overlay.tsx';
 import { schemeLabel } from './touchScheme.ts';
+import { useFullscreen } from './useFullscreen.tsx';
 
 /** How long the end screens ignore presses. */
 const END_GUARD_MS = 600;
@@ -51,6 +52,7 @@ function Dialog(props: Props & { state: SessionState }) {
   const navigate = useNavigate();
   const maps: Action = { label: 'Maps', run: () => void navigate('/maps') };
   const { phase, result } = state;
+  const fullscreen = useFullscreen();
 
   if (phase === 'briefing') {
     return (
@@ -65,6 +67,7 @@ function Dialog(props: Props & { state: SessionState }) {
     );
   }
   if (phase === 'paused') {
+    if (fullscreen.note) return fullscreen.note;
     return (
       <Overlay
         key="paused"
@@ -77,6 +80,7 @@ function Dialog(props: Props & { state: SessionState }) {
           ...(touch && source.mode === 'solo'
             ? [{ label: schemeLabel(scheme), run: onSwitchScheme }]
             : []),
+          ...(fullscreen.action ? [fullscreen.action] : []),
           { ...maps, label: 'Quit' },
         ]}
       >
