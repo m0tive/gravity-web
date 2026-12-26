@@ -48,16 +48,10 @@
   position: absolute;
   top: env(safe-area-inset-top, 0px);
   right: env(safe-area-inset-right, 0px);
-  bottom: env(safe-area-inset-bottom, 0px);
+  /* The host stops above the gauge panel, which already covers the safe area. */
+  bottom: 0;
   left: env(safe-area-inset-left, 0px);
   pointer-events: none;
-}
-
-/* On its side the host stops above the gauge panel, which already covers the safe area. */
-@media (orientation: landscape) {
-  .gw-touch__safe {
-    bottom: 0;
-  }
 }
 
 .gw-touch__hint,
@@ -70,7 +64,8 @@
 .gw-touch__hint {
   inset-inline-start: 24px;
   bottom: 32px;
-  border: 1px solid rgb(34 204 221 / 38%);
+  border: 1px solid rgb(34 204 221 / 60%);
+  background: rgb(0 0 0 / 30%);
 }
 
 .gw-touch__hint-inner,
@@ -78,7 +73,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  border: 1px dashed rgb(34 204 221 / 40%);
+  border: 1px dashed rgb(34 204 221 / 60%);
   transform: translate(-50%, -50%);
 }
 
@@ -184,7 +179,7 @@
     20px/1 'GravityPixel',
     ui-monospace,
     monospace;
-  background: rgb(0 0 0 / 40%);
+  background: rgb(0 0 0 / 50%);
   pointer-events: none;
 }
 
@@ -235,7 +230,6 @@
   border-color: rgb(238 136 34 / 60%);
   color: #ffffff;
   font-size: 10px;
-  background: rgb(119 119 119 / 30%);
 }
 
 .gw-touch__pad--fire {
@@ -274,48 +268,6 @@
   border-color: #ffffff;
   background: rgb(238 136 34 / 75%);
   color: #000000;
-}
-
-/*
- * Held upright, the controls sit in a band under the play field (see `--band` in styles.css),
- * so they are packed lower. Keep the two in step.
- */
-@media (orientation: portrait) {
-  .gw-touch__pad--left,
-  .gw-touch__pad--right {
-    bottom: 10px;
-  }
-
-  .gw-touch__pad--burn {
-    bottom: 10px;
-    height: 76px;
-  }
-
-  .gw-touch__pad--both {
-    bottom: 90px;
-    height: 32px;
-  }
-
-  .gw-touch__pad--fire {
-    bottom: 126px;
-    height: 60px;
-  }
-
-  .gw-touch__pad--bomb {
-    bottom: 126px;
-  }
-
-  .gw-touch__hint {
-    bottom: 14px;
-  }
-
-  .gw-touch__button--fire {
-    bottom: 22px;
-  }
-
-  .gw-touch__button--bomb {
-    bottom: 14px;
-  }
 }
 
 /* On the narrowest phones, keep the stick's ring and BOMB apart. */

@@ -324,7 +324,6 @@ h2 {
   /* The gauge panel's height. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --strip: calc(64px + var(--safe-bottom));
-  --band: 0px;
   position: fixed;
   top: 0;
   left: 0;
@@ -341,7 +340,7 @@ h2 {
 
 .stage {
   position: absolute;
-  inset: 0 0 calc(var(--strip) + var(--band));
+  inset: 0 0 var(--strip);
   overflow: hidden;
 }
 
@@ -353,9 +352,10 @@ h2 {
   height: 100%;
 }
 
+/* The touch controls lie over the cave and stop above the gauge panel. */
 .touch-host {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--strip);
   /* Makes a stacking context, under the HUD and its buttons. */
   z-index: 1;
 }
@@ -363,42 +363,6 @@ h2 {
 @media (orientation: landscape) and (max-height: 500px) {
   .game {
     --strip: calc(50px + var(--safe-bottom));
-  }
-}
-
-/* On its side, the touch controls lie over the cave and stop above the panel. */
-@media (orientation: landscape) {
-  .game .touch-host {
-    bottom: var(--strip);
-  }
-}
-
-/*
- * Held upright, the touch controls get a band of their own under the cave, so that they never
- * cover what you are landing on. The heights go with those in game/input/input.css.
- */
-@media (orientation: portrait) {
-  .game--touch {
-    /* The band below takes care of the safe area. */
-    --safe-bottom: 0px;
-    --strip: 64px;
-    --band: calc(194px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .game--touch.game--stick {
-    --band: calc(146px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .game--touch::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: var(--band);
-    border-top: 1px solid var(--line);
-    padding-top: 2px;
-    background: var(--bg);
   }
 }
 
@@ -417,7 +381,7 @@ h2 {
   --hud-small: var(--small);
   position: absolute;
   right: 0;
-  bottom: var(--band);
+  bottom: 0;
   left: 0;
   z-index: 2;
   display: grid;

@@ -75,13 +75,10 @@ function Game({ source }: { source: LevelSource }) {
     setTouchScheme(nextScheme(scheme));
     setScheme(nextScheme(scheme));
   };
-  const controls = touch && source.mode === 'solo';
 
   return (
-    <main
-      className={`game game--${source.mode}${controls ? ` game--touch${scheme === 'buttons' ? '' : ' game--stick'}` : ''}`}
-    >
-      {/* The canvas fills this, which stops above the controls on a portrait touch screen. */}
+    <main className={`game game--${source.mode}`}>
+      {/* The canvas fills this, which stops above the gauges. */}
       <div className="stage">
         <canvas ref={canvas} aria-label={`${source.name}, game view`} />
       </div>
