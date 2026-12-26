@@ -4,12 +4,12 @@
  */
 import { DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
 import type { World } from '../game/types.ts';
-import { percent, shieldTone, speedReadout } from './format.ts';
+import { clockText, percent, shieldTone, speedReadout } from './format.ts';
 
 /** At or below this share, the warning shows. */
 const LOW_FUEL = 20;
 
-export function createHudWriter(root: HTMLElement): (world: World) => void {
+export function createHudWriter(root: HTMLElement): (world: World, seconds: number) => void {
   const written = new Map<string, string>();
   const elements = new Map<string, HTMLElement | null>();
 
@@ -54,7 +54,7 @@ export function createHudWriter(root: HTMLElement): (world: World) => void {
     });
   };
 
-  return (world) => {
+  return (world, seconds) => {
     for (const ship of world.ships) {
       const p = ship.player;
       const fuel = percent(ship.fuel, SHIP.fuel);
@@ -94,6 +94,7 @@ export function createHudWriter(root: HTMLElement): (world: World) => void {
         put(p, 'lives', String(Math.max(0, ship.lives)));
         put(p, 'pods', `${delivered}/${world.pods.length}`);
         put(p, 'cargo', ship.cargo > 0 ? `${ship.cargo} aboard` : '');
+        put(p, 'clock', clockText(seconds));
       }
     }
   };

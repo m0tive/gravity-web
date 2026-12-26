@@ -528,6 +528,10 @@ h2 {
   white-space: nowrap;
 }
 
+.clock {
+  color: var(--text);
+}
+
 .pods {
   color: var(--cyan);
 }
