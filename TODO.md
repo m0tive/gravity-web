@@ -3,6 +3,7 @@
 Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
+- **Full screen** while playing, so that the browser's bars are hidden: a menu line where the browser allows it, and on iPhone, which allows it for videos only, a hint to add the game to the Home Screen.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 
