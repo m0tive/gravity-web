@@ -72,7 +72,6 @@ export default function Home() {
       <Emblem />
       <header>
         <Title />
-        <p className="pitch">A small ship, too much gravity and not enough cave.</p>
       </header>
 
       <nav aria-label="Main menu">

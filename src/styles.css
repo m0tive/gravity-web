@@ -131,11 +131,8 @@ h2 {
   width: 100%;
 }
 
-.pitch {
-  max-width: 24rem;
-  margin: 8px auto 16px;
-  color: var(--muted);
-  text-wrap: balance;
+.home header {
+  margin-bottom: 24px;
 }
 
 .menu {
@@ -267,9 +264,8 @@ h2 {
     width: 15rem;
   }
 
-  .home .pitch {
-    margin: 4px auto 8px;
-    font-size: 13px;
+  .home header {
+    margin-bottom: 8px;
   }
 
   .home footer {
@@ -303,6 +299,7 @@ h2 {
 
   .home header {
     grid-area: head;
+    margin-bottom: 0;
   }
 
   .home nav {
