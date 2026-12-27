@@ -1,4 +1,5 @@
 /** Phones in one process, joined by a made-up network, in virtual time. */
+import { createLimiter } from '../loop.ts';
 import { generator } from '../sim/bits.ts';
 import { createWorld, hashWorld, startRecording, stepWorld } from '../sim/index.ts';
 import { box, fill } from '../sim/testing.ts';
@@ -109,6 +110,11 @@ export interface RigOptions {
   pilot?: (seed: number) => (world: World, me: number) => ShipInput;
   /** How fast each phone's clock runs. */
   drift?: number[];
+  /**
+   * The refresh rate of each phone's screen, in Hz. Its frames are then the refreshes that the
+   * game's cap lets through, each a little off its time. Without it, a frame every 60th of a second.
+   */
+  screens?: number[];
   /** When each phone's engine is made, in ms. */
   joins?: number[];
   /** Defaults to the small cave above. */
@@ -125,7 +131,7 @@ interface Parcel {
 
 export function createRig(options: RigOptions = {}) {
   const { players = 2, seed = 1, link = { lat: 40 }, pilot = fighter } = options;
-  const { drift = [], joins = [], level = arena } = options;
+  const { drift = [], joins = [], level = arena, screens } = options;
   const random = generator(seed * 997);
   const linkOf = typeof link === 'function' ? link : () => link;
   const mail: Parcel[] = [];
@@ -155,7 +161,7 @@ export function createRig(options: RigOptions = {}) {
     }
   };
 
-  const make = (seat: number): Phone & { next: number; read: () => ShipInput } => {
+  const make = (seat: number): Phone & { next: number; last: number; read: () => ShipInput } => {
     const world = createWorld(level(), seed, players);
     const phone = {
       seat,
@@ -169,6 +175,8 @@ export function createRig(options: RigOptions = {}) {
       sent: [] as number[],
       most: 0,
       next: (joins[seat] ?? 0) + seat * 5,
+      /** When the frame before this one was. */
+      last: 0,
     };
     const thumbs = pilot(seed * 31 + seat * 7);
     const read = () => {
@@ -199,6 +207,24 @@ export function createRig(options: RigOptions = {}) {
 
   const phones = Array.from({ length: players }, (_, seat) => make(seat));
 
+  /** For each phone: from the time of one frame, the time of the next. */
+  const nextFrame = phones.map((phone) => {
+    const hz = screens?.[phone.seat];
+    if (hz === undefined) return (at: number) => at + FRAME;
+    const use = createLimiter();
+    const start = phone.next;
+    let refresh = 0;
+    let at = start;
+    use(at);
+    return () => {
+      do {
+        refresh++;
+        at = start + (refresh * 1000) / hz + 0.5 * Math.sin(refresh * 12.9898);
+      } while (!use(at));
+      return at;
+    };
+  });
+
   function advance(to: number): void {
     for (;;) {
       let phone = null;
@@ -216,12 +242,14 @@ export function createRig(options: RigOptions = {}) {
       }
       time = until;
       if (!phone) return;
-      const result = phone.net.frame(FRAME * (drift[phone.seat] ?? 1), phone.read);
+      const elapsed = phone.frames ? phone.next - phone.last : FRAME;
+      const result = phone.net.frame(elapsed * (drift[phone.seat] ?? 1), phone.read);
       phone.events.push(...result.events);
       phone.world.level.terrain.dirty.length = 0;
       phone.frames++;
       phone.most = Math.max(phone.most, result.steps);
-      phone.next += FRAME;
+      phone.last = phone.next;
+      phone.next = nextFrame[phone.seat]!(phone.next);
     }
   }
 

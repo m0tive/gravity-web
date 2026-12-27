@@ -24,8 +24,11 @@ export const MAX_AHEAD = 12;
 const MAX_STEPS = 5;
 /** Ticks the world runs on after the end, for the explosion. */
 const AFTERMATH = 90;
-/** Between packets, when there is something new to say: a frame at 60 a second. */
-const SEND_MS = 15;
+/**
+ * Between packets, when there is something new to say: every frame. Frames are 60 a second, but a
+ * 90 Hz screen gives them 11 and 22 ms apart.
+ */
+const SEND_MS = 10;
 /** While the buttons are as they were: the others already guess that they are held. */
 const SEND_SAME_MS = 31;
 /** A change goes with every frame for this long, so that a lost packet or two hardly delays it. */

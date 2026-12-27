@@ -55,6 +55,9 @@ export interface View {
   detach: () => void;
 }
 
+/** As for solo's `onFrame`: `settled` while the world stands still. */
+type FrameListener = (world: World, seconds: number, settled: boolean) => void;
+
 export interface OnlineMatch {
   matchId: number;
   /** Your ship's number, its team and the points that win. */
@@ -63,7 +66,7 @@ export interface OnlineMatch {
   goal: number;
   state: () => MatchState;
   subscribe: (listener: () => void) => () => void;
-  onFrame: (listener: (world: World, seconds: number) => void) => () => void;
+  onFrame: (listener: FrameListener) => () => void;
   attach: (canvas: HTMLCanvasElement) => View;
   setMenu: (open: boolean) => void;
   toggleMute: () => void;
@@ -156,7 +159,7 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
   const screenOf = createScreens();
 
   const listeners = new Set<() => void>();
-  const frameListeners = new Set<(world: World, seconds: number) => void>();
+  const frameListeners = new Set<FrameListener>();
   const elapsedListeners = new Set<(seconds: number, result: FrameResult) => void>();
   let controls: Controls | null = null;
   let pilot: ((world: World) => ShipInput) | null = null;
@@ -320,13 +323,14 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
         const covered = screen.kind === 'end' || screen.kind === 'broken';
         if (covered && !ended) settle();
         const { phase, result } = net.status();
-        if (phase === 'waiting' || phase === 'out-of-step') sound.hush();
+        const stalled = phase === 'waiting' || phase === 'out-of-step';
+        if (stalled) sound.hush();
         else sound.onStep(world, seat);
         if (!covered) {
           if (steps > 0 || events.length > 0) renderer.onEvents(world);
           renderer.draw(world, alpha, elapsed);
           const seconds = result?.time ?? world.tick * DT;
-          frameListeners.forEach((listener) => listener(world, seconds));
+          frameListeners.forEach((listener) => listener(world, seconds, stalled));
         }
         update();
       },

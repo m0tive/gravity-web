@@ -3,6 +3,7 @@ import { MISSIONS } from './missions.ts';
 import { THE_BOWL } from './training.ts';
 
 export { compileLevel, validateLevel } from './compile.ts';
+export { restoreTerrain } from './restore.ts';
 
 /**
  * What can be played, in order. The duel arenas are left out until there is gamepad support: many

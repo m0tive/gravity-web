@@ -65,11 +65,11 @@ export function createSound(): Sound {
     for (const engine of engines.values()) engine.set(false);
   };
 
-  /** Run or suspend the context to match the page and the pause state. */
+  /** Run or suspend the context to match the page, the pause and the mute. */
   function sync(): void {
     if (!ctx) return;
     clearTimeout(suspendTimer);
-    if (!paused && !hidden()) {
+    if (!paused && !muted && !hidden()) {
       // Asked even if it reads 'running': a suspend may still be on its way. Also wakes iOS
       // from 'interrupted'.
       ctx.resume().catch(() => {});
@@ -120,7 +120,7 @@ export function createSound(): Sound {
 
     onStep(world, ear) {
       // Nothing is scheduled on a stopped context, or it would all sound at once later.
-      if (!ctx || !master || paused || ctx.state !== 'running') return;
+      if (!ctx || !master || paused || muted || ctx.state !== 'running') return;
       const duel = world.level.mode === 'duel';
 
       for (const ship of world.ships) {
@@ -141,7 +141,6 @@ export function createSound(): Sound {
         if (!world.ships.some((s) => s.player === player)) engine.set(false);
       }
 
-      if (muted) return;
       for (const event of world.events) {
         const voices = ear === undefined ? voicesFor(event, world) : voicesHeard(event, world, ear);
         for (const voice of voices) {
@@ -170,6 +169,8 @@ export function createSound(): Sound {
       muted = m;
       writeMuted(m);
       master?.setMuted(m);
+      // Unmuting is a tap: resuming inside it is what iPhones ask for.
+      sync();
     },
 
     get muted() {
