@@ -6,7 +6,7 @@ const SOLO_KEYS = [
   ['Thrust', 'W or up'],
   ['Fire', 'Space'],
   ['Bomb', 'S, down or Shift'],
-  ['Pause', 'P or Escape'],
+  ['Menu', 'P or Escape'],
   ['Restart', 'R, when paused'],
 ] as const;
 

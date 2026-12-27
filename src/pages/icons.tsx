@@ -1,7 +1,7 @@
-export function PauseIcon() {
+export function MenuIcon() {
   return (
     <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-      <path d="M3 2h3v12H3zM10 2h3v12h-3z" fill="currentColor" />
+      <path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" fill="currentColor" />
     </svg>
   );
 }

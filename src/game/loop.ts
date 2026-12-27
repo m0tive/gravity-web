@@ -65,44 +65,41 @@ const browserFrames: Frames = {
   cancel: (handle) => cancelAnimationFrame(handle),
 };
 
-/** Call to stop the loop for good. */
+/** Call to stop for good. */
 export interface Loop {
   (): void;
-  /** Something on screen may have changed: draw again, and go on if running. */
+  /** Ask for frames again, after `frame` has said to sleep. */
   wake: () => void;
 }
 
-/** Fixed-step game loop. */
-export function startLoop(options: LoopOptions, frames: Frames = browserFrames): Loop {
+/**
+ * Calls `frame` with the seconds since the last one, at most 60 times a second, until stopped. A
+ * `frame` that returns false puts the loop to sleep until woken.
+ */
+export function startFrames(
+  frame: (elapsed: number) => boolean | void,
+  frames: Frames = browserFrames,
+): Loop {
   let last: number | null = null;
-  let rest = 0;
   let stopped = false;
   /** The frame asked for, or null while asleep or inside one. */
   let handle: number | null = null;
   const due = createLimiter();
 
   const request = () => {
-    handle = frames.request(frame);
+    handle = frames.request(next);
   };
 
-  const frame = (time: number) => {
+  const next = (time: number) => {
     handle = null;
     if (stopped) return;
     if (!due(time)) return request();
     const elapsed = last === null ? 0 : Math.max(0, (time - last) / 1000);
     last = time;
-    const running = options.running();
-    if (running) {
-      const next = accumulate(rest, elapsed);
-      rest = next.rest;
-      for (let i = 0; i < next.steps && options.running(); i++) options.step();
-    }
-    // A step may have stopped the loop.
-    if (stopped) return;
-    options.draw(rest / DT, running ? Math.min(elapsed, MAX_STEPS * DT) : 0);
-    // A step or draw may have stopped the loop, or woken it.
+    const goOn = frame(elapsed);
+    // The frame may have stopped the loop, or woken it.
     if (stopped || handle !== null) return;
-    if (options.running()) request();
+    if (goOn !== false) request();
     // Asleep. Time spent asleep is not caught up.
     else last = null;
   };
@@ -116,4 +113,19 @@ export function startLoop(options: LoopOptions, frames: Frames = browserFrames):
     if (!stopped && handle === null) request();
   };
   return Object.assign(stop, { wake });
+}
+
+/** Fixed-step game loop, which sleeps while time stands still. */
+export function startLoop(options: LoopOptions, frames: Frames = browserFrames): Loop {
+  let rest = 0;
+  return startFrames((elapsed) => {
+    const running = options.running();
+    if (running) {
+      const next = accumulate(rest, elapsed);
+      rest = next.rest;
+      for (let i = 0; i < next.steps && options.running(); i++) options.step();
+    }
+    options.draw(rest / DT, running ? Math.min(elapsed, MAX_STEPS * DT) : 0);
+    return options.running();
+  }, frames);
 }

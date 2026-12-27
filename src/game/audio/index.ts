@@ -1,15 +1,21 @@
 /** The game's sound, all synthesised. A silent no-op until unlocked, and where there is no audio. */
+import { count } from '../../log/counts.ts';
 import type { World } from '../types.ts';
 import { createGate } from './gate.ts';
 import { createEngine, createMaster, playVoice } from './synth.ts';
 import type { Engine, Master, Playing } from './synth.ts';
-import { panFor, voiceDuration, voicesFor } from './voices.ts';
+import { hear, panFor, voiceDuration, voicesFor, voicesHeard } from './voices.ts';
 
 export interface Sound {
   /** Call from a user gesture; safe to call repeatedly. */
   unlock(): void;
-  /** After every sim step: plays `world.events` and keeps the engines in line with the ships. */
-  onStep(world: World): void;
+  /**
+   * After every sim step: plays `world.events` and keeps the engines in line with the ships. With
+   * `ear`, everything is heard from that seat's ship.
+   */
+  onStep(world: World, ear?: number): void;
+  /** Engines off, while the world stands still. */
+  hush(): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
   setPaused(paused: boolean): void;
@@ -44,6 +50,7 @@ function contextClass(): typeof AudioContext | undefined {
 
 export function createSound(): Sound {
   let ctx: AudioContext | null = null;
+  let uncount = () => {};
   let master: Master | null = null;
   const engines = new Map<number, Engine>();
   const playing = new Map<number, Playing>();
@@ -88,6 +95,7 @@ export function createSound(): Sound {
         if (!Context) return;
         try {
           ctx = new Context();
+          uncount = count('audio');
           master = createMaster(ctx, muted);
           engines.clear();
           playing.clear();
@@ -99,6 +107,7 @@ export function createSound(): Sound {
           blip.start();
         } catch {
           ctx?.close().catch(() => {});
+          uncount();
           ctx = null;
           master = null;
           return;
@@ -107,7 +116,9 @@ export function createSound(): Sound {
       sync();
     },
 
-    onStep(world) {
+    hush: quiet,
+
+    onStep(world, ear) {
       // Nothing is scheduled on a stopped context, or it would all sound at once later.
       if (!ctx || !master || paused || muted || ctx.state !== 'running') return;
       const duel = world.level.mode === 'duel';
@@ -120,14 +131,19 @@ export function createSound(): Sound {
           engine = createEngine(ctx, master.input, ship.player);
           engines.set(ship.player, engine);
         }
-        engine.set(on, panFor(ship.player, duel));
+        const from = ear === undefined ? undefined : world.ships[ear];
+        if (from) {
+          const heard = from === ship ? { pan: 0, level: 1 } : hear(from, ship);
+          engine.set(on, heard.pan, heard.level);
+        } else engine.set(on, panFor(ship.player, duel));
       }
       for (const [player, engine] of engines) {
         if (!world.ships.some((s) => s.player === player)) engine.set(false);
       }
 
       for (const event of world.events) {
-        for (const voice of voicesFor(event, world)) {
+        const voices = ear === undefined ? voicesFor(event, world) : voicesHeard(event, world, ear);
+        for (const voice of voices) {
           const admission = gate.admit(
             {
               key: `${voice.kind}:${voice.pan}`,
@@ -175,6 +191,7 @@ export function createSound(): Sound {
       for (const engine of engines.values()) engine.stop();
       engines.clear();
       playing.clear();
+      uncount();
       ctx?.close().catch(() => {});
       ctx = null;
       master = null;

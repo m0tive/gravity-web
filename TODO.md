@@ -4,11 +4,21 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
 - **Less heat, battery and memory** (see DESIGN.md §7) is built; tried only in headless Chromium.
-  - **To check on a phone:** fly for ten minutes: is it cooler, and does the battery last longer? On a 90 or 120 Hz screen, is the scrolling even enough at 60? In Low Power Mode (iPhone) or Energy Saver (Chrome), is the game at full speed? Pause, turn the phone, resume. Mute and unmute in flight and from the pause menu: does the sound come back, also on iPhone after a call or another app? Restart many times: does the page stay alive?
-- **Full screen** (menu line, iPhone home screen note, manifest and icons) is built; tried only in headless Chromium.
+  - **To check on a phone:** fly for ten minutes: is it cooler, and does the battery last longer? On a 90 or 120 Hz screen, is the scrolling even enough at 60? In Low Power Mode (iPhone) or Energy Saver (Chrome), is the game at full speed? Pause, turn the phone, resume. In a match between a 120 Hz phone and a 60 Hz one, is it as smooth as before on both. Mute and unmute in flight and from the pause menu: does the sound come back, also on iPhone after a call or another app? Restart many times: does the page stay alive?
+- **Online 1v1** is playable: host from the title screen, choose a map (The Bowl, Dust Up), share, ready, fly, result, play again or change map. 2v2 waits until two players works well on real phones (hidden by `OFFER_TEAMS`). Plan: [docs/multiplayer.md](docs/multiplayer.md).
+  - **To try on two phones:** on each, "Check this phone" (the codes should match). The QR scanned by the other camera, the share sheet, the code keyboard, a link opened from a chat app. A match on the same Wi-Fi, one with mobile data, one through a hotspot. Do your own controls feel as quick as solo; does the other ship jump; is "You" and the arrow enough to find both ships; sound from the other ship. Play again from both sides. Change map after a match. Are both sides of Dust Up as good to fly, and can its pads be landed on by hand. Lock one phone for a few seconds, then for longer than ten; take a call; turn a phone on its side mid match. Does the screen stay on.
+  - **To check on a phone, for battery and heat:** leave a phone on the end screen: does it go dark after a minute or so; does "Play again" still feel quick, and is there sound in the next match (iPhone above all); is a match on mobile data as smooth as before.
+  - **Testing alone:** "Play against a bot" in the waiting room. The first one was better than a new player; the gentler one scores about a third as often. Is it right now? Its settings are at the top of `src/game/bot.ts`.
+  - **Later:** a relay for networks that won't connect, with a "Hide my address" switch, compulsory before strangers are ever matched (plan in `docs/multiplayer.md`); rejoining; seats swapping on a rematch.
+- **Leaving a game by accident** is closed two ways: end screens wait until the thumbs have rested, and Back during play works the menu.
+  - **To check on a phone:** tap on through the end of a match and of a mission; does the menu feel dead once you stop? Swipe Back from each edge while flying, on Android and on iPhone (Safari shows the page sliding before it stays), in the Claude viewer too, and in full screen. A match joined from the QR: does Back still open the menu?
+- **Full screen** (menu line, iPhone home screen note, manifest and icons) is built, and works in Firefox on a phone.
   - **To check on a phone:** Chrome and Firefox on Android: does "Full screen: on" hide both bars, and do Start, Resume and Restart go back in? Turn the phone while in it. With thumbs on the controls, does an edge swipe leave by accident, and is the game then paused? iPad: the same, with the swipe down and the close button. iPhone, Safari and Chrome: add to the Home Screen from the note, open it there: no bars, gauges and buttons clear of the notch, icon right. A laptop: one Escape press ends up paused.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
-  - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
+  - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the in-game menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
+
+- **The reset during a bot game** (mid-flight, third or fourth game, in the Claude app's viewer). The debug log is built for it: when it happens again, press "Share log" on the title screen before reloading twice.
+  - **To check in the viewer:** does "Share log" say "Log copied" or show the box; does the log after a reload list the earlier run.
 
 ## Next
 - **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
@@ -24,7 +34,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
 - Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
-- Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them wins as often as not.
+- Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
   - Teams of two (2v2) on `the-bowl`, whose pads are long enough for two ships each. The sim knows two ships today.

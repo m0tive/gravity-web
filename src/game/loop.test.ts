@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DT } from './config.ts';
-import { accumulate, createLimiter, MAX_STEPS, startLoop } from './loop.ts';
+import { accumulate, createLimiter, MAX_STEPS, startFrames, startLoop } from './loop.ts';
 
 describe('accumulate', () => {
   it('takes one step per DT', () => {
@@ -126,7 +126,8 @@ describe('startLoop', () => {
     loop.wake();
     frames.tick(2000);
     frames.tick(2020);
-    expect(draws).toBe(4);
+    // The frame that was under way is drawn out.
+    expect(draws).toBe(5);
     expect(frames.queue.size).toBe(0);
   });
 
@@ -187,5 +188,20 @@ describe('startLoop', () => {
       time += i % 3 === 0 ? 16.6 : 16.7;
       expect(take(time)).toBe(true);
     }
+  });
+});
+
+describe('startFrames', () => {
+  it('caps a fast screen, and takes every frame of a slow timer', () => {
+    const frames = fakeFrames();
+    const elapsed: number[] = [];
+    startFrames((seconds) => void elapsed.push(seconds), frames);
+    let time = 1000;
+    for (let i = 0; i < 120; i++) frames.tick((time += 1000 / 120));
+    expect(elapsed).toHaveLength(60);
+    expect(elapsed.at(-1)).toBeCloseTo(1 / 60);
+    for (let i = 0; i < 4; i++) frames.tick((time += 250));
+    expect(elapsed).toHaveLength(64);
+    expect(elapsed.at(-1)).toBeCloseTo(0.25);
   });
 });

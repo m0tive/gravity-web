@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createWorld, hashWorld, startRecording } from '../sim/index.ts';
+import { digCircle } from '../sim/terrain.ts';
 import { Material } from '../types.ts';
 import { compileLevel } from './compile.ts';
 import { restoreTerrain } from './restore.ts';
@@ -28,6 +30,20 @@ describe('restoreTerrain', () => {
       expect(r.x + r.w).toBeLessThanOrEqual(width);
       expect(r.y + r.h).toBeLessThanOrEqual(height);
     }
+  });
+
+  it('starts the list of dug cells again, so that it agrees with the ground', () => {
+    const fresh = createWorld(compileLevel(THE_BOWL));
+    startRecording(fresh);
+    const world = createWorld(compileLevel(THE_BOWL));
+    startRecording(world);
+    const { terrain } = world.level;
+    const pristine = terrain.cells.slice();
+    for (let x = 0; x < terrain.width; x += 8) digCircle(terrain, x, terrain.height - 24, 12);
+    expect(hashWorld(world)).not.toBe(hashWorld(fresh));
+    restoreTerrain(terrain, pristine);
+    expect(terrain.log).toEqual({ cells: [], hash: 0 });
+    expect(hashWorld(world)).toBe(hashWorld(fresh));
   });
 
   it('marks nothing when nothing was dug', () => {

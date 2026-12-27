@@ -2,9 +2,7 @@ import { CRASH, DT, IMPACT, LANDING, SHIP } from '../config.ts';
 import type { Ship, World } from '../types.ts';
 import { deepestContact, isFree, pushOut } from './collide.ts';
 import { stance } from './ground.ts';
-import { wrapAngle } from './math.ts';
-import { digCircle } from './terrain.ts';
-import { dropUnmountedTurrets } from './turrets.ts';
+import { hypot, wrapAngle } from './math.ts';
 
 /** Longest distance moved between collision tests. */
 const MAX_SUBSTEP = 1;
@@ -28,7 +26,7 @@ const MAX_SETTLE = 4;
 /** Upright over ground that could hold it: the legs take the hit, whatever its speed. */
 function onLegs(world: World, ship: Ship, x: number, y: number): boolean {
   if (ship.vy < 0 || Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return false;
-  return stance(world, ship.player, x, y).pose !== null;
+  return stance(world, ship.team, x, y).pose !== null;
 }
 
 function land(world: World, ship: Ship, pad: number | null): void {
@@ -39,23 +37,23 @@ function land(world: World, ship: Ship, pad: number | null): void {
 
 /** Where the ship would settle if touching (x, y) now counts as a landing, else null. */
 function touchdown(world: World, ship: Ship, x: number, y: number) {
-  if (ship.vy < 0 || Math.hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
+  if (ship.vy < 0 || hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
   if (Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return null;
-  const { pose } = stance(world, ship.player, x, y);
+  const { pose } = stance(world, ship.team, x, y);
   return pose && Math.abs(pose.y - y) <= MAX_SETTLE ? pose : null;
 }
 
 /** An unpowered ship touching the ground: hold it, or let it topple. */
 function rest(world: World, ship: Ship, startX: number, startY: number): void {
   if (isFree(world.level.terrain, ship.x, ship.y + 0.5, SHIP.radius)) return;
-  const { pose, tip } = stance(world, ship.player, ship.x, ship.y);
+  const { pose, tip } = stance(world, ship.team, ship.x, ship.y);
   if (!pose) {
     ship.vx += tip * TIP_ACCEL * DT;
     return;
   }
   ship.vx *= 1 - FRICTION * DT;
   ship.vy *= 1 - FRICTION * DT;
-  if (Math.hypot(ship.vx, ship.vy) >= REST_SPEED) return;
+  if (hypot(ship.vx, ship.vy) >= REST_SPEED) return;
   ship.x = startX;
   ship.y = startY;
   ship.vx = 0;
@@ -67,16 +65,28 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
   else if (Math.abs(pose.y - ship.y) <= MAX_SETTLE) land(world, ship, pose.pad);
 }
 
+/** What one step of flying did to the ship and the ground. */
+export interface Knock {
+  /** Shield lost to the worst impact. */
+  damage: number;
+  /** Set if the knock is hard enough to be heard: where the ship is, and the damage it feels. */
+  bump: { x: number; y: number; damage: number } | null;
+  /** The hole it asks for, dug once every ship has moved. */
+  crater: { x: number; y: number; r: number } | null;
+}
+
+const NO_KNOCK: Knock = { damage: 0, bump: null, crater: null };
+
 /**
  * Flies the ship through the terrain for one step. The ship is only ever placed where its
- * circle is free. Returns the shield lost to the worst impact.
+ * circle is free.
  */
-export function moveShip(world: World, ship: Ship): number {
+export function moveShip(world: World, ship: Ship): Knock {
   const terrain = world.level.terrain;
   const r = SHIP.radius;
   const startX = ship.x;
   const startY = ship.y;
-  const steps = Math.max(1, Math.ceil((Math.hypot(ship.vx, ship.vy) * DT) / MAX_SUBSTEP));
+  const steps = Math.max(1, Math.ceil((hypot(ship.vx, ship.vy) * DT) / MAX_SUBSTEP));
   const h = DT / steps;
   let impact = 0;
   let damage = 0;
@@ -100,7 +110,7 @@ export function moveShip(world: World, ship: Ship): number {
       ship.vy = 0;
       // Under power the legs just take the knock; it is a landing once the engine is off.
       if (!ship.thrusting) land(world, ship, pose.pad);
-      return 0;
+      return NO_KNOCK;
     }
 
     let { nx, ny } = contact;
@@ -143,16 +153,15 @@ export function moveShip(world: World, ship: Ship): number {
 
   if (!ship.thrusting) rest(world, ship, startX, startY);
 
-  let dug = false;
+  let crater: Knock['crater'] = null;
   if (impact >= CRASH.minSpeed) {
     const radius = Math.min(CRASH.maxCrater, impact * CRASH.craterPerSpeed);
-    dug = digCircle(terrain, hitX, hitY, radius);
+    crater = { x: hitX, y: hitY, r: radius };
   }
+  let bump: Knock['bump'] = null;
   if (impact > BUMP_MIN) {
     const felt = ship.grace > 0 || world.status !== 'playing' ? 0 : damage;
-    const { player, x, y } = ship;
-    world.events.push({ type: 'bump', player, x, y, damage: felt, dug });
+    bump = { x: ship.x, y: ship.y, damage: felt };
   }
-  if (dug) dropUnmountedTurrets(world);
-  return damage;
+  return { damage, bump, crater };
 }

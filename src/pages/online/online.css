@@ -1,0 +1,443 @@
+/* The online pages. Menus and tones are the ones in styles.css. */
+
+/* A match: the score at the top, between the corner buttons and the other edge. */
+.match-score,
+.match-hint,
+.match-count,
+.match-note {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.match-score {
+  top: max(8px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  height: 44px;
+  padding: 0 5px;
+  border: 2px solid var(--line);
+  background: #000000;
+  font: var(--medium) / 1 var(--pixel);
+}
+
+.match-hint {
+  top: calc(max(8px, env(safe-area-inset-top)) + 50px);
+  padding: 4px 6px;
+  background: #000000;
+  color: var(--yellow);
+  font: var(--small) / 1.2 var(--pixel);
+}
+
+/* Narrower than that, it goes to the side the buttons are not on. */
+@media (max-width: 389px) {
+  .match-score {
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+  }
+
+  .game:has(.corner--left) .match-score {
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+  }
+}
+
+/* Above your ship, which stands a little above the middle. */
+.match-count {
+  top: 17%;
+  padding: 6px 14px;
+  background: #000000;
+  font: var(--medium) / 1.3 var(--pixel);
+}
+
+.match-count p {
+  margin: 0;
+}
+
+.match-count .match-count-number {
+  color: var(--yellow);
+  font-size: 40px;
+}
+
+.match-note {
+  top: 22%;
+  z-index: 3;
+  width: min(20rem, calc(100% - 24px));
+  padding: 10px;
+  border: 2px solid var(--line);
+  background: #000000;
+  white-space: normal;
+}
+
+.match-note p {
+  margin: 0;
+}
+
+.match-button {
+  min-width: 96px;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 2px solid var(--red);
+  background: #000000;
+  color: var(--red);
+  font: var(--medium) var(--pixel);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.dialog .match-final {
+  font-size: 30px;
+  white-space: nowrap;
+}
+
+.online-small {
+  margin-top: 0;
+  font-size: 0.8rem;
+}
+
+.online-small a {
+  display: inline-block;
+  padding: 8px 12px;
+}
+
+.online .check-code {
+  color: var(--yellow);
+  font: 40px var(--pixel);
+  letter-spacing: 0.15em;
+}
+
+.online h1 {
+  margin: 0 0 14px;
+  color: var(--yellow);
+  font-size: 30px;
+}
+
+.online p {
+  margin: 8px 0;
+}
+
+.online-note {
+  max-width: 24rem;
+}
+
+.online .online-fine {
+  max-width: 24rem;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.maps .room-code,
+.maps .map-joined {
+  margin: -12px 0 12px;
+}
+
+.maps .map-joined {
+  min-height: 1.5em;
+  margin: -8px 0 8px;
+  color: var(--green);
+}
+
+.online-code,
+.online-inline-code {
+  color: var(--yellow);
+  font-family: var(--pixel);
+  font-weight: normal;
+  letter-spacing: 0.2em;
+}
+
+.online .online-code {
+  margin: 8px 0;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.online-inline-code {
+  font-size: var(--medium);
+}
+
+.online-field {
+  width: min(18rem, 100%);
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.online-entry {
+  font: var(--medium) var(--pixel);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.online-field:focus-visible {
+  border-color: transparent;
+  outline-offset: 0;
+}
+
+.online-link {
+  font: 13px var(--mono);
+}
+
+.online-error {
+  max-width: 20rem;
+  min-height: 3em;
+  color: var(--red);
+}
+
+.online form .menu {
+  width: max-content;
+  margin: 0 auto;
+}
+
+.online-list {
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The waiting room: one column upright. */
+.room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(24rem, 100%);
+}
+
+.online .invite .online-code {
+  margin: 6px 0 0;
+}
+
+.qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.team {
+  --team: var(--cyan);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team--1 {
+  --team: var(--orange);
+}
+
+.team h2 {
+  margin: 0;
+  color: var(--team);
+  font-size: var(--small);
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 4px 6px;
+  border: 2px solid var(--team);
+  background: var(--bg);
+  text-align: left;
+}
+
+.seat p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.online .seat p {
+  margin: 0;
+}
+
+.seat .seat-name {
+  font: var(--small) / 1.4 var(--pixel);
+}
+
+.seat--you {
+  border-width: 4px;
+}
+
+.seat .seat-ready {
+  color: var(--green);
+}
+
+.seat .seat-waiting,
+.seat .seat-link {
+  color: var(--muted);
+}
+
+.ship {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.seat--free {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  border-style: dashed;
+  color: var(--text);
+  font: var(--small) var(--pixel);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.seat--free span {
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+
+.room-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.online .room-status p {
+  margin: 0 0 4px;
+}
+
+.room .menu [aria-disabled='true'] {
+  color: var(--muted);
+}
+
+/* A phone on its side, or any wide window: the code, the seats and the list side by side. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .online--wide {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .online.online--wide h1 {
+    margin-bottom: 8px;
+  }
+
+  .room {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) auto;
+    grid-template-areas:
+      'code code'
+      'teams side';
+    justify-content: center;
+    align-items: center;
+    column-gap: 24px;
+    width: 100%;
+  }
+
+  .room--inviting {
+    grid-template-columns: auto minmax(0, 20rem) auto;
+    grid-template-areas: 'invite teams side';
+  }
+
+  .invite {
+    grid-area: invite;
+  }
+
+  .room-code {
+    grid-area: code;
+  }
+
+  .teams {
+    grid-area: teams;
+  }
+
+  .room-side {
+    grid-area: side;
+    /* Wide enough for "Play against a bot" on one line. */
+    width: 16rem;
+  }
+}
+
+/* A phone on its side has little height: close up, so that nothing scrolls. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .online .online-fine,
+  .online .online-small {
+    max-width: none;
+    margin: 0;
+  }
+}
+
+/* Room to spare. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .online .menu {
+    --arrow: 40px;
+    font-size: 30px;
+  }
+
+  .online h1 {
+    font-size: 40px;
+  }
+
+  .room {
+    width: 100%;
+    column-gap: 40px;
+  }
+
+  .qr {
+    width: calc(var(--modules) * 8px);
+  }
+
+  .room--inviting {
+    grid-template-columns: auto minmax(0, 26rem) auto;
+  }
+
+  /* Wide enough for "Map: The Bowl" on one line. */
+  .room-side {
+    width: 23rem;
+  }
+
+  .online p {
+    font-size: 18px;
+  }
+
+  .seat {
+    min-height: 96px;
+  }
+
+  .online .seat p,
+  .seat--free span {
+    font-size: 15px;
+  }
+
+  .online .seat .seat-name,
+  .seat--free {
+    font-size: 20px;
+  }
+
+  .ship {
+    width: 51px;
+    height: 51px;
+  }
+}

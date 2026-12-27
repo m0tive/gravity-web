@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, World } from '../types.ts';
-import { DUEL_PAN, voiceDuration, voicesFor } from './voices.ts';
+import { DUEL_PAN, hear, voiceDuration, voicesFor, voicesHeard } from './voices.ts';
 import type { Voice } from './voices.ts';
 
 const world = (mode: 'solo' | 'duel') => ({ level: { mode } as World['level'] });
@@ -53,5 +53,40 @@ describe('voicesFor', () => {
   it('has a different jingle for winning and losing', () => {
     expect(one({ type: 'end', status: 'won', winner: null }).kind).toBe('won');
     expect(one({ type: 'end', status: 'lost', winner: null }).kind).toBe('lost');
+  });
+});
+
+describe('heard from one ship', () => {
+  const at = (x: number, player: number, team: number) => ({ x, y: 100, player, team });
+  const world = {
+    level: { mode: 'duel' },
+    ships: [at(100, 0, 0), at(900, 1, 1)],
+  } as unknown as World;
+  const shot = (owner: number, x: number): GameEvent => ({
+    type: 'shot',
+    kind: 'bullet',
+    owner,
+    x,
+    y: 100,
+  });
+
+  it('puts your own in the middle and in full, from either seat', () => {
+    expect(voicesHeard(shot(1, 900), world, 1)[0]).toMatchObject({ pan: 0, level: 1 });
+  });
+
+  it('pans the other by side, quieter the further off', () => {
+    const near = voicesHeard(shot(1, 250), world, 0)[0]!;
+    const far = voicesHeard(shot(1, 900), world, 0)[0]!;
+    expect(near.pan).toBeGreaterThan(0);
+    expect(far.pan).toBeGreaterThan(near.pan);
+    expect(far.level!).toBeLessThan(near.level!);
+    expect(voicesHeard(shot(0, 100), world, 1)[0]!.pan).toBeLessThan(0);
+    expect(hear({ x: 0, y: 0 }, { x: 99999, y: 0 })).toEqual({ pan: 0.8, level: 0.12 });
+  });
+
+  it('ends in a win or a loss by your team', () => {
+    const end: GameEvent = { type: 'end', status: 'won', winner: 1 };
+    expect(voicesHeard(end, world, 1)[0]!.kind).toBe('won');
+    expect(voicesHeard(end, world, 0)[0]!.kind).toBe('lost');
   });
 });

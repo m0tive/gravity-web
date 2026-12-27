@@ -29,8 +29,26 @@ export default tseslint.config(
     files: ['src/game/sim/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
-      'no-restricted-properties': ['error', { object: 'Math', property: 'random' }],
       'no-restricted-globals': ['error', 'Date', 'performance', 'window', 'document'],
+    },
+  },
+  {
+    // What decides positions and terrain must come out alike in every engine: see sim/math.ts.
+    files: ['src/game/sim/**/*.ts', 'src/game/levels/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/*.testing.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...[
+          ...['sin', 'cos', 'tan', 'atan', 'atan2', 'asin', 'acos'],
+          ...['hypot', 'pow', 'exp', 'log', 'cbrt', 'random'],
+        ].map((property) => ({ object: 'Math', property })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'BinaryExpression[operator="**"]', message: 'Multiply it out.' },
+        { selector: 'AssignmentExpression[operator="**="]', message: 'Multiply it out.' },
+      ],
     },
   },
   {

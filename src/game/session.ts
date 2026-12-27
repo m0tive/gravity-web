@@ -1,16 +1,12 @@
+import { count } from '../log/counts.ts';
 import { getBest, saveBest } from '../storage.ts';
 import { createSound } from './audio/index.ts';
 import { DT } from './config.ts';
-import {
-  combine,
-  createKeyboard,
-  createTouch,
-  type InputSource,
-  type TouchScheme,
-} from './input/index.ts';
+import type { TouchScheme } from './input/index.ts';
 import { compileLevel, restoreTerrain } from './levels/index.ts';
 import { startLoop } from './loop.ts';
 import { createRenderer } from './render/index.ts';
+import { createControls, watchSize } from './shared.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
 import {
   NO_INPUT,
@@ -34,7 +30,7 @@ export interface Result {
   /** Solo wins only. */
   best: number | null;
   isBest: boolean;
-  /** Duel winner's player index. */
+  /** The team that won a duel: in this split screen one, the player index. */
   winner: number | null;
   /** Solo: what finished off the last ship. */
   reason: string | null;
@@ -58,6 +54,8 @@ export interface Session {
    * frame may follow for a while, so every value must be shown now.
    */
   onFrame: (listener: FrameListener) => () => void;
+  /** Called after each step that moved the world, while `world.events` are its events. */
+  onStep: (listener: (world: World) => void) => () => void;
   /** Leave the briefing. Call from a click or key press so that sound may start. */
   start: () => void;
   pause: () => void;
@@ -92,6 +90,7 @@ export function lossReason(cause: LossCause, player: number): string {
 }
 
 export function createSession(canvas: HTMLCanvasElement, source: LevelSource): Session {
+  const uncount = count('sessions');
   const level = compileLevel(source);
   /** The terrain before anything was dug, for restarting. */
   const pristine = level.terrain.cells.slice();
@@ -102,6 +101,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   let state: SessionState = { phase: 'briefing', muted: sound.muted, result: null };
   const listeners = new Set<() => void>();
   const frameListeners = new Set<FrameListener>();
+  const stepListeners = new Set<(world: World) => void>();
   /** Steps since the game ended, and the tick on which it did. */
   let endSteps = 0;
   let endTick: number | null = null;
@@ -128,10 +128,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   };
   const togglePause = () => (state.phase === 'paused' ? resume() : pause());
 
-  const keyboard = createKeyboard(level.mode, togglePause);
-  let touch: InputSource | null = null;
-  let touchScheme: TouchScheme | null = null;
-  let input: InputSource = keyboard;
+  const input = createControls(level.mode, togglePause);
 
   const finish = () => {
     const time = (endTick ?? world.tick) * DT;
@@ -153,6 +150,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     if (world.tick !== tick) {
       renderer.onEvents(world);
       sound.onStep(world);
+      stepListeners.forEach((listener) => listener(world));
       for (const event of world.events) {
         if (event.type === 'shipLost') reason = lossReason(event.cause, event.player);
       }
@@ -177,13 +175,10 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     draw,
   });
 
-  const observer = new ResizeObserver(() => {
+  const unwatch = watchSize(canvas, () => {
     renderer.resize();
     loop.wake();
   });
-  // The renderer sizes the canvas itself, so watch the space around it.
-  observer.observe(canvas.parentElement ?? canvas);
-  renderer.resize();
   // A browser may throw away the picture of a canvas and hand it back blank.
   canvas.addEventListener('contextrestored', loop.wake);
 
@@ -205,6 +200,10 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       // It has not seen the frame on screen.
       loop.wake();
       return () => void frameListeners.delete(listener);
+    },
+    onStep(listener) {
+      stepListeners.add(listener);
+      return () => void stepListeners.delete(listener);
     },
     start() {
       if (state.phase !== 'briefing') return;
@@ -234,11 +233,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       set({ muted });
     },
     enableTouch(host, scheme) {
-      if (disposed || touchScheme === scheme) return;
-      touch?.dispose();
-      touchScheme = scheme;
-      touch = createTouch(host, scheme);
-      input = combine(keyboard, touch);
+      input.enableTouch(host, scheme);
       loop.wake();
     },
     step(count, inputs) {
@@ -249,17 +244,18 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     dispose() {
       if (disposed) return;
       disposed = true;
+      uncount();
       loop();
       clearTimeout(soundTimer);
-      observer.disconnect();
+      unwatch();
       canvas.removeEventListener('contextrestored', loop.wake);
       document.removeEventListener('visibilitychange', onVisibility);
-      keyboard.dispose();
-      touch?.dispose();
+      input.dispose();
       renderer.dispose();
       sound.dispose();
       listeners.clear();
       frameListeners.clear();
+      stepListeners.clear();
     },
   };
 }

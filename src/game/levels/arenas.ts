@@ -1,7 +1,7 @@
 import type { LevelSource } from '../types.ts';
 import { THE_BOWL_DUEL } from './training.ts';
 
-/** Duel arenas. */
+/** Duel arenas, all played online and the same from both sides. */
 export const ARENAS: readonly LevelSource[] = [
   THE_BOWL_DUEL,
   {
@@ -10,6 +10,7 @@ export const ARENAS: readonly LevelSource[] = [
     brief: 'First to five. The walls will not last, so do not rely on them.',
     mode: 'duel',
     seed: 53,
+    mirror: true,
     rows: [
       '################################################',
       '#+++++++++++++++++++++####+++++++++++++++++++++#',
@@ -44,3 +45,8 @@ export const ARENAS: readonly LevelSource[] = [
     ],
   },
 ];
+
+/** For online play, which can't use `findLevel`: arenas are not in the offline list. */
+export function findArena(id: string): LevelSource | undefined {
+  return ARENAS.find((arena) => arena.id === id);
+}

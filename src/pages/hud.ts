@@ -11,8 +11,10 @@ const LOW_FUEL = 20;
 /** The speed's number is written at most this often: a tenth of a second, as the clock shows. */
 const SPEED_STEPS = Math.round(0.1 / DT);
 
+/** `own` is your seat online: your ship alone, read out as when flying alone. */
 export function createHudWriter(
   root: HTMLElement,
+  own?: number,
 ): (world: World, seconds: number, settled?: boolean) => void {
   const written = new Map<string, string>();
   const elements = new Map<string, HTMLElement | null>();
@@ -69,7 +71,7 @@ export function createHudWriter(
       gauge(p, 'fuel', fuel, fuel <= LOW_FUEL ? 'red' : 'blue');
       gauge(p, 'shield', shield, shieldTone(shield));
       hit(p, ship.shield);
-      const duel = world.level.mode === 'duel';
+      const duel = own === undefined && world.level.mode === 'duel';
       const readout = speedReadout(
         Math.hypot(ship.vx, ship.vy),
         IMPACT.safeSpeed,
@@ -99,10 +101,13 @@ export function createHudWriter(
       const low = ship.alive && fuel <= LOW_FUEL && world.status === 'playing';
       put(p, 'warning', low ? (fuel === 0 ? 'Out of fuel' : 'Low fuel') : '');
       if (duel) {
-        put(p, 'kills', String(ship.kills), (element) => {
-          element.textContent = String(ship.kills);
-          element.setAttribute('aria-label', `${ship.kills} of ${DUEL_KILLS}`);
+        const score = world.scores[ship.team] ?? 0;
+        put(p, 'kills', String(score), (element) => {
+          element.textContent = String(score);
+          element.setAttribute('aria-label', `${score} of ${DUEL_KILLS}`);
         });
+      } else if (own !== undefined) {
+        put(p, 'clock', clockText(seconds));
       } else {
         const delivered = world.pods.filter((pod) => pod.state === 'delivered').length;
         put(p, 'lives', String(Math.max(0, ship.lives)));
