@@ -75,7 +75,7 @@ test('same seed and inputs give the same world all the way through', () => {
     if (i % 300 === 0) expect(b.world.level).toEqual(a.world.level);
     for (const e of a.world.events) seen.add(e.type === 'shot' ? `${e.kind} shot` : e.type);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump', 'chip']));
+  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump', 'chip', 'plough']));
 });
 
 test('random play keeps the invariants and each step is cheap', () => {

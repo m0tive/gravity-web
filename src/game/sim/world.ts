@@ -36,6 +36,9 @@ function newShip(world: World, player: number): Ship {
     bombCooldown: 0,
     lives: world.level.mode === 'solo' ? SOLO_LIVES : Infinity,
     kills: 0,
+    biting: 0,
+    prepaid: 0,
+    grindIn: 0,
     strandedFor: 0,
   };
   spawnShip(world, ship);

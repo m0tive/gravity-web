@@ -6,6 +6,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - **Full screen** (menu line, iPhone home screen note, manifest and icons) is built; tried only in headless Chromium.
   - **To check on a phone:** Chrome and Firefox on Android: does "Full screen: on" hide both bars, and do Start, Resume and Restart go back in? Turn the phone while in it. With thumbs on the controls, does an edge swipe leave by accident, and is the game then paused? iPad: the same, with the swipe down and the close button. iPhone, Safari and Chrome: add to the Home Screen from the note, open it there: no bars, gauges and buttons clear of the notch, icon right. A laptop: one Escape press ends up paused.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
+  - **To feel for on a phone (the ship digs):** does it ever dig when you did not mean to (tilted take-off beside a wall, a nudge with BURN held)? Is half a second of pushing (about 20 shield) forgiving enough? Does a crash ending in a notch read as a crash? Is the grinding sound too much? Do turret misses wear cover away too fast? Watch a ship flying level along a rock floor into dirt: it bounces and does not dig.
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the pause menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 
 ## Next
@@ -20,7 +21,6 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
 - Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
-- Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
 - Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them wins as often as not.
 - Later:

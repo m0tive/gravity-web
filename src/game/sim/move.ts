@@ -1,8 +1,9 @@
-import { CRASH, DT, IMPACT, LANDING, SHIP } from '../config.ts';
+import { CRASH, DT, IMPACT, LANDING, PLOUGH, SHIP } from '../config.ts';
 import type { Ship, World } from '../types.ts';
 import { deepestContact, isFree, pushOut } from './collide.ts';
 import { stance } from './ground.ts';
 import { wrapAngle } from './math.ts';
+import { plough, ploughs } from './plough.ts';
 import { digCircle } from './terrain.ts';
 import { dropUnmountedTurrets } from './turrets.ts';
 
@@ -69,7 +70,8 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
 
 /**
  * Flies the ship through the terrain for one step. The ship is only ever placed where its
- * circle is free. Returns the shield lost to the worst impact.
+ * circle is free, once what it ploughs is gone. Returns the shield lost to the worst impact and
+ * to ploughing.
  */
 export function moveShip(world: World, ship: Ship): number {
   const terrain = world.level.terrain;
@@ -82,6 +84,14 @@ export function moveShip(world: World, ship: Ship): number {
   let damage = 0;
   let hitX = 0;
   let hitY = 0;
+  let cost = 0;
+  /** The cells ploughed away, once there are any. */
+  let ploughed: number[] | null = null;
+  /** The speed of a knock into dirt that the ship ploughed on through, and where. */
+  let entry = 0;
+  let settled = false;
+  let digX = 0;
+  let digY = 0;
 
   for (let i = 0; i < steps; i++) {
     const x = ship.x + ship.vx * h;
@@ -100,7 +110,22 @@ export function moveShip(world: World, ship: Ship): number {
       ship.vy = 0;
       // Under power the legs just take the knock; it is a landing once the engine is off.
       if (!ship.thrusting) land(world, ship, pose.pad);
-      return 0;
+      settled = true;
+      impact = 0;
+      damage = 0;
+      break;
+    }
+    const legs = onLegs(world, ship, x, y);
+    if (!legs && ploughs(world, ship, x, y, contact)) {
+      const vn = -(ship.vx * contact.nx + ship.vy * contact.ny);
+      entry = Math.max(entry, vn);
+      digX = x - contact.nx * r;
+      digY = y - contact.ny * r;
+      ship.x = x;
+      ship.y = y;
+      ploughed ??= [];
+      cost += plough(world, ship, x, y, vn, ploughed);
+      continue;
     }
 
     let { nx, ny } = contact;
@@ -121,7 +146,7 @@ export function moveShip(world: World, ship: Ship): number {
 
     const vn = -(ship.vx * nx + ship.vy * ny);
     if (vn > 0) {
-      const safe = onLegs(world, ship, x, y) ? LANDING.maxSpeed : IMPACT.safeSpeed;
+      const safe = legs ? LANDING.maxSpeed : IMPACT.safeSpeed;
       damage = Math.max(damage, (vn - safe) * IMPACT.damagePerSpeed);
       if (vn > impact) {
         impact = vn;
@@ -141,18 +166,27 @@ export function moveShip(world: World, ship: Ship): number {
     }
   }
 
-  if (!ship.thrusting) rest(world, ship, startX, startY);
+  if (!settled && !ship.thrusting) rest(world, ship, startX, startY);
 
   let dug = false;
   if (impact >= CRASH.minSpeed) {
     const radius = Math.min(CRASH.maxCrater, impact * CRASH.craterPerSpeed);
     dug = digCircle(terrain, hitX, hitY, radius);
   }
-  if (impact > BUMP_MIN) {
-    const felt = ship.grace > 0 || world.status !== 'playing' ? 0 : damage;
-    const { player, x, y } = ship;
-    world.events.push({ type: 'bump', player, x, y, damage: felt, dug });
+  const harmless = ship.grace > 0 || world.status !== 'playing';
+  const { player } = ship;
+  const thud = ship.grindIn === 0 && entry >= CRASH.minSpeed && entry > impact;
+  if (thud || impact > BUMP_MIN) {
+    // A knock into dirt is heard and seen like any other.
+    const worth = thud ? (entry - IMPACT.safeSpeed) * IMPACT.damagePerSpeed : damage;
+    const { x, y } = ship;
+    const felt = harmless ? 0 : worth;
+    world.events.push({ type: 'bump', player, x, y, damage: felt, dug: dug || thud });
   }
-  if (dug) dropUnmountedTurrets(world);
-  return damage;
+  if (ploughed && ship.grindIn === 0) {
+    ship.grindIn = PLOUGH.every;
+    world.events.push({ type: 'plough', player, x: digX, y: digY });
+  }
+  if (dug || ploughed) dropUnmountedTurrets(world);
+  return damage + cost;
 }

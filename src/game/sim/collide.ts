@@ -12,8 +12,17 @@ export interface Contact {
   depth: number;
 }
 
-/** The deepest overlap between a circle and the solid cells, or null if it is free. */
-export function deepestContact(terrain: Terrain, x: number, y: number, r: number): Contact | null {
+/**
+ * The deepest overlap between a circle and the solid cells, or null if it is free. `counts`
+ * narrows which cells are looked at.
+ */
+export function deepestContact(
+  terrain: Terrain,
+  x: number,
+  y: number,
+  r: number,
+  counts: (terrain: Terrain, cx: number, cy: number) => boolean = isSolid,
+): Contact | null {
   const limit = (r - SLOP) * (r - SLOP);
   let best = limit;
   let bx = 0;
@@ -25,7 +34,7 @@ export function deepestContact(terrain: Terrain, x: number, y: number, r: number
     for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
       const dx = x < cx ? x - cx : x > cx + 1 ? x - cx - 1 : 0;
       const d2 = dx * dx + dy * dy;
-      if (d2 < best && isSolid(terrain, cx, cy)) {
+      if (d2 < best && counts(terrain, cx, cy)) {
         best = d2;
         bx = dx;
         by = dy;

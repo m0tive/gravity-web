@@ -98,6 +98,8 @@ export function stepShip(world: World, ship: Ship, input: ShipInput): void {
   ship.grace = Math.max(0, ship.grace - DT);
   ship.gunCooldown = Math.max(0, ship.gunCooldown - DT);
   ship.bombCooldown = Math.max(0, ship.bombCooldown - DT);
+  ship.biting = Math.max(0, ship.biting - DT);
+  ship.grindIn = Math.max(0, ship.grindIn - DT);
   ship.thrusting = input.thrust && ship.fuel > 0;
   if (ship.landed && ship.thrusting) {
     ship.landed = false;

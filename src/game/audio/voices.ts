@@ -30,6 +30,7 @@ export type VoiceKind =
   | 'thud'
   | 'tick'
   | 'bump'
+  | 'grind'
   | 'shipHit'
   | 'shipLost'
   | 'turretLost'
@@ -71,6 +72,7 @@ const PRIORITY: Record<VoiceKind, number> = {
   thud: 0,
   bombDrop: 1,
   bump: 2,
+  grind: 1,
   shipHit: 2,
   explosion: 3,
   turretLost: 3,
@@ -90,6 +92,7 @@ const MIN_INTERVAL: Partial<Record<VoiceKind, number>> = {
   tick: 0.06,
   thud: 0.06,
   bump: 0.15,
+  grind: 0.25,
   shipHit: 0.08,
   explosion: 0.09,
   turretLost: 0.09,
@@ -241,6 +244,26 @@ export function voicesFor(event: GameEvent, world: Pick<World, 'level'>): Voice[
         ),
       ];
     }
+    case 'plough':
+      return [
+        voice(
+          'grind',
+          [
+            {
+              wave: 'noise',
+              at: 0,
+              dur: 0.22,
+              gain: 0.26,
+              freq: 1400,
+              to: 700,
+              hold: 0.5,
+              filter: { type: 'lowpass', freq: 700 },
+            },
+            { wave: 'triangle', at: 0, dur: 0.12, gain: 0.22, freq: 90, to: 55 },
+          ],
+          pan,
+        ),
+      ];
     case 'shipHit':
       return [
         voice(

@@ -51,6 +51,28 @@ export const IMPACT = { safeSpeed: 38, damagePerSpeed: 1, bounce: 0.35 } as cons
  */
 export const LANDING = { maxSpeed: 60, maxAngle: 0.5, maxSlope: 0.3, legSpan: 12 } as const;
 
+/**
+ * Flying into dirt at `CRASH.minSpeed` or more, or with the engine pushing into it, the ship
+ * ploughs on (down to `IMPACT.safeSpeed`) and pays as it goes, as in Gravity Force 2 but gentler.
+ * Rock and metal still stop it.
+ *
+ * `cost` and `drag` are shield and speed (px/s) lost per px of tunnel as wide as the ship; a
+ * graze that shaves less pays less. A full shield is 62 px, about four and a half ship lengths.
+ * With `drag` 4 the engine holds a ship at about 32 px/s in dirt, two seconds of shield. A crash
+ * at `CRASH.minSpeed` or more costs what it would against rock, paid at once, and the digging it
+ * does comes out of that. `push` is how squarely the engine must point into the ground: the cosine
+ * of the angle, so 0.5 is within 60 degrees.
+ */
+export const PLOUGH = {
+  cost: 1.6,
+  drag: 4,
+  push: 0.5,
+  /** Once biting, it ploughs on down to `IMPACT.safeSpeed` for this long after the last bite. */
+  bite: 0.1,
+  /** Seconds between the sounds and dust of digging. */
+  every: 0.3,
+} as const;
+
 /** A hard hit also knocks a hole in dirt: radius per unit of impact speed, up to `maxCrater`. */
 export const CRASH = { minSpeed: 70, craterPerSpeed: 0.07, maxCrater: 9, lostCrater: 18 } as const;
 
@@ -69,7 +91,8 @@ export const TURRET = {
   speed: 120,
   life: 2.2,
   damage: 22,
-  crater: 0,
+  /** The same shot as a cannon's, so it digs the same. Its own footing is out of its reach. */
+  crater: GUN.crater,
   hp: 40,
   radius: 8,
 } as const;

@@ -10,8 +10,23 @@ export function materialAt(terrain: Terrain, x: number, y: number): Material {
 export const isSolid = (terrain: Terrain, x: number, y: number): boolean =>
   materialAt(terrain, x, y) !== Material.Empty;
 
-/** Removes the dirt whose cell centre lies within r. Returns whether anything was removed. */
-export function digCircle(terrain: Terrain, x: number, y: number, r: number): boolean {
+/** Rock or metal: what nothing digs. */
+export const isHard = (terrain: Terrain, x: number, y: number): boolean => {
+  const material = materialAt(terrain, x, y);
+  return material === Material.Rock || material === Material.Metal;
+};
+
+/**
+ * Removes the dirt whose cell centre lies within r. Returns whether anything was removed, and
+ * adds the index of each removed cell to `into`.
+ */
+export function digCircle(
+  terrain: Terrain,
+  x: number,
+  y: number,
+  r: number,
+  into?: number[],
+): boolean {
   if (!(r > 0)) return false;
   const { width, height, cells } = terrain;
   const x0 = Math.max(0, Math.floor(x - r));
@@ -26,6 +41,7 @@ export function digCircle(terrain: Terrain, x: number, y: number, r: number): bo
       const i = cy * width + cx;
       if (dx * dx + dy * dy <= r * r && cells[i] === Material.Dirt) {
         cells[i] = Material.Empty;
+        into?.push(i);
         removed = true;
       }
     }
