@@ -36,6 +36,8 @@ beforeEach(() => {
   time = 1_000_000;
   waiting.length = 0;
   vi.stubGlobal('localStorage', storage);
+  // Newer versions of Node have one of their own.
+  vi.stubGlobal('sessionStorage', undefined);
 });
 afterEach(() => vi.unstubAllGlobals());
 
