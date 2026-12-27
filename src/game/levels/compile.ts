@@ -213,22 +213,27 @@ function shape(rows: readonly string[], seed: number): Terrain {
 /** Turns every patch of `from` smaller than SPECK, touching no rock, into `to`. */
 function tidy(cells: Uint8Array, width: number, from: Material, to: Material): void {
   const seen = new Uint8Array(cells.length);
-  const patch: number[] = [];
+  /** The patch being walked: one typed array for all of them, as this is most of compiling. */
+  const patch = new Int32Array(cells.length);
+  const steps = [-1, 1, -width, width];
   for (let start = 0; start < cells.length; start++) {
     if (seen[start] || cells[start] !== from) continue;
     seen[start] = 1;
-    patch.length = 0;
-    patch.push(start);
+    patch[0] = start;
+    let size = 1;
     let anchored = false;
-    for (const i of patch) {
-      for (const j of [i - 1, i + 1, i - width, i + width]) {
-        if (cells[j] === Material.Rock) anchored ||= from === Material.Dirt;
-        if (cells[j] !== from || seen[j]) continue;
+    for (let k = 0; k < size; k++) {
+      const i = patch[k]!;
+      for (let s = 0; s < 4; s++) {
+        const j = i + steps[s]!;
+        const cell = cells[j];
+        if (cell === Material.Rock) anchored ||= from === Material.Dirt;
+        if (cell !== from || seen[j]) continue;
         seen[j] = 1;
-        patch.push(j);
+        patch[size++] = j;
       }
     }
-    if (!anchored && patch.length < SPECK) for (const i of patch) cells[i] = to;
+    if (!anchored && size < SPECK) for (let k = 0; k < size; k++) cells[patch[k]!] = to;
   }
 }
 

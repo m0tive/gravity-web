@@ -2,14 +2,18 @@
  * The in-game read-outs. React builds the elements once; after that they are written here, and
  * only when a value changes, so that nothing re-renders while flying.
  */
-import { DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
+import { DT, DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
 import type { World } from '../game/types.ts';
 import { clockText, percent, shieldTone, speedReadout } from './format.ts';
 
 /** At or below this share, the warning shows. */
 const LOW_FUEL = 20;
+/** The speed's number is written at most this often: a tenth of a second, as the clock shows. */
+const SPEED_STEPS = Math.round(0.1 / DT);
 
-export function createHudWriter(root: HTMLElement): (world: World, seconds: number) => void {
+export function createHudWriter(
+  root: HTMLElement,
+): (world: World, seconds: number, settled?: boolean) => void {
   const written = new Map<string, string>();
   const elements = new Map<string, HTMLElement | null>();
 
@@ -32,6 +36,8 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
   };
 
   const shields = new Map<number, number>();
+  /** What the speed last said, apart from its number, and in which tenth it was written. */
+  const speeds = new Map<number, { saying: string; tenth: number }>();
   /** Flash the shield gauge when it has taken damage since the last frame. */
   const hit = (player: number, shield: number) => {
     const before = shields.get(player);
@@ -54,7 +60,8 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
     });
   };
 
-  return (world, seconds) => {
+  return (world, seconds, settled = false) => {
+    const tenth = Math.floor(world.tick / SPEED_STEPS);
     for (const ship of world.ships) {
       const p = ship.player;
       const fuel = percent(ship.fuel, SHIP.fuel);
@@ -72,10 +79,17 @@ export function createHudWriter(root: HTMLElement): (world: World, seconds: numb
       const word = ship.landed ? 'Landed' : readout.text;
       // In a duel the label between the two sides says "Speed".
       const text = !ship.alive ? '' : resting || duel ? word : `Speed ${word}`;
-      put(p, 'speed', text, (element) => {
-        element.textContent = text;
-        element.setAttribute('data-tone', resting ? 'green' : readout.tone);
-      });
+      const tone = resting ? 'green' : readout.tone;
+      // A new word or tone shows at once; a new number waits for the next tenth.
+      const saying = `${tone}:${text.replace(/\d+/, '')}`;
+      const said = speeds.get(p);
+      if (settled || said?.saying !== saying || said.tenth !== tenth) {
+        speeds.set(p, { saying, tenth });
+        put(p, 'speed', text, (element) => {
+          element.textContent = text;
+          element.setAttribute('data-tone', tone);
+        });
+      }
       // Bombs refill on a pad a fraction at a time; only whole ones can be dropped.
       const bombs = Math.floor(ship.bombs);
       put(p, 'bombs', String(bombs), (element) => {

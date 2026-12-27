@@ -78,6 +78,12 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 ## 7. Technology
 - **Own simulation, no engine.** The first prototype used Phaser with Matter physics. Destructible, pixel-exact caves are awkward in a polygon physics engine, and the engine was most of a 1.7 MB bundle. The sim here is one circle per ship against a grid of bytes.
 - **Pure, fixed-step sim** (`src/game/sim/`): no DOM, no clock, no `Math.random`. Same inputs, same result. That makes it testable in Node and leaves room for online play later (lockstep or replayed inputs).
+- **Nothing runs while nothing changes.** Phones heat up and drain on work that shows nothing, so:
+  - Behind the briefing, pause and end screens the game loop draws once and sleeps. It is woken by a change of phase or of size, by the page being shown again, and no otherwise.
+  - At most 60 frames are drawn a second, spread evenly on faster screens (`createLimiter` in `loop.ts`). Fewer callbacks are fine: the steps stay at 60, which covers iPhone's Low Power Mode and Chrome's Energy Saver. No browser tells a page that either is on, so there is no setting for it.
+  - No endless CSS animation on a still page: the menu arrow nudges a few times, warnings flash only while flying.
+  - Sound is suspended when paused, muted, hidden or over.
+  - A restart keeps the painted cave and puts back only what was dug; canvases are freed when a game is left.
 - **Canvas 2D** (`src/game/render/`): the world is drawn into a low-resolution canvas and scaled up by a whole number, for chunky Amiga pixels and low cost on phones.
 - **React** only for pages, menus and overlays. The game loop runs outside React; never set React state per frame.
 - **Sound** is synthesised with Web Audio; no audio files.

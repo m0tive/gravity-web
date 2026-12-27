@@ -27,6 +27,11 @@ export interface Renderer {
   onEvents(world: World): void;
   /** `alpha` 0..1 between the previous and current step; `frameDt` in seconds. */
   draw(world: World, alpha: number, frameDt: number): void;
+  /**
+   * A new game in the same level, whose terrain has been restored. The painting of the cave and
+   * everything prerendered are kept.
+   */
+  restart(world: World): void;
   dispose(): void;
 }
 
@@ -82,8 +87,8 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
   const ramps = rampsFor(theme);
   const outsidePattern = ctx.createPattern(outsideTile(), 'repeat')!;
   const decor: Decor[] = findDecor(terrain, theme, [...world.turrets, ...world.pods]);
-  const effects = new Effects();
-  const cameras: Camera[] = [createCamera(), createCamera()];
+  let effects = new Effects();
+  let cameras: Camera[] = [createCamera(), createCamera()];
   const solid = (x: number, y: number) => isSolid(terrain, x, y);
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,8 +99,10 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
   };
   let layout: Layout;
   let time = 0;
+  let disposed = false;
 
   function resize() {
+    if (disposed) return;
     // Back to the host's styling first, so that we measure the space we were given.
     canvas.style.width = originalStyle.width;
     canvas.style.height = originalStyle.height;
@@ -120,10 +127,13 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
   }
 
-  function drawDecor() {
+  /** Only what is in the view, which starts at (x, y) in the world. */
+  function drawDecor(x: number, y: number, w: number, h: number) {
     for (const item of decor) {
-      if (!item.standing(terrain)) continue;
       const image = item.kind === 'plant' ? sprites.plant : sprites.drips[item.variant]!;
+      if (item.left >= x + w || item.top >= y + h) continue;
+      if (item.left + image.width <= x || item.top + image.height <= y) continue;
+      if (!item.standing(terrain)) continue;
       ctx.drawImage(image, item.left, item.top);
     }
   }
@@ -415,7 +425,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     const sh = Math.min(height, camY + view.h) - sy;
     if (sw > 0 && sh > 0) ctx.drawImage(layer.canvas, sx, sy, sw, sh, sx, sy, sw, sh);
 
-    drawDecor();
+    drawDecor(camX, camY, view.w, view.h);
     drawPads();
     drawTurrets();
     drawPods();
@@ -436,6 +446,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
       effects.step(w);
     },
     draw(w, alpha, frameDt) {
+      if (disposed) return;
       world = w;
       const dt = Math.min(0.05, Math.max(0, frameDt));
       time += dt;
@@ -449,7 +460,17 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
         ctx.fillRect(divider.x, divider.y, divider.w, divider.h);
       }
     },
+    restart(w) {
+      world = w;
+      effects = new Effects();
+      cameras = [createCamera(), createCamera()];
+      time = 0;
+    },
     dispose() {
+      disposed = true;
+      // A map-sized canvas must not wait for the garbage collector.
+      layer.canvas.width = layer.canvas.height = 0;
+      canvas.width = canvas.height = 0;
       canvas.style.width = originalStyle.width;
       canvas.style.height = originalStyle.height;
       canvas.style.imageRendering = originalStyle.imageRendering;

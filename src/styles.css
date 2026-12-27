@@ -185,7 +185,8 @@ h2 {
 
 @media (prefers-reduced-motion: no-preference) {
   .menu [data-item][data-cursor]:focus::before {
-    animation: nudge 0.9s steps(1) infinite;
+    /* A few times when it arrives, then rest: an endless animation keeps the screen busy. */
+    animation: nudge 0.9s steps(1) 4;
   }
 }
 
@@ -630,6 +631,12 @@ h2 {
   50% {
     background: var(--cream);
   }
+}
+
+/* Under the pause and end screens nobody sees them flash, and the page can sleep. */
+.game:not(:has(.corner)) .warning,
+.game:not(:has(.corner)) .gauge--fuel {
+  animation: none;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

@@ -18,8 +18,37 @@ export function accumulate(rest: number, elapsed: number): Accumulated {
   return { steps: Math.min(whole, MAX_STEPS), rest: left };
 }
 
+/** Drawn frames are never closer than this on average. */
+export const FRAME_MS = 1000 / 60;
+/** How early a callback may come and still count. */
+const SLACK_MS = 3;
+/** A screen whose callbacks are this far apart shows about 60 a second or fewer: all are used. */
+const SLOW_SCREEN_MS = 15.5;
+
+/**
+ * Caps frames at 60 a second on faster screens. Returns a function that takes the time of each
+ * callback and says whether to use it. The remainder is carried, so that 90 Hz gives two frames in
+ * three and not one in two, and a 60 Hz screen never loses one to jitter.
+ */
+export function createLimiter(): (time: number) => boolean {
+  let due = -Infinity;
+  let seen = -Infinity;
+  return (time) => {
+    const gap = time - seen;
+    seen = time;
+    const slow = gap >= SLOW_SCREEN_MS;
+    if (!slow && time < due - SLACK_MS) return false;
+    // Start afresh on a slow screen and after a stall.
+    due = slow || time > due + FRAME_MS ? time + FRAME_MS : due + FRAME_MS;
+    return true;
+  };
+}
+
 export interface LoopOptions {
-  /** False while time stands still (briefing, pause). Drawing carries on. */
+  /**
+   * False while time stands still (briefing, pause, end screen). The loop then draws once and
+   * sleeps until woken.
+   */
   running(): boolean;
   step(): void;
   /** `alpha` is how far between the last two steps to draw; `frameDt` is 0 while stopped. */
@@ -36,14 +65,30 @@ const browserFrames: Frames = {
   cancel: (handle) => cancelAnimationFrame(handle),
 };
 
-/** Fixed-step game loop. Returns a function that stops it. */
-export function startLoop(options: LoopOptions, frames: Frames = browserFrames): () => void {
+/** Call to stop the loop for good. */
+export interface Loop {
+  (): void;
+  /** Something on screen may have changed: draw again, and go on if running. */
+  wake: () => void;
+}
+
+/** Fixed-step game loop. */
+export function startLoop(options: LoopOptions, frames: Frames = browserFrames): Loop {
   let last: number | null = null;
   let rest = 0;
   let stopped = false;
+  /** The frame asked for, or null while asleep or inside one. */
+  let handle: number | null = null;
+  const due = createLimiter();
+
+  const request = () => {
+    handle = frames.request(frame);
+  };
 
   const frame = (time: number) => {
+    handle = null;
     if (stopped) return;
+    if (!due(time)) return request();
     const elapsed = last === null ? 0 : Math.max(0, (time - last) / 1000);
     last = time;
     const running = options.running();
@@ -52,14 +97,23 @@ export function startLoop(options: LoopOptions, frames: Frames = browserFrames):
       rest = next.rest;
       for (let i = 0; i < next.steps && options.running(); i++) options.step();
     }
+    // A step may have stopped the loop.
+    if (stopped) return;
     options.draw(rest / DT, running ? Math.min(elapsed, MAX_STEPS * DT) : 0);
-    // A step or draw may have stopped the loop.
-    if (!stopped) handle = frames.request(frame);
+    // A step or draw may have stopped the loop, or woken it.
+    if (stopped || handle !== null) return;
+    if (options.running()) request();
+    // Asleep. Time spent asleep is not caught up.
+    else last = null;
   };
-  let handle = frames.request(frame);
+  request();
 
-  return () => {
+  const stop = () => {
     stopped = true;
-    frames.cancel(handle);
+    if (handle !== null) frames.cancel(handle);
   };
+  const wake = () => {
+    if (!stopped && handle === null) request();
+  };
+  return Object.assign(stop, { wake });
 }

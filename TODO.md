@@ -3,6 +3,8 @@
 Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## In progress
+- **Less heat, battery and memory** (see DESIGN.md §7) is built; tried only in headless Chromium.
+  - **To check on a phone:** fly for ten minutes: is it cooler, and does the battery last longer? On a 90 or 120 Hz screen, is the scrolling even enough at 60? In Low Power Mode (iPhone) or Energy Saver (Chrome), is the game at full speed? Pause, turn the phone, resume. Mute and unmute in flight and from the pause menu: does the sound come back, also on iPhone after a call or another app? Restart many times: does the page stay alive?
 - **Full screen** (menu line, iPhone home screen note, manifest and icons) is built; tried only in headless Chromium.
   - **To check on a phone:** Chrome and Firefox on Android: does "Full screen: on" hide both bars, and do Start, Resume and Restart go back in? Turn the phone while in it. With thumbs on the controls, does an edge swipe leave by accident, and is the game then paused? iPad: the same, with the swipe down and the close button. iPhone, Safari and Chrome: add to the Home Screen from the note, open it there: no bars, gauges and buttons clear of the notch, icon right. A laptop: one Escape press ends up paused.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
