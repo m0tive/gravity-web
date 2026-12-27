@@ -24,7 +24,19 @@ export const MAX_AHEAD = 12;
 const MAX_STEPS = 5;
 /** Ticks the world runs on after the end, for the explosion. */
 const AFTERMATH = 90;
+/** Between packets, when there is something new to say: a frame at 60 a second. */
 const SEND_MS = 15;
+/** While the buttons are as they were: the others already guess that they are held. */
+const SEND_SAME_MS = 31;
+/** A change goes with every frame for this long, so that a lost packet or two hardly delays it. */
+const REPEAT_MS = 40;
+/** On a longer round trip than this nothing is held back: there is no slack for a lost packet. */
+const FAR_MS = 200;
+/**
+ * Once over, or broken. The result goes by the reliable message and the room's own pings keep the
+ * link, so this only says again what may have been lost.
+ */
+const SEND_OVER_MS = 500;
 const REPAIR_TIMEOUT_MS = 10_000;
 /** All the others lost within this long means that it is this phone that is cut off. */
 const CUT_OFF_MS = 3000;
@@ -76,6 +88,10 @@ export function createNetplay(options: NetplayOptions): Netplay {
   let blocked: number[] = [];
   let lastFrame = now();
   let lastSend = -Infinity;
+  /** How many ticks of my buttons the last packet knew of, and the buttons on the last of them. */
+  let sentTo = 0;
+  let sentCode = 0;
+  let changedAt = -Infinity;
   /** An incident whose world this phone has yet to send, or is waiting for. */
   let toSend: number[] = [];
   let repairSince: number | null = null;
@@ -260,9 +276,27 @@ export function createNetplay(options: NetplayOptions): Netplay {
     return done;
   }
 
+  /** Whether I have pressed or let go of something since the last packet. */
+  function changed(): boolean {
+    for (let t = sentTo; t < inputs.known(you); t++) {
+      if (inputs.get(you, t) !== sentCode) return true;
+    }
+    return false;
+  }
+
+  /** The least time from the last packet to the next. */
+  function sendWait(time: number): number {
+    if (broken !== null || (over && aftermath <= 0)) return SEND_OVER_MS;
+    const far = () => others().some((s) => (clock.trip(s) ?? Infinity) > FAR_MS);
+    if (changed()) changedAt = time;
+    return !started || time - changedAt < REPEAT_MS || far() ? SEND_MS : SEND_SAME_MS;
+  }
+
   function sendPackets(time: number): void {
-    if (time - lastSend < SEND_MS) return;
+    if (time - lastSend < sendWait(time)) return;
     lastSend = time;
+    sentTo = inputs.known(you);
+    sentCode = inputs.get(you, sentTo - 1);
     for (const seat of others()) {
       const mine = inputs.known(you);
       const first = Math.min(mine, Math.max(acked[seat]!, mine - RING + 1));

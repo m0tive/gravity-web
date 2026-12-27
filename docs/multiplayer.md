@@ -103,7 +103,7 @@ Machine: a 2.1 GHz server core. "Slow" is Chromium with its processor throttled 
 - **Rewinding terrain:** keep a list of the cells dug and put them back; don't copy the grid. Fold each dug cell into a running hash; never hash the whole grid in play.
 - **Budget:** the worst case, re-playing 12 ticks with 4 ships in every frame, is about 1.2 ms of a 16.7 ms frame on the slow setting (worked out from the table).
 - **A throwaway rollback works.** 2 and 4 players in one process, up to 100 ms one way plus 40 ms jitter, 5% loss, 2% duplicates, reordering: both sides agreed on every tick, and matched a straight run of the same inputs. At 60 + 30 ms it re-played 3 ticks at a time (at most 5) and never stalled. The other ship was corrected by 0.4 px or less 95% of the time, its nose by up to 25°. Real thumbs change direction more often than these pilots, so expect more corrections.
-- **Input message:** 2 bytes per tick (3 buttons, turn or a 12-bit heading). Each packet repeats recent unconfirmed ticks: about 48 bytes, sent 60 times a second. Chromium added 68 bytes a packet **[M]** plus about 28 for UDP and IP: roughly 70 kbit/s each way per link.
+- **Input message:** 2 bytes per tick (3 buttons, turn or a 12-bit heading). Each packet repeats recent unconfirmed ticks: about 48 bytes, sent with every frame just after a button changes and about 30 times a second otherwise (60 on a round trip over 200 ms). Chromium added 68 bytes a packet **[M]** plus about 28 for UDP and IP: at most about 70 kbit/s each way per link.
 - **Two real pages over WebRTC here:** 600 of 600 messages came back on a no-retransmit channel, 1.5 ms round trip. It needed Chromium's hidden-address feature switched off.
 
 ### Browsers disagree on maths today

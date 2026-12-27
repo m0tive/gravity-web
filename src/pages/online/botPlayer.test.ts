@@ -13,6 +13,7 @@ import {
   leaveRoom,
   removeBot,
 } from './currentRoom.ts';
+import { createBotPlayer } from './botPlayer.ts';
 
 let net: FakeNet;
 
@@ -113,4 +114,21 @@ test('leaving takes the bot along, and it needs no matchmaking', () => {
   leaveRoom();
   expect(hasBot()).toBe(false);
   run(2000);
+});
+
+test("the bot's match, which nobody draws, keeps no list of repaints", () => {
+  const room = hosting();
+  const bot = createBotPlayer(
+    { code: room.state().code, build: BUILD.commit },
+    net.deps(),
+    () => {},
+  );
+  run(1000);
+  room.start();
+  run(1000);
+  const { dirty } = bot.game()!.world.level.terrain;
+  dirty.push({ x: 0, y: 0, w: 1, h: 1 });
+  bot.frame(1 / 60);
+  expect(dirty).toHaveLength(0);
+  bot.leave();
 });

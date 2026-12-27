@@ -96,6 +96,8 @@ export interface Phone {
   log: string[];
   alive: boolean;
   frames: number;
+  /** When each packet of its own went out, one entry for each it was sent to. */
+  sent: number[];
   /** The most ticks stepped in one frame. */
   most: number;
 }
@@ -164,6 +166,7 @@ export function createRig(options: RigOptions = {}) {
       log: [] as string[],
       alive: true,
       frames: 0,
+      sent: [] as number[],
       most: 0,
       next: (joins[seat] ?? 0) + seat * 5,
     };
@@ -179,7 +182,10 @@ export function createRig(options: RigOptions = {}) {
       matchId: MATCH,
       // Each phone's clock is its own.
       now: () => time * (drift[seat] ?? 1) + seat * 100_000,
-      sendPacket: (to, packet) => post(seat, to, { packet }),
+      sendPacket: (to, packet) => {
+        phone.sent.push(time);
+        post(seat, to, { packet });
+      },
       sendMessage: (to, message) => {
         const m = message as { k: string; t: number; h: number; seats?: GoneEntry[] };
         if (m.k === 'hash') phone.hashes.set(m.t, m.h);

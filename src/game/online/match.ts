@@ -9,12 +9,12 @@ import { DT, DUEL_KILLS, TEAM_KILLS } from '../config.ts';
 import type { TouchScheme } from '../input/index.ts';
 import { findArena } from '../levels/arenas.ts';
 import { compileLevel } from '../levels/index.ts';
-import { startFrames } from '../loop.ts';
+import { startFrames, type Frames } from '../loop.ts';
 import { createNetplay, type FrameResult, type Netplay } from '../netplay/index.ts';
 import { createRenderer } from '../render/index.ts';
 import { createControls, watchSize, type Controls } from '../shared.ts';
 import { createWorld } from '../sim/index.ts';
-import { NO_INPUT, type ShipInput, type World } from '../types.ts';
+import { NO_INPUT, type Level, type LevelSource, type ShipInput, type World } from '../types.ts';
 import { createRematch, type Wished } from './rematch.ts';
 import { createScreens, type Screen } from './screen.ts';
 import { keepAwake } from './wake.ts';
@@ -27,6 +27,12 @@ const SLOW_MS = 200;
 const SLOW_FROM_TICKS = 180;
 /** "YOU" stays for this many ticks after the start. */
 const MARK_TICKS = 90;
+/** An end screen runs on as play does for this long: the last sounds, and the bot's asking. */
+const REST_MS = 2000;
+/** From then on, between one run of the match and the next: for the links, and for the bot. */
+const REST_FRAME_MS = 250;
+/** How long into an end screen the phone is still kept from going dark. */
+const AWAKE_MS = 60_000;
 
 export interface MatchState {
   screen: Screen;
@@ -96,11 +102,43 @@ const SILENCE: Sound = {
   dispose() {},
 };
 
+/** The arena last compiled, not yet dug: a bot game asks for each one twice. */
+let compiled: Level | null = null;
+
+/** A level with ground of its own. The rest of it is only ever read. */
+function freshLevel(source: LevelSource): Level {
+  if (compiled?.id !== source.id) compiled = compileLevel(source);
+  const { terrain } = compiled;
+  return { ...compiled, terrain: { ...terrain, cells: terrain.cells.slice(), dirty: [] } };
+}
+
+/** Animation frames, until `resting`: then a slow timer, which does nothing on a hidden page. */
+function restingFrames(resting: () => boolean): Frames {
+  let cancel = () => {};
+  return {
+    request(next) {
+      if (!resting()) {
+        const frame = requestAnimationFrame(next);
+        cancel = () => cancelAnimationFrame(frame);
+        return frame;
+      }
+      const tick = () => {
+        if (document.visibilityState !== 'hidden') return next(performance.now());
+        timer = setTimeout(tick, REST_FRAME_MS);
+      };
+      let timer = setTimeout(tick, REST_FRAME_MS);
+      cancel = () => clearTimeout(timer);
+      return 0;
+    },
+    cancel: () => cancel(),
+  };
+}
+
 export function createMatch(room: Room, match: Match, options: MatchOptions = {}): OnlineMatch {
   // The room has already turned away a level that isn't one of these.
   const source = findArena(match.levelId);
   if (!source) throw new Error(`No arena '${match.levelId}'`);
-  const world = createWorld(compileLevel(source), match.seed, match.seats.length);
+  const world = createWorld(freshLevel(source), match.seed, match.seats.length);
   /** A ship's number is its place among the seats of the match. */
   const seat = Math.max(0, match.seats.indexOf(room.state().seat ?? -1));
   const team = world.ships[seat]!.team;
@@ -261,22 +299,46 @@ export function createMatch(room: Room, match: Match, options: MatchOptions = {}
     const gestures = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
     gestures.forEach((type) => window.addEventListener(type, unlock, true));
 
-    const stop = startFrames((elapsed) => {
-      const { events, steps, alpha } = frame(elapsed);
-      if (steps > 0 || events.length > 0) renderer.onEvents(world);
-      const { phase, result } = net.status();
-      if (phase === 'waiting' || phase === 'out-of-step') sound.hush();
-      else sound.onStep(world, seat);
-      renderer.draw(world, alpha, elapsed);
-      const seconds = result?.time ?? world.tick * DT;
-      frameListeners.forEach((listener) => listener(world, seconds));
-      update();
-    });
+    // An end screen is the last thing a match shows.
+    let ended = false;
+    let resting = false;
+    let restTimer: ReturnType<typeof setTimeout> | undefined;
+    let darkTimer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      ended = true;
+      restTimer = setTimeout(() => {
+        resting = true;
+        sound.setPaused(true);
+      }, REST_MS);
+      darkTimer = setTimeout(sleep, AWAKE_MS);
+    };
+
+    const stop = startFrames(
+      (elapsed) => {
+        const { events, steps, alpha } = frame(elapsed);
+        // Such a screen is opaque: nothing of the cave is seen behind it.
+        const covered = screen.kind === 'end' || screen.kind === 'broken';
+        if (covered && !ended) settle();
+        const { phase, result } = net.status();
+        if (phase === 'waiting' || phase === 'out-of-step') sound.hush();
+        else sound.onStep(world, seat);
+        if (!covered) {
+          if (steps > 0 || events.length > 0) renderer.onEvents(world);
+          renderer.draw(world, alpha, elapsed);
+          const seconds = result?.time ?? world.tick * DT;
+          frameListeners.forEach((listener) => listener(world, seconds));
+        }
+        update();
+      },
+      restingFrames(() => resting),
+    );
 
     return {
       enableTouch: input.enableTouch,
       detach() {
         stop();
+        clearTimeout(restTimer);
+        clearTimeout(darkTimer);
         unwatch();
         sleep();
         gestures.forEach((type) => window.removeEventListener(type, unlock, true));

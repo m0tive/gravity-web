@@ -65,6 +65,8 @@ export function createBotPlayer(
     frame(seconds) {
       if (!game) return;
       game.frame(seconds);
+      // Nobody draws this world, so nobody else empties the list of what to repaint.
+      game.world.level.terrain.dirty.length = 0;
       if (game.state().screen.kind !== 'end') return;
       ended += seconds;
       if (ended >= AGAIN_AFTER) game.playAgain();
