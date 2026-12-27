@@ -20,7 +20,7 @@ function Count({ name, label }: { name: string; label: string }) {
   );
 }
 
-function Panel({ player, mode }: { player: number; mode: Mode }) {
+function Panel({ player, mode, goal }: { player: number; mode: Mode; goal?: number }) {
   const duel = mode === 'duel';
   const name = duel ? `Player ${player + 1}` : 'Ship';
   return (
@@ -32,8 +32,13 @@ function Panel({ player, mode }: { player: number; mode: Mode }) {
     >
       {duel ? (
         <Count name="kills" label={`P${player + 1} of ${DUEL_KILLS}`} />
-      ) : (
+      ) : goal === undefined ? (
         <Count name="lives" label="Ships" />
+      ) : (
+        <p className="count">
+          <span className="count-label">First to</span>
+          <span className="count-value">{goal}</span>
+        </p>
       )}
       <div className="bars">
         {BARS.map((bar) => (
@@ -58,7 +63,7 @@ function Panel({ player, mode }: { player: number; mode: Mode }) {
       </div>
       <div className="readouts">
         {!duel && <span className="clock" data-hud="clock" />}
-        {!duel && (
+        {!duel && goal === undefined && (
           <span className="pods">
             Pods <span data-hud="pods" /> <span className="cargo" data-hud="cargo" />
           </span>
@@ -70,17 +75,25 @@ function Panel({ player, mode }: { player: number; mode: Mode }) {
   );
 }
 
+interface Props {
+  session: Pick<Session, 'onFrame'> | null;
+  mode: Mode;
+  /** Online: your seat, and the points that win. Your ship alone, with no pods. */
+  own?: { seat: number; goal: number };
+}
+
 /** The gauge panel along the bottom of the play field. */
-export default function Hud({ session, mode }: { session: Session | null; mode: Mode }) {
+export default function Hud({ session, mode, own }: Props) {
+  const seat = own?.seat;
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!session || !root.current) return;
-    return session.onFrame(createHudWriter(root.current));
-  }, [session]);
+    return session.onFrame(createHudWriter(root.current, seat));
+  }, [session, seat]);
 
   return (
     <div className={`hud hud--${mode}`} ref={root}>
-      <Panel player={0} mode={mode} />
+      <Panel player={seat ?? 0} mode={mode} goal={own?.goal} />
       {mode === 'duel' && (
         <>
           <div className="centre-labels" aria-hidden="true">

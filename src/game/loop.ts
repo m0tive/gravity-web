@@ -36,16 +36,34 @@ const browserFrames: Frames = {
   cancel: (handle) => cancelAnimationFrame(handle),
 };
 
-/** Fixed-step game loop. Returns a function that stops it. */
-export function startLoop(options: LoopOptions, frames: Frames = browserFrames): () => void {
+/** Calls `frame` with the seconds since the last one, until stopped. */
+export function startFrames(
+  frame: (elapsed: number) => void,
+  frames: Frames = browserFrames,
+): () => void {
   let last: number | null = null;
-  let rest = 0;
   let stopped = false;
 
-  const frame = (time: number) => {
+  const next = (time: number) => {
     if (stopped) return;
     const elapsed = last === null ? 0 : Math.max(0, (time - last) / 1000);
     last = time;
+    frame(elapsed);
+    // The frame may have stopped the loop.
+    if (!stopped) handle = frames.request(next);
+  };
+  let handle = frames.request(next);
+
+  return () => {
+    stopped = true;
+    frames.cancel(handle);
+  };
+}
+
+/** Fixed-step game loop. Returns a function that stops it. */
+export function startLoop(options: LoopOptions, frames: Frames = browserFrames): () => void {
+  let rest = 0;
+  return startFrames((elapsed) => {
     const running = options.running();
     if (running) {
       const next = accumulate(rest, elapsed);
@@ -53,13 +71,5 @@ export function startLoop(options: LoopOptions, frames: Frames = browserFrames):
       for (let i = 0; i < next.steps && options.running(); i++) options.step();
     }
     options.draw(rest / DT, running ? Math.min(elapsed, MAX_STEPS * DT) : 0);
-    // A step or draw may have stopped the loop.
-    if (!stopped) handle = frames.request(frame);
-  };
-  let handle = frames.request(frame);
-
-  return () => {
-    stopped = true;
-    frames.cancel(handle);
-  };
+  }, frames);
 }

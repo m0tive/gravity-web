@@ -4,15 +4,15 @@ import { LEVELS } from '../game/levels/index.ts';
 import type { Session, SessionState } from '../game/session.ts';
 import type { TouchScheme } from '../game/input/index.ts';
 import type { LevelSource } from '../game/types.ts';
+import { note } from '../log/index.ts';
 import Controls from './Controls.tsx';
+import Corner from './Corner.tsx';
 import { clockText } from './format.ts';
-import { PauseIcon, SoundIcon } from './icons.tsx';
+import { leaveTo } from './history.ts';
 import Overlay, { type Action } from './Overlay.tsx';
 import { schemeLabel } from './touchScheme.ts';
+import { useBackGuard } from './useBackGuard.ts';
 import { useFullscreen } from './useFullscreen.tsx';
-
-/** How long the end screens ignore presses. */
-const END_GUARD_MS = 600;
 
 function nextMission(id: string): LevelSource | undefined {
   const missions = LEVELS.filter((level) => level.mode === 'solo');
@@ -32,42 +32,19 @@ interface Props {
 export default function Screens(props: Props) {
   const { session, touch, scheme } = props;
   const state = useSyncExternalStore(session.subscribe, session.state);
+  useBackGuard(
+    () => ['playing', 'paused'].includes(session.state().phase),
+    () => session.togglePause(),
+  );
   return (
     <>
       {state.phase === 'playing' && (
-        <div
-          // On the side away from the stick, where no thumb rests.
-          className={`corner${touch && scheme === 'stick-right' ? ' corner--left' : ''}`}
-        >
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Pause"
-            // A second finger never makes a click, and pausing mid-flight takes one.
-            onPointerUp={(event) => {
-              if (event.pointerType !== 'mouse') session.pause();
-            }}
-            onClick={(event) => {
-              event.currentTarget.blur();
-              session.pause();
-            }}
-          >
-            <PauseIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Mute"
-            aria-pressed={state.muted}
-            onClick={(event) => {
-              // Keep Space for firing.
-              event.currentTarget.blur();
-              session.toggleMute();
-            }}
-          >
-            <SoundIcon muted={state.muted} />
-          </button>
-        </div>
+        <Corner
+          left={touch && scheme === 'stick-right'}
+          muted={state.muted}
+          onMenu={session.pause}
+          onMute={session.toggleMute}
+        />
       )}
       <Dialog {...props} state={state} />
     </>
@@ -77,7 +54,7 @@ export default function Screens(props: Props) {
 function Dialog(props: Props & { state: SessionState }) {
   const { session, source, touch, scheme, onSwitchScheme, state } = props;
   const navigate = useNavigate();
-  const maps: Action = { label: 'Maps', run: () => void navigate('/maps') };
+  const maps: Action = { label: 'Maps', run: () => void leaveTo('/maps') };
   const { phase, result } = state;
   const fullscreen = useFullscreen();
 
@@ -98,6 +75,7 @@ function Dialog(props: Props & { state: SessionState }) {
     return (
       <Overlay
         key="paused"
+        light
         title="Paused"
         restart={session.restart}
         actions={[
@@ -108,28 +86,34 @@ function Dialog(props: Props & { state: SessionState }) {
             ? [{ label: schemeLabel(scheme), run: onSwitchScheme }]
             : []),
           ...(fullscreen.action ? [fullscreen.action] : []),
-          { ...maps, label: 'Quit' },
+          {
+            label: 'Quit',
+            run: () => {
+              note('left game', { why: 'Quit' });
+              maps.run();
+            },
+          },
         ]}
       >
-        <Controls mode={source.mode} touch={touch} scheme={scheme} />
+        {/* Touch controls say what they are; keys don't. */}
+        {!touch && <Controls mode={source.mode} touch={false} scheme={scheme} />}
       </Overlay>
     );
   }
   if (!result) return null;
 
   if (source.mode === 'duel') {
-    const [one, two] = session.world().ships;
+    const [one = 0, two = 0] = session.world().scores;
     return (
       <Overlay
         key="end"
         title={result.winner === null ? 'Draw' : `Player ${result.winner + 1} wins`}
         actions={[{ label: 'Rematch', run: session.restart }, maps]}
-        delayMs={END_GUARD_MS}
+        guarded
         restart={session.restart}
         intro={
           <p className="score">
-            <span className="p1">{one?.kills ?? 0}</span> to{' '}
-            <span className="p2">{two?.kills ?? 0}</span>
+            <span className="p1">{one}</span> to <span className="p2">{two}</span>
           </p>
         }
       />
@@ -141,7 +125,7 @@ function Dialog(props: Props & { state: SessionState }) {
         key="end"
         title="Mission failed"
         actions={[{ label: 'Try again', run: session.restart }, maps]}
-        delayMs={END_GUARD_MS}
+        guarded
         restart={session.restart}
         intro={
           <>
@@ -155,14 +139,16 @@ function Dialog(props: Props & { state: SessionState }) {
   const next = nextMission(source.id);
   const actions: Action[] = [{ label: 'Again', run: session.restart }, maps];
   if (next) {
-    actions.unshift({ label: 'Next mission', run: () => void navigate(`/play/${next.id}`) });
+    // In this one's place, so that Back and Quit still lead to the maps.
+    const run = () => void navigate(`/play/${next.id}`, { replace: true });
+    actions.unshift({ label: 'Next mission', run });
   }
   return (
     <Overlay
       key="end"
       title="Mission complete"
       actions={actions}
-      delayMs={END_GUARD_MS}
+      guarded
       restart={session.restart}
       intro={
         <>

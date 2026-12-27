@@ -28,7 +28,7 @@ const SMOKE = 4;
 const CYAN = 5;
 const DUST = 7;
 const ROCK = 8;
-const playerRamp = (player: number) => CYAN + (player === 1 ? 1 : 0);
+const playerRamp = (player: number) => CYAN + (player % 2);
 /** Long enough to be seen once. */
 const FLASH = 0.04;
 

@@ -18,6 +18,15 @@ const LEDGES: Readonly<Record<string, [number, number, number]>> = {
   'third pod, hill top': [20, 62, 8],
 };
 
+/** The ledges wholly in the left half, and their reflections. */
+function mirroredLedges(): [string, [number, number, number]][] {
+  const left = Object.entries(LEDGES).filter(([, [col, , width]]) => col + width <= 24);
+  return left.flatMap(([name, [col, row, width]]): [string, [number, number, number]][] => [
+    [name, [col, row, width]],
+    [`${name}, mirrored`, [48 - col - width, row, width]],
+  ]);
+}
+
 function fly(level: Level, style: PilotStyle) {
   const world = createWorld(level);
   const pilot = createPilot(style);
@@ -71,7 +80,9 @@ describe.each([THE_BOWL, THE_BOWL_DUEL])('$id', (source) => {
 
   it('keeps its ledges flat enough to land on', () => {
     const rise = LANDING.maxSlope * LANDING.legSpan;
-    for (const [name, [col, row, width]] of Object.entries(LEDGES)) {
+    // The arena is the left half and its mirror image, so it has the left ledges twice.
+    const ledges = source.mode === 'solo' ? Object.entries(LEDGES) : mirroredLedges();
+    for (const [name, [col, row, width]] of ledges) {
       const top = row * TILE;
       const surface = (x: number) => {
         let y = top - TILE / 2;

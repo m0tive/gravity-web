@@ -1,4 +1,5 @@
 import type { Terrain } from '../types.ts';
+import { hypot } from './math.ts';
 import { isSolid } from './terrain.ts';
 
 /** Overlap below this is ignored, so a shape resting exactly on a surface is free. */
@@ -14,6 +15,8 @@ export interface Contact {
 
 /** The deepest overlap between a circle and the solid cells, or null if it is free. */
 export function deepestContact(terrain: Terrain, x: number, y: number, r: number): Contact | null {
+  // Far off any map a step of 1 changes nothing, and the loops below would never end.
+  if (!(x > -1e9 && x < 1e9 && y > -1e9 && y < 1e9)) return null;
   const limit = (r - SLOP) * (r - SLOP);
   let best = limit;
   let bx = 0;
@@ -58,7 +61,7 @@ export function pushOut(
   for (let i = 0; i <= ITERATIONS; i++) {
     const c = deepestContact(terrain, x, y, r);
     if (!c) {
-      const len = Math.hypot(sx, sy);
+      const len = hypot(sx, sy);
       return len > 0 ? { x, y, nx: sx / len, ny: sy / len } : null;
     }
     if (c.depth >= r) return null;

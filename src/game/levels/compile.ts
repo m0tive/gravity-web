@@ -144,7 +144,7 @@ function roughness(x: number, y: number, seed: number): number {
 
 /** Weights of a quadratic B-spline at offset `t` (-0.5 to 0.5) from the middle tile. */
 function spline(t: number): [number, number, number] {
-  return [0.5 * (0.5 - t) ** 2, 0.75 - t * t, 0.5 * (0.5 + t) ** 2];
+  return [0.5 * (0.5 - t) * (0.5 - t), 0.75 - t * t, 0.5 * (0.5 + t) * (0.5 + t)];
 }
 
 /**
@@ -327,7 +327,7 @@ export function compileLevel(source: LevelSource): Level {
   for (const rect of air) fillRect(terrain, rect, Material.Empty);
   for (const wall of walls) fillRect(terrain, wall.rect, wall.material);
 
-  return {
+  const level: Level = {
     id: source.id,
     name: source.name,
     brief: source.brief,
@@ -340,4 +340,39 @@ export function compileLevel(source: LevelSource): Level {
     turrets,
     pods,
   };
+  if (source.mirror) mirror(level);
+  return level;
+}
+
+/**
+ * Makes the right half the left half seen in a mirror, pixel for pixel, with everything on it.
+ * The pads and start of team 0 become those of team 1.
+ */
+function mirror(level: Level): void {
+  const { width, height, cells } = level.terrain;
+  const half = width / 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < half; x++) cells[y * width + width - 1 - x] = cells[y * width + x]!;
+  }
+  const left = <T extends Point>(list: readonly T[]) => list.filter((item) => item.x < half);
+  const flip = <T extends Point>(item: T): T => ({ ...item, x: width - item.x });
+  const pads = level.pads.filter((pad) => pad.x + pad.width <= half);
+  // A pad across the middle, centred on it, is its own reflection.
+  const middle = level.pads.filter((pad) => pad.x < half && pad.x + pad.width / 2 === half);
+  level.pads = [
+    ...pads,
+    ...pads.map((pad) => ({
+      ...pad,
+      x: width - pad.x - pad.width,
+      owner: pad.owner === null ? null : 1 - pad.owner,
+    })),
+    ...middle,
+  ];
+  level.pods = [...left(level.pods), ...left(level.pods).map(flip)];
+  level.turrets = [
+    ...left(level.turrets),
+    ...left(level.turrets).map((t) => ({ ...flip(t), angle: -t.angle })),
+  ];
+  const start = level.starts[0];
+  if (start) level.starts = [start, flip(start)];
 }

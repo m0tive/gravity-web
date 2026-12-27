@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import Emblem from './Emblem.tsx';
 import { current, itemProps, menuKey, setCursor } from './menu.ts';
+import { whenQuiet } from './quiet.ts';
 
 export interface Action {
   label: string;
@@ -11,12 +12,14 @@ interface Props {
   title: string;
   /** The first is the main one: focused, and what Enter or Space presses. */
   actions: readonly Action[];
-  /** Ignore presses for this long, so that a held fire key does not skip the screen. */
-  delayMs?: number;
+  /** Take nothing until thumbs and keys have rested, so that playing on does not skip the screen. */
+  guarded?: boolean;
   /** What the R key does, where it does anything. */
   restart?: () => void;
   /** Above the menu: what has happened, or what to do. */
   intro?: ReactNode;
+  /** A small box over the game, which stays in sight behind it. */
+  light?: boolean;
   /** Below it: reference. */
   children?: ReactNode;
 }
@@ -24,9 +27,10 @@ interface Props {
 /** One bright colour a line, in this order. */
 const TONES = ['green', 'yellow', 'cyan', 'magenta', 'red'];
 
-export default function Overlay({ title, actions, delayMs = 0, restart, intro, children }: Props) {
+export default function Overlay(props: Props) {
+  const { title, actions, guarded = false, restart, intro, light, children } = props;
   const box = useRef<HTMLDivElement>(null);
-  const armed = useRef(delayMs === 0);
+  const armed = useRef(!guarded);
   const heading = useId();
 
   useEffect(() => {
@@ -37,11 +41,13 @@ export default function Overlay({ title, actions, delayMs = 0, restart, intro, c
       setCursor(element, first);
       first.focus({ preventScroll: true });
     }
-    armed.current = delayMs === 0;
-    const timer = setTimeout(() => {
-      armed.current = true;
-      element.removeAttribute('data-waiting');
-    }, delayMs);
+    armed.current = !guarded;
+    const stop = guarded
+      ? whenQuiet(() => {
+          armed.current = true;
+          element.removeAttribute('data-waiting');
+        })
+      : undefined;
 
     // Enter and Space are handled here, so that they work wherever focus has got to.
     const press = (event: KeyboardEvent) => {
@@ -63,15 +69,15 @@ export default function Overlay({ title, actions, delayMs = 0, restart, intro, c
     window.addEventListener('keydown', press, true);
     window.addEventListener('keyup', press, true);
     return () => {
-      clearTimeout(timer);
+      stop?.();
       window.removeEventListener('keydown', press, true);
       window.removeEventListener('keyup', press, true);
     };
-  }, [delayMs, restart]);
+  }, [guarded, restart]);
 
   return (
-    <div className="overlay">
-      <Emblem />
+    <div className={`overlay${light ? ' overlay--light' : ''}`}>
+      {!light && <Emblem />}
       <div
         className="dialog"
         ref={box}
@@ -79,7 +85,7 @@ export default function Overlay({ title, actions, delayMs = 0, restart, intro, c
         aria-modal="true"
         aria-labelledby={heading}
         data-menu
-        data-waiting={delayMs > 0 ? '' : undefined}
+        data-waiting={guarded ? '' : undefined}
         onClickCapture={(event) => {
           if (armed.current) return;
           event.preventDefault();

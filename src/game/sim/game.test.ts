@@ -310,22 +310,22 @@ test('duel: shots and crashes both score for the opponent', () => {
   place(world, 100, 100, 0, 0, 0).angle = Math.PI / 2;
   place(world, 160, 100, 0, 0, 1).shield = 5;
   run(world, 20, { fire: true });
-  expect(world.ships[0]!.kills).toBe(1);
+  expect(world.scores[0]).toBe(1);
 
   place(world, 200, 240, 0, 200, 0).shield = 1;
   run(world, 4);
-  expect(world.ships[1]!.kills).toBe(1);
+  expect(world.scores[1]).toBe(1);
 });
 
 test('duel: first to the target wins, and scores then freeze', () => {
   const world = createWorld(arena());
-  world.ships[0]!.kills = DUEL_KILLS - 1;
+  world.scores[0] = DUEL_KILLS - 1;
   place(world, 200, 240, 0, 200, 1).shield = 1;
   const events = run(world, 4);
   expect(events).toContainEqual({ type: 'end', status: 'won', winner: 0 });
   place(world, 100, 240, 0, 200, 0).shield = 1;
   run(world, 30);
-  expect(world.ships[1]!.kills).toBe(0);
+  expect(world.scores[1]).toBe(0);
   expect(world.ships[0]!.alive).toBe(true);
   expect(world.winner).toBe(0);
 });
@@ -342,13 +342,12 @@ test('duel ships bounce off each other', () => {
 /** Both duellists dry on the open floor, with the score given. */
 function bothStranded(first: number, second: number) {
   const world = createWorld(arena());
-  [first, second].forEach((kills, player) => {
-    Object.assign(place(world, 150 + player * 100, 243, 0, 0, player), { fuel: 0, kills });
-  });
+  world.scores = [first, second];
+  for (const player of [0, 1]) place(world, 150 + player * 100, 243, 0, 0, player).fuel = 0;
   return world;
 }
 
-const score = (world: World) => world.ships.map((s) => s.kills);
+const score = (world: World) => world.scores;
 
 test('duel: a stranded ship is lost and the other player scores', () => {
   const world = createWorld(arena());

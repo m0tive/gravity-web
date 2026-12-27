@@ -175,6 +175,7 @@ export function playVoice(
   when: number = ctx.currentTime,
 ): Playing {
   const out = ctx.createGain();
+  out.gain.value = voice.level ?? 1;
   const pan = panned(ctx, voice.pan, dest);
   out.connect(pan.input);
 
@@ -205,7 +206,7 @@ export function playVoice(
 }
 
 export interface Engine {
-  set(on: boolean, pan?: number): void;
+  set(on: boolean, pan?: number, level?: number): void;
   stop(): void;
 }
 
@@ -229,14 +230,17 @@ export function createEngine(ctx: BaseAudioContext, dest: AudioNode, player: num
   source.start(0, player * 0.7);
 
   let on = false;
+  let loud = 1;
   return {
-    set(next, side) {
+    set(next, side, level = 1) {
       if (side !== undefined && pan.node && pan.node.pan.value !== side) pan.node.pan.value = side;
-      if (next === on) return;
+      // Small changes of distance are not worth a new ramp.
+      if (next === on && (!on || Math.abs(level - loud) < 0.05)) return;
       on = next;
+      loud = level;
       const now = ctx.currentTime;
       gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(on ? ENGINE_GAIN : 0, now, on ? 0.012 : 0.035);
+      gain.gain.setTargetAtTime(on ? ENGINE_GAIN * loud : 0, now, on ? 0.012 : 0.035);
     },
     stop() {
       source.stop();

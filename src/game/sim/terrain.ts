@@ -1,4 +1,5 @@
 import { Material, type Terrain } from '../types.ts';
+import { noteDug } from './digLog.ts';
 
 export function materialAt(terrain: Terrain, x: number, y: number): Material {
   const cx = Math.floor(x);
@@ -27,6 +28,7 @@ export function digCircle(terrain: Terrain, x: number, y: number, r: number): bo
       if (dx * dx + dy * dy <= r * r && cells[i] === Material.Dirt) {
         cells[i] = Material.Empty;
         removed = true;
+        if (terrain.log) noteDug(terrain.log, i);
       }
     }
   }

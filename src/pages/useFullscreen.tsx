@@ -11,9 +11,12 @@ interface FullscreenMenu {
   note: ReactNode;
 }
 
+/** Drawn without a browser, as in tests, there is no full screen to offer. */
+const nothing = () => null;
+
 export function useFullscreen(): FullscreenMenu {
-  const kind = useSyncExternalStore(subscribe, offer);
-  const chosen = useSyncExternalStore(subscribe, getFullscreen);
+  const kind = useSyncExternalStore(subscribe, offer, nothing);
+  const chosen = useSyncExternalStore(subscribe, getFullscreen, () => false);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   let action: Action | null = null;

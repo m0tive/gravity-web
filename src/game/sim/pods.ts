@@ -1,12 +1,25 @@
 import { POD_RADIUS, SHIP } from '../config.ts';
 import type { Ship, World } from '../types.ts';
 import { endGame } from './damage.ts';
+import { hypot } from './math.ts';
 
-export function pickUpPods(world: World, ship: Ship): void {
-  if (!ship.alive || world.status !== 'playing') return;
+/** Each waiting pod goes to the nearest ship in reach; level distances take turns. */
+export function pickUpPods(world: World, ships: readonly Ship[]): void {
+  if (world.status !== 'playing') return;
   const reach = SHIP.radius + POD_RADIUS;
   for (const pod of world.pods) {
-    if (pod.state !== 'waiting' || Math.hypot(pod.x - ship.x, pod.y - ship.y) > reach) continue;
+    if (pod.state !== 'waiting') continue;
+    let best = reach;
+    let nearest: Ship[] = [];
+    for (const ship of ships) {
+      const distance = hypot(pod.x - ship.x, pod.y - ship.y);
+      if (!ship.alive || distance > best) continue;
+      if (distance < best) nearest = [];
+      best = distance;
+      nearest.push(ship);
+    }
+    const ship = nearest[world.tick % nearest.length];
+    if (!ship) continue;
     pod.state = 'carried';
     pod.carrier = ship.player;
     ship.cargo += 1;

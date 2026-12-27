@@ -229,6 +229,10 @@ h2 {
   --tone: var(--red);
 }
 
+.tone-orange {
+  --tone: var(--orange);
+}
+
 .level-note {
   display: block;
   margin: -8px 0 4px;
@@ -846,6 +850,23 @@ h2 {
     align-self: start;
     margin: 0;
   }
+}
+
+/* The menu in a game: the cave stays in sight around it. Last, to win over a phone on its side. */
+.overlay--light {
+  background: none;
+}
+
+.overlay--light .dialog {
+  display: block;
+  width: min(20rem, 100%);
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  background: #000000;
+}
+
+.overlay--light .dialog h2 {
+  font-size: 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {
