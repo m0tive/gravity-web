@@ -10,6 +10,18 @@ export interface TerrainLayer {
   update(): void;
 }
 
+/** Each cave as it was first seen, before any digging, for what only grows there. */
+const newborn = new WeakMap<Terrain, Terrain>();
+
+function bornOf(terrain: Terrain): Terrain {
+  let born = newborn.get(terrain);
+  if (!born) {
+    born = { ...terrain, cells: terrain.cells.slice(), dirty: [] };
+    newborn.set(terrain, born);
+  }
+  return born;
+}
+
 export function createTerrainLayer(
   terrain: Terrain,
   pads: readonly PadDef[],
@@ -17,11 +29,12 @@ export function createTerrainLayer(
 ): TerrainLayer {
   const { width, height } = terrain;
   const { canvas, ctx } = canvasOf(width, height);
+  const born = theme.grass ? bornOf(terrain) : terrain;
 
   function paint(area: Rect) {
     if (area.w <= 0 || area.h <= 0) return;
     const image = ctx.createImageData(area.w, area.h);
-    paintTerrain(terrain, pads, theme, area, new Uint32Array(image.data.buffer));
+    paintTerrain(terrain, pads, theme, area, new Uint32Array(image.data.buffer), born);
     ctx.putImageData(image, area.x, area.y);
   }
 
