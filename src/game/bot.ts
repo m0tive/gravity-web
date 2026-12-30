@@ -188,7 +188,9 @@ export function createBot(seat: number): (world: World) => ShipInput {
     let vy: number;
     const base = startOf(world.level, ship.team);
     const above = { x: base.x, y: base.y - 40 };
-    const landing = home && Math.abs(ship.x - base.x) < 20 && ship.y < base.y + 2;
+    // Only with nothing between: the pad may have a roof, and the roof is not the pad.
+    const over = Math.abs(ship.x - base.x) < 20 && ship.y < base.y + 2;
+    const landing = home && over && clearLine(terrain, ship, base);
     if (landing) {
       vx = (base.x - ship.x) * 1.5;
       vy = Math.abs(ship.x - base.x) < 14 && Math.abs(ship.vx) < 20 ? 25 : 0;

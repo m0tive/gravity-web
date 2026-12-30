@@ -5,8 +5,11 @@ import { raycast, isSolid } from './sim/terrain.ts';
 import type { Point, Terrain } from './types.ts';
 
 const CELL = 16;
-/** Points that must be empty round a cell's middle for a ship to fit. */
-const FIT = [-7, 0, 7].flatMap((dx) => [-7, 0, 7].map((dy) => [dx, dy]));
+/**
+ * Points that must be empty round a cell's middle for a ship to fit. Across, they take the same
+ * columns of a cell from either end, so that both sides of a mirrored map read alike.
+ */
+const FIT = [-7, -1, 0, 6].flatMap((dx) => [-7, 0, 7].map((dy) => [dx, dy]));
 /** How many cells ahead to look for one in plain sight. */
 const AHEAD = 8;
 
@@ -87,7 +90,9 @@ export function planRoute(terrain: Terrain, goal: Point): Route {
       for (let k = 0; k < AHEAD; k++) {
         const down = around(cell).filter((n) => steps[n]! < steps[cell]!);
         if (down.length === 0) break;
-        cell = down.reduce((a, b) => (steps[b]! < steps[a]! ? b : a));
+        // Level steps go to the one nearer the goal, not to whichever comes first from the left.
+        const off = (i: number) => Math.hypot(middle(i).x - goal.x, middle(i).y - goal.y);
+        cell = down.reduce((a, b) => ((steps[b]! - steps[a]! || off(b) - off(a)) < 0 ? b : a));
         const m = middle(cell);
         // The first step is taken whether in sight or not.
         if (k > 0 && !clearLine(terrain, from, m, 8)) break;
