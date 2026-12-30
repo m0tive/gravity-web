@@ -61,11 +61,12 @@ export function pushOut(
   x: number,
   y: number,
   r: number,
+  counts: (terrain: Terrain, cx: number, cy: number) => boolean = isSolid,
 ): { x: number; y: number; nx: number; ny: number } | null {
   let sx = 0;
   let sy = 0;
   for (let i = 0; i <= ITERATIONS; i++) {
-    const c = deepestContact(terrain, x, y, r);
+    const c = deepestContact(terrain, x, y, r, counts);
     if (!c) {
       const len = Math.hypot(sx, sy);
       return len > 0 ? { x, y, nx: sx / len, ny: sy / len } : null;

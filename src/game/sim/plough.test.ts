@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { CRASH, IMPACT, PLOUGH, SHIP, TURRET } from '../config.ts';
 import { Material, type World } from '../types.ts';
+import { HEADINGS, SHAPES } from '../shipShape.ts';
 import { isFree } from './collide.ts';
 import { createWorld } from './index.ts';
-import { box, fill, padLevel, place, run } from './testing.ts';
+import { box, clearOfGround, fill, padLevel, place, run } from './testing.ts';
 
 const EAST = Math.PI / 2;
 const FACE = 200;
@@ -21,8 +22,7 @@ function wall(vx: number, material: Material = Material.Dirt, width = 100) {
 const dirt = (world: World) =>
   world.level.terrain.cells.reduce((n, m) => n + (m === Material.Dirt ? 1 : 0), 0);
 const lost = (shield: number) => SHIP.shield - shield;
-const free = (world: World) =>
-  isFree(world.level.terrain, world.ships[0]!.x, world.ships[0]!.y, SHIP.radius - 0.05);
+const free = (world: World) => clearOfGround(world.level.terrain, world.ships[0]!);
 
 test('a fast ship ploughs in: dirt goes, speed goes, shield is paid, and it is never inside', () => {
   const { world, ship } = wall(130);
@@ -40,15 +40,16 @@ test('a fast ship ploughs in: dirt goes, speed goes, shield is paid, and it is n
   expect(ship.vx).toBeLessThan(IMPACT.safeSpeed);
 });
 
-test('a head-on crash costs what it does against rock, and is not free', () => {
+test('a head-on crash costs most of what it does against rock, and is not free', () => {
   for (const speed of [CRASH.minSpeed + 5, 100, 130]) {
     const soft = wall(speed);
     const hard = wall(speed, Material.Rock);
     const events = run(soft.world, 60);
     run(hard.world, 60);
     expect(lost(soft.ship.shield)).toBeGreaterThan(20);
-    expect(Math.abs(soft.ship.shield - hard.ship.shield)).toBeLessThan(3);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'bump', dug: true }));
+    expect(lost(soft.ship.shield) / lost(hard.ship.shield)).toBeGreaterThan(0.6);
+    expect(lost(soft.ship.shield) / lost(hard.ship.shield)).toBeLessThan(1);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'plough' }));
   }
 });
 
@@ -66,7 +67,7 @@ test('a brief graze costs little', () => {
   expect(lost(ship.shield)).toBeLessThan(12);
 });
 
-test('the engine pushes it in, three to five ship lengths on a full shield, then it is lost', () => {
+test('the engine pushes it in, two to three and a half ship lengths on a full shield, then it is lost', () => {
   const { world, ship } = wall(0, Material.Dirt, 100);
   let deepest = 0;
   const events = [];
@@ -74,8 +75,8 @@ test('the engine pushes it in, three to five ship lengths on a full shield, then
     events.push(...run(world, 1, { thrust: true }));
     if (ship.alive) deepest = Math.max(deepest, ship.x + SHIP.radius - FACE);
   }
-  expect(deepest / (SHIP.radius * 2)).toBeGreaterThan(3);
-  expect(deepest / (SHIP.radius * 2)).toBeLessThan(5);
+  expect(deepest / (SHIP.radius * 2)).toBeGreaterThan(2);
+  expect(deepest / (SHIP.radius * 2)).toBeLessThan(3.5);
   expect(events).toContainEqual(
     expect.objectContaining({ type: 'shipLost', cause: { by: 'crash', dry: false } }),
   );
@@ -101,6 +102,95 @@ test('the tunnel fits: it can back out, and goes through a thin wall', () => {
   run(thin.world, 90, { thrust: true });
   expect(thin.ship.x).toBeGreaterThan(FACE + 20 + SHIP.radius);
   expect(thin.ship.alive).toBe(true);
+});
+
+/** The cells of the outline of a ship at a heading (in 32nds of a turn) drawn at (x, y). */
+const outline = (heading: number, x: number, y: number) =>
+  SHAPES[heading]!.map(([dx, dy]) => (Math.round(y) + dy) * 300 + Math.round(x) + dx);
+const dug = (before: Uint8Array, world: World) =>
+  [...before.keys()].filter((i) => before[i] !== world.level.terrain.cells[i]);
+const sorted = (cells: Iterable<number>) => [...new Set(cells)].sort((a, b) => a - b);
+const headingOf = (i: number) => (i / HEADINGS) * Math.PI * 2;
+
+test('what goes is the outline as drawn, cell for cell, at every heading', () => {
+  for (let heading = 0; heading < HEADINGS; heading++) {
+    const level = box(300, 300, { gravity: 0 });
+    fill(level, 100, 100, 100, 100, Material.Dirt);
+    const world = createWorld(level);
+    Object.assign(place(world, 150.4, 149.6), { angle: headingOf(heading), carved: true });
+    const before = level.terrain.cells.slice();
+    run(world, 1);
+    expect(dug(before, world), `heading ${heading}`).toEqual(sorted(outline(heading, 150, 150)));
+  }
+});
+
+test('the tunnel it pushes is its outline carried along, nose first or not', () => {
+  for (const heading of [8, 6, 11]) {
+    const { world, ship } = wall(0);
+    ship.angle = headingOf(heading);
+    const before = world.level.terrain.cells.slice();
+    const swept: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      const { x, y } = ship;
+      run(world, 1, { thrust: true });
+      // A step may go in two halves.
+      swept.push(...outline(heading, (x + ship.x) / 2, (y + ship.y) / 2));
+      swept.push(...outline(heading, ship.x, ship.y));
+    }
+    const gone = dug(before, world);
+    expect(gone.length).toBeGreaterThan(100);
+    expect(sorted(swept)).toEqual(expect.arrayContaining(gone));
+    expect(gone).toEqual(
+      expect.arrayContaining(outline(heading, ship.x, ship.y).filter((i) => i % 300 >= FACE)),
+    );
+  }
+});
+
+test('turning in a print carves it wider, and is paid for', () => {
+  const { world, ship } = wall(0);
+  run(world, 60, { thrust: true });
+  run(world, 60);
+  const before = world.level.terrain.cells.slice();
+  const shield = ship.shield;
+  run(world, 30, { turn: 1 });
+  expect(dug(before, world).length).toBeGreaterThan(20);
+  expect(ship.shield).toBeLessThan(shield);
+  expect(free(world)).toBe(true);
+});
+
+test('it can turn round in its tunnel and fly out again', () => {
+  const { world, ship } = wall(0);
+  run(world, 60, { thrust: true });
+  run(world, 43, { turn: 1 });
+  run(world, 90, { thrust: true });
+  expect(ship.x).toBeLessThan(FACE - 30);
+  expect(ship.alive).toBe(true);
+});
+
+test('at rest in its print it stays: no jitter, nothing dug, nothing paid', () => {
+  for (const [angle, vx, vy] of [
+    [EAST, 100, 0],
+    [Math.PI, 0, 100],
+    [EAST + 0.8, 80, 65],
+  ] as const) {
+    const level = box(300, 300);
+    fill(level, FACE, 0, 100, 300, Material.Dirt);
+    fill(level, 0, 200, 300, 100, Material.Dirt);
+    const world = createWorld(level);
+    const down = vy > 0;
+    const ship = place(world, down ? 100 : 190, down ? 190 : 100, vx, vy);
+    ship.angle = angle;
+    run(world, 180);
+    expect(isFree(level.terrain, ship.x, ship.y, SHIP.radius), 'in its print').toBe(false);
+    const at = [Math.round(ship.x), Math.round(ship.y)];
+    const shield = ship.shield;
+    const cells = level.terrain.cells.slice();
+    for (let i = 0; i < 300; i++) {
+      expect(run(world, 1)).toEqual([]);
+      expect([Math.round(ship.x), Math.round(ship.y)]).toEqual(at);
+    }
+    expect([ship.shield, dug(cells, world)]).toEqual([shield, []]);
+  }
 });
 
 test('rock and metal stop it as ever, also beside dirt', () => {
@@ -140,12 +230,11 @@ test('landing, taking off and pushing down on flat dirt dig nothing', () => {
   Object.assign(ship, { y: 192, vy: 30 });
   run(world, 20, { thrust: true });
   expect([ship.shield, level.terrain.dirty.length]).toEqual([SHIP.shield, 0]);
-  // A landing a bit too hard costs a bit.
+  // A landing a bit too hard sinks the feet in, and costs a bit.
   place(world, 150, 192, 0, CRASH.minSpeed - 2);
   run(world, 8);
   expect(lost(ship.shield)).toBeGreaterThan(0);
-  expect(lost(ship.shield)).toBeLessThan(10);
-  expect(level.terrain.dirty).toHaveLength(0);
+  expect(lost(ship.shield)).toBeLessThan(16);
 });
 
 test('a pad cannot be ploughed', () => {
@@ -179,14 +268,16 @@ test('turrets and landed ships fall when their ground is ploughed away', () => {
   expect(events).toContainEqual(expect.objectContaining({ type: 'turretLost' }));
 
   const ledge = box(300, 300, { mode: 'duel', starts: [{ x: 150, y: 100 }] });
-  fill(ledge, 140, 200, 21, 6, Material.Dirt);
+  // A stalk of dirt under each foot.
+  fill(ledge, 144, 200, 1, 6, Material.Dirt);
+  fill(ledge, 156, 200, 1, 6, Material.Dirt);
   const two = createWorld(ledge);
   place(two, 150, 193, 0, 0, 1);
   const sitter = two.ships[1]!;
   run(two, 30);
   expect(sitter.landed).toBe(true);
-  // Up into its right foot from below.
-  place(two, 158, 214, 0, -90, 0);
+  // Nose first up the right one.
+  place(two, 156, 214, 0, -90, 0);
   run(two, 12, { thrust: true });
   expect(sitter.landed).toBe(false);
 });
@@ -228,4 +319,147 @@ test('the same flight digs the same tunnel', () => {
   for (let i = 0; i < 120; i++)
     expect(run(b, 1, { thrust: true })).toEqual(run(a.world, 1, { thrust: true }));
   expect(b).toEqual(a.world);
+});
+
+const FROM = {
+  side: [1, 0],
+  above: [0, 1],
+  below: [0, -1],
+} as const;
+
+/** A ship flown from 20 px off, nose first, at a single pixel or a wall of dirt; no gravity. */
+function meet(what: 'pixel' | 'wall', from: keyof typeof FROM, speed: number, thrust: boolean) {
+  const [ux, uy] = FROM[from];
+  const level = box(300, 300, { gravity: 0 });
+  if (what === 'pixel') fill(level, 150, 150, 1, 1, Material.Dirt);
+  else if (ux) fill(level, 150, 0, 150, 300, Material.Dirt);
+  else fill(level, 0, uy > 0 ? 150 : 0, 300, uy > 0 ? 150 : 151, Material.Dirt);
+  const world = createWorld(level);
+  const ship = place(world, 150 - ux * 20, 150 - uy * 20, ux * speed, uy * speed);
+  // From above it comes down on its nose: upright it would be landing.
+  ship.angle = Math.atan2(ux, -uy);
+  const before = dirt(world);
+  const along = () => (ship.x - 150) * ux + (ship.y - 150) * uy;
+  // Until well past the pixel, short of the rock round the level.
+  for (let i = 0; i < 90 && ship.alive && along() < 20; i++) run(world, 1, { thrust });
+  return { world, ship, cells: before - dirt(world), along: along() };
+}
+
+test('gently, dirt stops a ship free of charge, be it a wall or a single pixel', () => {
+  for (const what of ['pixel', 'wall'] as const) {
+    for (const from of ['side', 'above', 'below'] as const) {
+      const { ship, cells, along } = meet(what, from, 20, false);
+      expect([ship.shield, cells], `${what} ${from}`).toEqual([SHIP.shield, 0]);
+      expect(along, `${what} ${from}`).toBeLessThan(0);
+    }
+  }
+});
+
+test('faster or under power it cuts in, and pays by the cells cut and nothing else', () => {
+  for (const what of ['pixel', 'wall'] as const) {
+    for (const from of ['side', 'above', 'below'] as const) {
+      for (const [speed, thrust] of [
+        [50, false],
+        [100, false],
+        [150, false],
+        [20, true],
+      ] as const) {
+        const { ship, cells } = meet(what, from, speed, thrust);
+        const name = `${what} ${from} ${speed} ${thrust}`;
+        expect(cells, name).toBeGreaterThan(0);
+        if (ship.alive) expect(lost(ship.shield), name).toBeCloseTo((PLOUGH.cost * cells) / 13, 5);
+      }
+    }
+  }
+});
+
+test('a fast ship is neither stopped nor turned aside by one pixel', () => {
+  for (const from of ['side', 'above', 'below'] as const) {
+    for (const speed of [50, 100, 150]) {
+      const { ship, along } = meet('pixel', from, speed, false);
+      expect(along, `${from} ${speed}`).toBeGreaterThan(15);
+      expect(lost(ship.shield)).toBeLessThan(1);
+      expect(Math.abs(FROM[from][0] ? ship.vy : ship.vx)).toBeLessThan(1e-9);
+    }
+  }
+});
+
+test('under full engine it is never held fast, from rest in its print at any heading', () => {
+  for (const gravity of [0, 42]) {
+    for (let heading = 0; heading < HEADINGS; heading++) {
+      const level = box(600, 600, { gravity });
+      fill(level, 100, 100, 400, 400, Material.Dirt);
+      const world = createWorld(level);
+      const ship = place(world, 300, 300);
+      Object.assign(ship, { angle: headingOf(heading), carved: true, grace: 99 });
+      run(world, 1);
+      Object.assign(ship, { x: 300, y: 300, vx: 0, vy: 0 });
+      run(world, 60, { thrust: true });
+      const { x, y } = ship;
+      run(world, 60, { thrust: true });
+      // A crawl: far below what a second of free flight under this engine gives.
+      const speed = Math.hypot(ship.x - x, ship.y - y);
+      expect(speed, `g ${gravity} heading ${heading}`).toBeGreaterThan(12);
+      expect(speed, `g ${gravity} heading ${heading}`).toBeLessThan(55);
+    }
+  }
+});
+
+test('dirt slows it on the way in, and backing out is free and unslowed', () => {
+  const { world, ship } = wall(130);
+  run(world, 6);
+  expect(ship.vx).toBeLessThan(110);
+  run(world, 60);
+  const shield = ship.shield;
+  Object.assign(ship, { vx: -60, vy: 0 });
+  run(world, 20);
+  expect(ship.vx).toBeLessThan(-55);
+  expect(ship.shield).toBe(shield);
+});
+
+test('taking off tilted beside a wall of dirt costs nothing to speak of', () => {
+  for (const tilt of [0.15, 0.3, 0.5]) {
+    const level = box(300, 300);
+    fill(level, 0, 200, 300, 100, Material.Dirt);
+    fill(level, FACE, 0, 100, 300, Material.Dirt);
+    const world = createWorld(level);
+    const ship = place(world, FACE - 8, 192);
+    run(world, 60);
+    ship.angle = tilt;
+    run(world, 90, { thrust: true });
+    expect(lost(ship.shield), `tilt ${tilt}`).toBeLessThan(5);
+    expect(ship.y).toBeLessThan(150);
+  }
+});
+
+test('a glancing hit slower into the ground than a crash starts at is free', () => {
+  // 100 px/s at 70 degrees from head-on: 34 into the wall.
+  const a = (70 * Math.PI) / 180;
+  const { world, ship } = wall(Math.cos(a) * 100);
+  ship.vy = Math.sin(a) * 100;
+  run(world, 30);
+  expect(ship.shield).toBe(SHIP.shield);
+});
+
+test('a dry ship at rest in its print is lost as stranded, like any other', () => {
+  for (const [angle, vx, vy] of [
+    [EAST, 100, 0],
+    [EAST, 130, 40],
+    [Math.PI, 0, 100],
+    [EAST + 0.8, 80, 65],
+    [-EAST - 0.6, -100, 80],
+  ] as const) {
+    const level = box(400, 300);
+    fill(level, 200, 0, 100, 300, Material.Dirt);
+    fill(level, 0, 0, 100, 300, Material.Dirt);
+    fill(level, 0, 200, 400, 100, Material.Dirt);
+    const world = createWorld(level);
+    const x = vx > 0 ? 188 : vx < 0 ? 112 : 150;
+    const ship = place(world, x, vy > 50 ? 180 : 100, vx, vy);
+    Object.assign(ship, { angle, fuel: 0 });
+    const events = run(world, 480);
+    expect(events, `${angle} ${vx} ${vy}`).toContainEqual(
+      expect.objectContaining({ type: 'shipLost', cause: { by: 'stranded' } }),
+    );
+  }
 });

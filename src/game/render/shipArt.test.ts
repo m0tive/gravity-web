@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { LANDING, SHIP } from '../config.ts';
-import { HEADINGS, headingIndex, shipFeet, shipPixels } from './shipArt.ts';
+import { HEADINGS, headingIndex } from '../shipShape.ts';
+import { shipFeet, shipPixels } from './shipArt.ts';
 
 const all = Array.from({ length: HEADINGS }, (_, i) => shipPixels(i));
 const key = (p: { dx: number; dy: number }) => `${p.dx},${p.dy}`;

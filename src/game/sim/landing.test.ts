@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BOMB, CRASH, IMPACT, LANDING, SHIP } from '../config.ts';
+import { BOMB, IMPACT, LANDING, SHIP } from '../config.ts';
 import { Material, type Level, type World } from '../types.ts';
 import { createWorld, digCircle } from './index.ts';
 import { box, fill, padLevel, place, run } from './testing.ts';
@@ -164,12 +164,12 @@ test('legs take what the hull does not: damage by speed and attitude', () => {
 test('hard hits and lost ships dig into dirt', () => {
   const level = ground(() => 200);
   const world = createWorld(level);
-  place(world, 150, 190, 0, CRASH.minSpeed - 10);
+  place(world, 150, 190, 0, LANDING.maxSpeed - 5);
   run(world, 8);
   expect(level.terrain.dirty).toHaveLength(0);
   place(world, 80, 190, 0, 130);
   run(world, 8);
-  expect(level.terrain.dirty).toHaveLength(1);
+  expect(level.terrain.dirty.length).toBeGreaterThan(0);
   place(world, 220, 190, 0, 230).shield = 1;
   run(world, 8);
   expect(level.terrain.dirty.length).toBeGreaterThan(1);

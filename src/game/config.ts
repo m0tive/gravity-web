@@ -52,23 +52,18 @@ export const IMPACT = { safeSpeed: 38, damagePerSpeed: 1, bounce: 0.35 } as cons
 export const LANDING = { maxSpeed: 60, maxAngle: 0.5, maxSlope: 0.3, legSpan: 12 } as const;
 
 /**
- * Flying into dirt at `CRASH.minSpeed` or more, or with the engine pushing into it, the ship
- * ploughs on (down to `IMPACT.safeSpeed`) and pays as it goes, as in Gravity Force 2 but gentler.
- * Rock and metal still stop it.
+ * Dirt stops a ship free of charge if met gently: into it slower than `IMPACT.safeSpeed` (on its
+ * legs, up to `LANDING.maxSpeed`) with the engine not pushing at it. Anything else cuts the ship's
+ * outline in. `push` is how squarely the engine must point at the dirt: the cosine of the angle.
  *
- * `cost` and `drag` are shield and speed (px/s) lost per px of tunnel as wide as the ship; a
- * graze that shaves less pays less. A full shield is 62 px, about four and a half ship lengths.
- * With `drag` 4 the engine holds a ship at about 32 px/s in dirt, two seconds of shield. A crash
- * at `CRASH.minSpeed` or more costs what it would against rock, paid at once, and the digging it
- * does comes out of that. `push` is how squarely the engine must point into the ground: the cosine
- * of the angle, so 0.5 is within 60 degrees.
+ * `cost` and `drag` are shield and speed (px/s) lost per px of tunnel cut nose first; cells are
+ * counted, so a graze or a stray pixel costs next to nothing. A full shield is about 39 px, the
+ * engine crawls on at some 30 px/s, and a head-on crash costs about 0.7 of one against rock.
  */
 export const PLOUGH = {
-  cost: 1.6,
+  cost: 3,
   drag: 4,
   push: 0.5,
-  /** Once biting, it ploughs on down to `IMPACT.safeSpeed` for this long after the last bite. */
-  bite: 0.1,
   /** Seconds between the sounds and dust of digging. */
   every: 0.3,
 } as const;

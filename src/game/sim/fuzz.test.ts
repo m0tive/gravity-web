@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
 import { FRAGMENT, SHIP } from '../config.ts';
 import { Material, type Level, type ShipInput } from '../types.ts';
-import { isFree } from './collide.ts';
 import { createWorld, stepWorld } from './index.ts';
-import { box, fill, input } from './testing.ts';
+import { box, clearOfGround, fill, input } from './testing.ts';
 
 function random(seed: number) {
   let s = seed;
@@ -109,7 +108,7 @@ test('random play keeps the invariants and each step is cheap', () => {
           s.bombs <= SHIP.bombs &&
           (!s.landed || (s.vx === 0 && s.vy === 0)) &&
           (s.landed || s.landedOn === null) &&
-          (!s.alive || isFree(world.level.terrain, s.x, s.y, SHIP.radius - 0.05));
+          (!s.alive || clearOfGround(world.level.terrain, s));
         if (!ok) expect.fail(`seed ${seed} step ${i}: ${JSON.stringify(s)}`);
       }
     }

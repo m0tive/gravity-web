@@ -129,10 +129,11 @@ export interface Ship {
   /** Solo: ships left including this one. Duel: Infinity. */
   lives: number;
   kills: number;
-  /** Seconds this ship still counts as ploughing: it digs on down to a slower speed. */
-  biting: number;
-  /** Shield already paid for a crash into dirt that its digging has yet to use up. */
-  prepaid: number;
+  /**
+   * Has dug its way into dirt and is not yet well clear of it: dirt counts only where its outline
+   * touches, not its circle. See sim/print.ts.
+   */
+  carved: boolean;
   /** Seconds until ploughing may make itself heard again. */
   grindIn: number;
   /** Seconds spent dry, at rest and off any pad. On the ship so that a copied World keeps it. */

@@ -1,6 +1,7 @@
 import { SHIP } from '../config.ts';
 import { NO_INPUT, type Ship, type ShipInput, type World } from '../types.ts';
 import { isFree } from './collide.ts';
+import { fitsPrint } from './print.ts';
 import { decideDuel } from './damage.ts';
 import { stepFragments } from './fragments.ts';
 import { stepShip } from './ship.ts';
@@ -26,7 +27,9 @@ function collideShips(world: World, a: Ship, b: Ship): void {
   const push = (ship: Ship, amount: number) => {
     const x = ship.x + nx * amount;
     const y = ship.y + ny * amount;
-    if (amount !== 0 && isFree(world.level.terrain, x, y, SHIP.radius)) {
+    if (amount === 0) return;
+    const { terrain } = world.level;
+    if (ship.carved ? fitsPrint(terrain, ship, x, y) : isFree(terrain, x, y, SHIP.radius)) {
       ship.x = x;
       ship.y = y;
     }
