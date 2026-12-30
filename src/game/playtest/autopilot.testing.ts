@@ -93,7 +93,7 @@ function restSpot(world: World, c: Clearance, near: Point): Point | null {
   for (let x = near.x - 90; x <= near.x + 40; x += 4) {
     for (let y = near.y - 40; y <= near.y + 70; y++) {
       if (at(c.rock, c.width, x, y) <= SHIP.radius - 1) continue;
-      const { pose } = stance(world, 0, x, y);
+      const { pose } = stance(world, x, y);
       if (!pose || pose.pad !== null || Math.abs(pose.y - y) > 0.6) continue;
       if (Math.abs(pose.angle) > 0.12) continue;
       const headroom = raycast(world.level.terrain, x, pose.y - 9, x, pose.y - 45);

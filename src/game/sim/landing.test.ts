@@ -137,12 +137,20 @@ test('shallow digging settles the ship without another landing', () => {
   expect([ship.landed, ship.y]).toEqual([true, 195]);
 });
 
-test('an enemy pad is ordinary ground; turrets shoot there but not at your pad', () => {
+test("an enemy's pad serves like your own, and turrets hold their fire there", () => {
   const level = padLevel({ turrets: [{ x: 180, y: 110, angle: Math.PI }] });
   level.pads[0]!.owner = 1;
-  const { ship, events } = drop(level, 124, 230);
-  expect([ship.landed, ship.landedOn]).toEqual([true, null]);
-  expect(events.some((e) => e.type === 'shot')).toBe(true);
+  const world = createWorld(level);
+  const ship = place(world, 124, 230, 0, 10);
+  Object.assign(ship, { fuel: 10, shield: 50, bombs: 0, grace: 0 });
+  run(world, 60);
+  expect([ship.landed, ship.landedOn]).toEqual([true, 0]);
+  const before = { ...ship };
+  const events = run(world, 60);
+  expect(ship.fuel).toBeGreaterThan(before.fuel);
+  expect(ship.shield).toBeGreaterThan(before.shield);
+  expect(ship.bombs).toBeGreaterThan(before.bombs);
+  expect(events.some((e) => e.type === 'shot')).toBe(false);
 });
 
 test('legs take what the hull does not: damage by speed and attitude', () => {

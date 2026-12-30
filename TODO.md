@@ -18,6 +18,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - **To feel for on a phone (the ship digs):** does a stray pixel still annoy when met slowly? Does a crash into dirt read as a crash (a thud and shake, no crater)? Do scrapes along walls feel gentle? Is half a second of BURN into a wall (about 15 shield) forgivable? Is the crawl right? Is the grinding too much? Do turret misses wear cover away too fast?
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the in-game menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
   - **To feel for on a phone (landing):** is 0.22 rad square enough to hit; is falling back off one leg clear and quick enough; is 2.5 s on your side time enough to get up.
+  - **To feel for in a match:** any pad now serves any ship. Is sitting on the enemy's pad, safe from turrets, too good?
 
 - **The reset during a bot game** (mid-flight, third or fourth game, in the Claude app's viewer). The debug log is built for it: when it happens again, press "Share log" on the title screen before reloading twice.
   - **To check in the viewer:** does "Share log" say "Log copied" or show the box; does the log after a reload list the earlier run.

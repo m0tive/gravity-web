@@ -40,7 +40,7 @@ const leanOn = (ship: Ship, slope: number): number => wrapAngle(ship.angle - slo
 /** A leg first, over ground that could hold it: the legs take the hit, whatever its speed. */
 function onLegs(world: World, ship: Ship, x: number, y: number): boolean {
   if (ship.vy < 0) return false;
-  const { pose } = stance(world, ship.team, x, y);
+  const { pose } = stance(world, x, y);
   return pose !== null && Math.abs(leanOn(ship, pose.angle)) <= TIP_ANGLE;
 }
 
@@ -54,7 +54,7 @@ function land(world: World, ship: Ship, pad: number | null): void {
 /** Where the ship would settle if touching (x, y) now is a touch on its legs, else null. */
 function touchdown(world: World, ship: Ship, x: number, y: number) {
   if (ship.vy < 0 || hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
-  const { pose } = stance(world, ship.team, x, y);
+  const { pose } = stance(world, x, y);
   if (!pose || Math.abs(pose.y - y) > MAX_SETTLE) return null;
   return Math.abs(leanOn(ship, pose.angle)) <= TIP_ANGLE ? pose : null;
 }
@@ -88,7 +88,7 @@ function rest(world: World, ship: Ship, startX: number, startY: number, held: bo
   // In its own print the walls hold it; standing it on them would lift it out.
   if (!isFree(world.level.terrain, ship.x, ship.y, SHIP.radius)) return;
   if (isFree(world.level.terrain, ship.x, ship.y + 0.5, SHIP.radius)) return;
-  const { pose, tip } = stance(world, ship.team, ship.x, ship.y);
+  const { pose, tip } = stance(world, ship.x, ship.y);
   if (!pose) {
     ship.vx += tip * TIP_ACCEL * DT;
     return;

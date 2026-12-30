@@ -39,7 +39,7 @@ const SINK_SPEED = 30;
 
 /** Re-reads the ground under a landed ship. Once it no longer holds, the ship is airborne. */
 function settle(world: World, ship: Ship): void {
-  const { pose } = stance(world, ship.team, ship.x, ship.y);
+  const { pose } = stance(world, ship.x, ship.y);
   if (!pose || pose.y - ship.y > MAX_SINK) {
     ship.landed = false;
     ship.landedOn = null;
@@ -51,7 +51,7 @@ function settle(world: World, ship: Ship): void {
   ship.angle = approach(ship.angle, upright + pose.angle, SHIP.turnRate * DT);
 }
 
-/** Refuel, repair, rearm and unload on a pad. */
+/** Refuel, repair and rearm on any pad, whoever's it is; unload only on the ship's own. */
 export function service(world: World, ship: Ship): void {
   ship.fuel = Math.min(SHIP.fuel, ship.fuel + PAD_SERVICE.fuel * DT);
   ship.shield = Math.min(SHIP.shield, ship.shield + PAD_SERVICE.shield * DT);
@@ -72,7 +72,7 @@ export function liesOnHard(world: World, ship: Ship): boolean {
   const terrain = world.level.terrain;
   const under = deepestContact(terrain, ship.x, ship.y + 0.5, SHIP.radius, isHard);
   if (!under || under.ny > -0.5) return false;
-  const { pose } = stance(world, ship.team, ship.x, ship.y);
+  const { pose } = stance(world, ship.x, ship.y);
   return Math.abs(wrapAngle(ship.angle - (pose?.angle ?? 0))) > TIP_ANGLE;
 }
 

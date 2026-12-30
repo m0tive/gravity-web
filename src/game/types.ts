@@ -57,7 +57,7 @@ export interface PadDef {
   x: number;
   y: number;
   width: number;
-  /** Team that may use it, or null for anyone. */
+  /** Team that starts there and brings its pods there, or null. Any ship is served on any pad. */
   owner: number | null;
 }
 
