@@ -28,7 +28,7 @@ The touch scheme can be changed on the front page and in the pause menu: buttons
 
 P or Escape pauses. R restarts from the pause and end screens. Enter or Space starts.
 
-To land, come down slowly and upright. The speed read-out in the panel says when you are slow enough: "safe" or "ok to land".
+To land, come down slowly and upright, on your base. A ship lying on its side on rock, metal or a pad loses shield: turn it up or lift off. The speed read-out in the panel says when you are slow enough: "safe" or "ok to land".
 
 ## Development
 

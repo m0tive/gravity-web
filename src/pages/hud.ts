@@ -3,8 +3,9 @@
  * only when a value changes, so that nothing re-renders while flying.
  */
 import { DT, DUEL_KILLS, IMPACT, LANDING, SHIP } from '../game/config.ts';
+import { liesOnHard } from '../game/sim/ship.ts';
 import type { World } from '../game/types.ts';
-import { clockText, percent, shieldTone, speedReadout } from './format.ts';
+import { clockText, percent, shieldTone, speedReadout, type Readout } from './format.ts';
 
 /** At or below this share, the warning shows. */
 const LOW_FUEL = 20;
@@ -72,15 +73,14 @@ export function createHudWriter(
       gauge(p, 'shield', shield, shieldTone(shield));
       hit(p, ship.shield);
       const duel = own === undefined && world.level.mode === 'duel';
-      const readout = speedReadout(
-        Math.hypot(ship.vx, ship.vy),
-        IMPACT.safeSpeed,
-        LANDING.maxSpeed,
-      );
       const resting = !ship.alive || ship.landed;
+      const lying = !resting && liesOnHard(world, ship);
+      const readout: Readout = lying
+        ? { text: 'On its side', tone: 'red' }
+        : speedReadout(Math.hypot(ship.vx, ship.vy), IMPACT.safeSpeed, LANDING.maxSpeed);
       const word = ship.landed ? 'Landed' : readout.text;
       // In a duel the label between the two sides says "Speed".
-      const text = !ship.alive ? '' : resting || duel ? word : `Speed ${word}`;
+      const text = !ship.alive ? '' : resting || lying || duel ? word : `Speed ${word}`;
       const tone = resting ? 'green' : readout.tone;
       // A new word or tone shows at once; a new number waits for the next tenth.
       const saying = `${tone}:${text.replace(/\d+/, '')}`;

@@ -6,7 +6,8 @@
  */
 import { DT, LANDING, SHIP } from '../config.ts';
 import { wrapAngle } from '../sim/math.ts';
-import { stance } from '../sim/ground.ts';
+import { deepestContact } from '../sim/collide.ts';
+import { stance, TIP_ANGLE } from '../sim/ground.ts';
 import { raycast } from '../sim/terrain.ts';
 import { Material, NO_INPUT, type Point, type ShipInput, type World } from '../types.ts';
 import { at, clearance, findPath, MIN_CLEAR, type Clearance, type Path } from './plan.ts';
@@ -311,7 +312,7 @@ export function createPilot(style: PilotStyle): Pilot {
     doing += ' (descending)';
     const vx = Math.max(-20, Math.min(20, dx * 1.2));
     const vy = Math.abs(dx) > 9 ? 0 : Math.max(16, Math.min(30, height * 1.1));
-    fly(world, me, vx, vy, null, height < 14 ? 0.3 : LANDING.maxAngle);
+    fly(world, me, vx, vy, null, height < 14 ? LANDING.maxAngle : 0.5);
     if (height < 3 && Math.abs(me.vx) < 25) {
       plan.thrustFor = 0;
       owed = 0;
@@ -342,6 +343,15 @@ export function createPilot(style: PilotStyle): Pilot {
       takingOff = world.tick + 16;
       descending = false;
     }
+    // Lying over on the ground, where the shield wears away: up and off.
+    const under = deepestContact(world.level.terrain, me.x, me.y + 0.5, SHIP.radius);
+    const lying =
+      !ship.landed &&
+      under !== null &&
+      under.ny < -0.5 &&
+      Math.abs(wrapAngle(me.angle)) > TIP_ANGLE &&
+      Math.hypot(me.vx, me.vy) < 25;
+    if (lying) takingOff = world.tick + 16;
     const { pods, pads } = world.level;
     const home = pads.find((p) => p.owner === 0)!;
     const away = (p: (typeof pads)[number]) => Math.hypot(p.x + p.width / 2 - me.x, p.y - me.y);

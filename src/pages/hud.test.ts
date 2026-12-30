@@ -50,4 +50,14 @@ describe('the speed read-out', () => {
     write(world, 0);
     expect(speeds.at(-1)).toBe('Landed');
   });
+
+  it('says so when the ship lies on its side on a pad', () => {
+    const { speeds, write } = gauges();
+    ship.angle = Math.PI / 2;
+    at(0, 0, write);
+    expect(speeds).toEqual(['On its side']);
+    ship.angle = 0;
+    at(1, 0, write);
+    expect(speeds.at(-1)).toBe('Speed 0 safe');
+  });
 });

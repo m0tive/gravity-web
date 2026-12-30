@@ -9,6 +9,11 @@ const FOOT_REACH = 5;
 /** How far a bump under the belly may lift the ship off its feet. */
 const MAX_BELLY_LIFT = 4;
 
+/**
+ * A ship on one leg leaning further than this has its weight, at its centre, beyond that leg.
+ */
+export const TIP_ANGLE = atan2(LANDING.legSpan / 2, SHIP.radius);
+
 /** Surface height under a foot, 'wall' if the foot is buried, or null over a drop. */
 type Foot = number | 'wall' | null;
 

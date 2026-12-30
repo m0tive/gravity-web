@@ -306,6 +306,10 @@ export class Effects {
           this.burst(event.x, event.y, 5, 45, 0.45, DUST, 1, 90, 2, 0);
           this.burst(event.x, event.y, 3, 35, 0.5, DARK_DIRT, 2, 150, 1, 0);
           break;
+        case 'scrape':
+          this.burst(event.x, event.y - 1, 16, 75, 0.35, SPARK, 1, 120, 2, 0);
+          this.flash[event.player] = FLASH;
+          break;
         case 'shipHit':
           this.burst(event.x, event.y, 12, 90, 0.3, SPARK, 1, 60, 2);
           this.flash[event.player] = FLASH;

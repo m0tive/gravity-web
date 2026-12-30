@@ -1,10 +1,11 @@
-import { BOMB, DT, GUN, PAD_SERVICE, SHIP } from '../config.ts';
+import { BOMB, DT, GUN, LYING_DRAIN, PAD_SERVICE, PLOUGH, SHIP } from '../config.ts';
 import type { Ship, ShipInput, World } from '../types.ts';
 import { damageShip, loseShip, newAftermath, settleAftermath, type Aftermath } from './damage.ts';
 import { approach, clamp, cos, hypot, sin, TAU, wrapAngle } from './math.ts';
-import { stance } from './ground.ts';
+import { stance, TIP_ANGLE } from './ground.ts';
 import { moveShip, type Knock } from './move.ts';
-import { digCells } from './terrain.ts';
+import { deepestContact } from './collide.ts';
+import { digCells, isHard } from './terrain.ts';
 import { dropUnmountedTurrets } from './turrets.ts';
 import { deliverPods } from './pods.ts';
 import { launch, type Launched } from './shots.ts';
@@ -58,7 +59,35 @@ export function service(world: World, ship: Ship): void {
   if (world.level.pads[ship.landedOn ?? -1]?.owner === ship.team) deliverPods(world, ship);
 }
 
-function fly(world: World, ship: Ship): Knock {
+/** Faster than this a ship is skimming or sliding past, not lying. */
+const LYING_SPEED = 25;
+
+/** Is the ship lying over on something hard beneath it? */
+export function liesOnHard(world: World, ship: Ship): boolean {
+  // One still leaving the ground is bouncing: the knock has been paid for.
+  if (ship.landed || ship.vy < -1 || hypot(ship.vx, ship.vy) >= LYING_SPEED) return false;
+  // Nor is one whose engine is holding it up: it is flying, or lifting off.
+  const accel = SHIP.thrust / (1 + SHIP.podMass * ship.cargo);
+  if (ship.thrusting && cos(ship.angle) * accel > world.level.gravity) return false;
+  const terrain = world.level.terrain;
+  const under = deepestContact(terrain, ship.x, ship.y + 0.5, SHIP.radius, isHard);
+  if (!under || under.ny > -0.5) return false;
+  const { pose } = stance(world, ship.team, ship.x, ship.y);
+  return Math.abs(wrapAngle(ship.angle - (pose?.angle ?? 0))) > TIP_ANGLE;
+}
+
+/** Wears down the shield of a ship lying over on hard ground. */
+export function scrape(world: World, ship: Ship, after: Aftermath): void {
+  if (!liesOnHard(world, ship)) return;
+  const { player, x, y } = ship;
+  const grinding = damageShip(world, ship, LYING_DRAIN * DT, { by: 'scrape' }, after);
+  if (grinding && ship.alive && ship.grindIn === 0) {
+    ship.grindIn = PLOUGH.every;
+    world.events.push({ type: 'scrape', player, x, y: y + SHIP.radius });
+  }
+}
+
+function fly(world: World, ship: Ship, input: ShipInput): Knock {
   if (ship.thrusting) {
     const accel = SHIP.thrust / (1 + SHIP.podMass * ship.cargo);
     ship.vx += sin(ship.angle) * accel * DT;
@@ -73,7 +102,7 @@ function fly(world: World, ship: Ship): Knock {
     ship.vx *= SHIP.maxSpeed / speed;
     ship.vy *= SHIP.maxSpeed / speed;
   }
-  return moveShip(world, ship);
+  return moveShip(world, ship, input.turn !== 0 || input.heading !== null);
 }
 
 export function checkStranded(world: World, ship: Ship, after: Aftermath): void {
@@ -117,7 +146,7 @@ export function flyShip(world: World, ship: Ship, input: ShipInput): Knock | nul
   else turn(ship, input);
   if (ship.thrusting) burn(world, ship);
 
-  return ship.landed ? null : fly(world, ship);
+  return ship.landed ? null : fly(world, ship, input);
 }
 
 /** What flying into things does, once every ship has moved: holes, then damage. */
