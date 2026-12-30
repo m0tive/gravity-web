@@ -41,15 +41,18 @@ function run(
 }
 
 describe.each(['the-bowl-duel', 'dust-up', 'snow-wall', 'eyrie'])('the bot on %s', (map) => {
+  // On Snow Wall it cannot dig, so it has to climb all the way over the top and down again.
+  const limit = map === 'snow-wall' ? 90 : 60;
+
   it.each([0, 1])('finds and hits a ship that sits, from seat %i', (seat) => {
     // Only hits: its pad may mend it faster than so poor a shot can sink it.
-    const { world, time } = run(map, seat, 60, (w) => w.ships[1 - seat]!.shield < 100);
+    const { world, time } = run(map, seat, limit, (w) => w.ships[1 - seat]!.shield < 100);
     expect(world.ships[1 - seat]!.shield).toBeLessThan(100);
-    expect(time).toBeLessThan(60);
+    expect(time).toBeLessThan(limit);
   });
 
   it.each([0, 1])('shoots down a ship that hovers, from seat %i', (seat) => {
-    const { world } = run(map, seat, 60, (w) => w.scores[seat]! > 0, hover);
+    const { world } = run(map, seat, limit, (w) => w.scores[seat]! > 0, hover);
     expect(world.scores[seat]).toBe(1);
   });
 

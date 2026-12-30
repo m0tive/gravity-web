@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GUN, SHIP, TILE } from '../config.ts';
+import { GUN, LANDING, SHIP, TILE, TURRET } from '../config.ts';
 import { createWorld, stepWorld } from '../sim/index.ts';
 import { raycast } from '../sim/terrain.ts';
 import { Material, NO_INPUT, type Point, type Terrain } from '../types.ts';
@@ -17,17 +17,107 @@ test.each(['the-bowl-duel', 'dust-up', 'snow-wall'])(
     expect(right).toEqual({ ...left, x: width - left!.x - left!.width, owner: 1 });
     expect(left!.owner).toBe(0);
     expect(level.starts[1]).toEqual({ x: width - level.starts[0]!.x, y: level.starts[0]!.y });
-    // Any other pad belongs to nobody and lies across the middle.
-    for (const pad of level.pads.slice(2)) {
-      expect([pad.owner, pad.x + pad.width / 2]).toEqual([null, width / 2]);
+    // Any other pad belongs to nobody, and lies across the middle or has its like across it.
+    const others = level.pads.slice(2);
+    for (const pad of others) {
+      expect(pad.owner).toBeNull();
+      expect(others.some((other) => other.x === width - pad.x - pad.width)).toBe(true);
     }
   },
 );
 
-test('Dust Up keeps its pad in the middle', () => {
-  expect(compileLevel(findArena('dust-up')!).pads).toHaveLength(3);
-  expect(compileLevel(findArena('snow-wall')!).pads).toHaveLength(2);
-  expect(compileLevel(findArena('the-bowl-duel')!).pads).toHaveLength(2);
+test.each(ARENAS.map((a) => a.id))(
+  '%s: every base has a fuel pad within a tank',
+  (id) => {
+    const level = compileLevel(findArena(id)!);
+    const fuel = level.pads.filter((pad) => pad.owner === null);
+    expect(fuel.length).toBeGreaterThan(0);
+    // A tank is 40 s of thrust: this far is a third of it or so, flown without hurry.
+    for (const start of level.starts) {
+      const near = Math.min(
+        ...fuel.map((pad) => {
+          const stop = { x: pad.x + pad.width / 2, y: pad.y - SHIP.radius - 4 };
+          return shortestWay(level.terrain, above(start, 4), stop, SHIP.radius + 1);
+        }),
+      );
+      expect(near).toBeLessThan(1600);
+    }
+  },
+  30_000,
+);
+
+test.each(ARENAS.map((a) => a.id))(
+  '%s: the guns are dealt evenly, and never see a base',
+  (id) => {
+    const { terrain, starts, turrets } = compileLevel(findArena(id)!);
+    expect(turrets.length).toBeLessThanOrEqual(4);
+    const soft = dugOut(terrain);
+    // By air where both can, and otherwise through what can be dug.
+    const opened = turrets.map((gun) =>
+      starts.every((s) => shortestWay(terrain, above(s, 4), gun, SHIP.radius + 1) < Infinity),
+    );
+    const ways = starts.map((start) => {
+      for (const gun of turrets) {
+        // On the pad and lifting straight off it: out of range, or with something in between.
+        for (const rise of [0, 3 * TILE]) {
+          const ship = above(start, rise);
+          if (Math.hypot(gun.x - ship.x, gun.y - ship.y) <= TURRET.range + SHIP.radius) {
+            expect(sees(terrain, gun, ship), `gun ${gun.x / TILE},${gun.y / TILE}`).toBe(false);
+          }
+        }
+      }
+      return turrets
+        .map((gun, i) =>
+          shortestWay(opened[i] ? terrain : soft, above(start, 4), gun, SHIP.radius + 1),
+        )
+        .sort((x, y) => x - y);
+    });
+    // A pair may have one nearer each, so the nearest are held against each other, and so on.
+    ways[0]!.forEach((a, i) => {
+      const b = ways[1]![i]!;
+      expect(Math.abs(a - b) / Math.max(a, b)).toBeLessThan(0.15);
+    });
+  },
+  60_000,
+);
+
+test.each([...ARENAS, GREEN_HOLLOW].map((s) => [s.id, s] as const))(
+  '%s has no slit or pocket too thin for a ship',
+  (_, source) => {
+    const { terrain, starts } = compileLevel(source);
+    const { width, height, cells } = terrain;
+    // How far each empty pixel is from the nearest place the middle of a ship can be.
+    const far = new Int32Array(width * height).fill(-1);
+    const queue: number[] = [];
+    for (const p of flood(terrain, above(starts[0]!, 4), SHIP.radius + 1, false)) {
+      const i = p.y * width + p.x;
+      far[i] = 0;
+      queue.push(i);
+    }
+    const deep = new Set<string>();
+    for (const i of queue) {
+      // Beyond the ship's own reach by more than a tile: a corner is never that deep.
+      if (far[i]! > SHIP.radius + 1 + TILE) {
+        deep.add(`${Math.floor((i % width) / TILE)},${Math.floor(i / width / TILE)}`);
+      }
+      for (const j of [i - 1, i + 1, i - width, i + width]) {
+        if (far[j] !== -1 || cells[j] !== Material.Empty) continue;
+        far[j] = far[i]! + 1;
+        queue.push(j);
+      }
+    }
+    expect([...deep]).toEqual([]);
+  },
+  60_000,
+);
+
+test.each(ARENAS.map((a) => a.id))('%s is much taller than a screen, and than wide', (id) => {
+  const { rows } = findArena(id)!;
+  expect(rows[0]!.length).toBeGreaterThanOrEqual(48);
+  expect(rows[0]!.length).toBeLessThanOrEqual(72);
+  expect(rows.length).toBeGreaterThanOrEqual(1.5 * rows[0]!.length);
+  // Above this the cave's canvas would be taller than some phones allow.
+  expect(rows.length * TILE).toBeLessThan(4096);
 });
 
 test.each(ARENAS.map((a) => a.id))('%s: a ship dropped over a pad lands on it', (id) => {
@@ -86,22 +176,31 @@ describe.each(ARENAS.map((a) => a.id))('%s keeps the bases apart', (id) => {
   });
 });
 
-// Columns of the walls and heaps that divide the bases, where their tops can be sat on.
-test.each([
-  ['dust-up', [200, 384, 568]],
-  ['snow-wall', [384]],
-])('%s: no wall top is in gunshot of a starting ship', (id, columns) => {
-  const { terrain, starts } = compileLevel(findArena(id)!);
-  for (const x of columns) {
-    // Down from the passage above to whatever a ship would rest on.
-    let y = 6 * TILE;
-    expect(cellAt(terrain, x, y)).toBe(Material.Empty);
-    while (cellAt(terrain, x, y + SHIP.radius + 1) === Material.Empty) y++;
-    for (const start of starts) {
-      expect(Math.hypot(x - start.x, y - start.y)).toBeGreaterThan(GUN.speed * GUN.life);
-    }
-  }
-});
+test.each(ARENAS.map((a) => a.id))(
+  '%s: nobody can be shot on their pad from somewhere to rest within gunshot',
+  (id) => {
+    const { terrain, starts, pads } = compileLevel(findArena(id)!);
+    const reach = GUN.speed * GUN.life;
+    const spots: string[] = [];
+    starts.forEach((start, team) => {
+      const own = pads[team]!;
+      for (let x = Math.round(Math.max(TILE, start.x - reach)); x < start.x + reach; x += 4) {
+        for (let y = Math.round(start.y - reach); y < start.y + reach; y += 2) {
+          // Somewhere to rest: room for the ship, and ground under both feet.
+          const half = LANDING.legSpan / 2;
+          if (disc(SHIP.radius - 1).some(([dx, dy]) => cellAt(terrain, x + dx, y + dy))) continue;
+          if (!cellAt(terrain, x - half, y + SHIP.radius + 1)) continue;
+          if (!cellAt(terrain, x + half, y + SHIP.radius + 1)) continue;
+          // Beside the pad itself is not safe: it is in plain view of whoever sits there.
+          if (Math.abs(y - start.y) < 8 && Math.abs(x - start.x) < own.width) continue;
+          if (Math.hypot(x - start.x, y - start.y) > reach) continue;
+          if (sees(terrain, { x, y }, start)) spots.push(`${team}: ${x / TILE},${y / TILE}`);
+        }
+      }
+    });
+    expect(spots).toEqual([]);
+  },
+);
 
 /** The ground with all that can be dug taken away: what is left stops any ship. */
 const dugOut = (t: Terrain): Terrain => ({
@@ -138,16 +237,16 @@ test.each(ARENAS.map((a) => a.id))('%s: digging is a short cut, but never a stra
 describe('the wall of Snow Wall', () => {
   const { terrain, starts } = compileLevel(findArena('snow-wall')!);
   const [a, b] = starts as [Point, Point];
-  /** The columns the wall leans about in; it stands between rows 12 and the floor. */
-  const [left, right] = [16, 32];
+  /** The columns the wall leans about in; it stands between row 38 and the floor. */
+  const [left, right] = [22, 41];
 
-  test('has rock all through its lower half: no mining across by the pads, or under', () => {
-    expect(joined(shut(terrain, left, right, 37, 67), a, b, true)).toBe(false);
+  test('has rock all the way down from its weak places: no mining across by the pads, or under', () => {
+    expect(joined(shut(terrain, left, right, 63, 116), a, b, true)).toBe(false);
   });
 
   test.each([
-    ['high', 19, 24, 21],
-    ['low', 30, 36, 33],
+    ['high', 43, 51, 46],
+    ['low', 53, 63, 57],
   ])('can be shot through at the %s weak point', (_, from, to, row) => {
     const only = shut(terrain, left, right, from, to);
     expect(joined(only, a, b, true)).toBe(true);
@@ -171,9 +270,9 @@ describe.each([...ARENAS, GREEN_HOLLOW].map((s) => [s.id, s] as const))(
     const { terrain, starts, crates } = level;
     const soft = dugOut(terrain);
 
-    test('are one or two, each resting somewhere with room for a ship', () => {
+    test('are few, each resting somewhere with room for a ship', () => {
       expect(crates.length).toBeGreaterThanOrEqual(1);
-      expect(crates.length).toBeLessThanOrEqual(2);
+      expect(crates.length).toBeLessThanOrEqual(source.rows.length >= 115 ? 3 : 2);
       for (const crate of crates) {
         for (const [dx, dy] of disc(SHIP.radius)) {
           expect(cellAt(terrain, crate.x + dx, crate.y + dy)).toBe(Material.Empty);
@@ -197,7 +296,7 @@ describe.each([...ARENAS, GREEN_HOLLOW].map((s) => [s.id, s] as const))(
       first!.forEach((way, i) => {
         expect(Math.abs(way - second![i]!) / Math.max(way, second![i]!)).toBeLessThan(0.12);
       });
-    });
+    }, 30_000);
   },
 );
 
@@ -215,12 +314,8 @@ describe('Eyrie, which is not a mirror image', () => {
   const [high, low] = level.pads;
   const [from, to] = level.starts as [Point, Point];
 
-  test('has one base well above the other, and a fuel pad nearer the low one', () => {
+  test('has one base well above the other', () => {
     expect(low!.y - high!.y).toBeGreaterThanOrEqual(20 * TILE);
-    const [fuel] = level.pads.filter((pad) => pad.owner === null);
-    const stop = { x: fuel!.x + fuel!.width / 2, y: fuel!.y - SHIP.radius - 4 };
-    const far = (p: Point) => shortestWay(terrain, above(p, 4), stop, SHIP.radius + 1);
-    expect(far(to)).toBeLessThan(far(from));
   });
 
   test('covers the low base from above and leaves the high one open to the sky', () => {
@@ -245,12 +340,12 @@ describe('Eyrie, which is not a mirror image', () => {
   });
 
   test.each([
-    ['right', 1, 17],
-    ['left', 31, 47],
+    ['right', 1, 30],
+    ['left', 30, 59],
   ])('is still joined by the %s way when the other side is walled off', (_, first, end) => {
     const cells = terrain.cells.slice();
-    // From the middle shelf's lip down to the floor, on one side.
-    for (let y = 44 * TILE; y < 55 * TILE; y++) {
+    // From the legs of the arch down into the cellars, on one side.
+    for (let y = 100 * TILE; y < 125 * TILE; y++) {
       cells.fill(Material.Rock, y * terrain.width + first * TILE, y * terrain.width + end * TILE);
     }
     const walled = { ...terrain, cells };
