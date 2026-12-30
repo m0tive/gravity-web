@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
+import { reach } from './botRoute.ts';
 import { findArena } from './levels/arenas.ts';
 import { compileLevel } from './levels/index.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
 import { startOf } from './sim/spawn.ts';
-import { NO_INPUT, type Ship, type ShipInput, type World } from './types.ts';
+import { box, fill, place } from './sim/testing.ts';
+import { Material, NO_INPUT, type Level, type Ship, type ShipInput, type World } from './types.ts';
 
 type Pilot = (ship: Ship, padY: number) => ShipInput;
 const sit: Pilot = () => NO_INPUT;
@@ -66,5 +68,150 @@ describe.each(['the-bowl-duel', 'dust-up', 'snow-wall', 'eyrie'])('the bot on %s
     const { world, losses } = run(map, seat, 60, gone);
     expect(losses).toEqual([]);
     expect(world.ships[seat]!.shield).toBe(100);
+  });
+});
+
+/** Open air with the bot's way leading right, to above the other pad, or left if `mirrored`. */
+function crossing(build: (level: Level) => void, mirrored = false) {
+  // A whole number of the route's cells wide, so that the mirror image reads alike.
+  const flip = (x: number) => (mirrored ? 608 - x : x);
+  const level = box(608, 300, {
+    mode: 'duel',
+    starts: [
+      { x: flip(60), y: 150 },
+      { x: flip(548), y: 230 },
+    ],
+  });
+  build(level);
+  if (mirrored) {
+    const { cells } = level.terrain;
+    for (let y = 0; y < 300; y++) cells.subarray(y * 608, (y + 1) * 608).reverse();
+  }
+  const world = createWorld(level, 1, 2);
+  Object.assign(world.ships[1]!, { alive: false, lives: 0 });
+  const ship = place(world, flip(60), 150);
+  const bot = createBot(0);
+  /** One tick; says how far the ship still is from where it is bound. */
+  const step = () => {
+    stepWorld(world, [bot(world), NO_INPUT]);
+    world.status = 'playing';
+    return Math.hypot(flip(548) - ship.x, 150 - ship.y);
+  };
+  return { world, ship, step };
+}
+
+/** A curtain of crumbs, too close together to pass between. */
+const crumbs = (level: Level) => {
+  for (let y = 4; y < 296; y += 12) fill(level, 298 + (y % 24 ? 3 : 0), y, 3, 3, Material.Dirt);
+};
+
+describe('the bot and what is in its way', () => {
+  it('flies through crumbs without stopping', () => {
+    const { world, ship, step } = crossing(crumbs);
+    const before = world.level.terrain.cells.filter((c) => c === Material.Dirt).length;
+    let slowest = Infinity;
+    let left = Infinity;
+    for (let t = 0; t < 15 * 60 && left > 40; t++) {
+      left = step();
+      if (ship.x > 200 && ship.x < 400) slowest = Math.min(slowest, Math.hypot(ship.vx, ship.vy));
+    }
+    expect(left).toBeLessThanOrEqual(40);
+    expect(slowest).toBeGreaterThan(25);
+    expect(world.level.terrain.cells.filter((c) => c === Material.Dirt).length).toBeLessThan(
+      before,
+    );
+    expect(ship.shield).toBeGreaterThan(90);
+  });
+
+  it.each([Material.Rock, Material.Dirt])('stops short of a thick wall (%i)', (material) => {
+    const { ship, step } = crossing((level) => fill(level, 300, 0, 16, 300, material));
+    Object.assign(ship, { x: 200, vx: 80 });
+    for (let t = 0; t < 8 * 60; t++) step();
+    expect(ship.shield).toBe(100);
+    expect(ship.x).toBeLessThan(300);
+  });
+
+  it('flies the same way in a mirror', () => {
+    const build = (level: Level) => {
+      crumbs(level);
+      fill(level, 150, 120, 30, 180);
+      fill(level, 400, 0, 30, 170);
+    };
+    const a = crossing(build);
+    const b = crossing(build, true);
+    for (let t = 0; t < 10 * 60; t++) {
+      a.step();
+      b.step();
+      expect(Math.abs(608 - a.ship.x - b.ship.x)).toBeLessThan(2);
+      expect(Math.abs(a.ship.y - b.ship.y)).toBeLessThan(2);
+    }
+    expect(a.ship.x).toBeGreaterThan(400);
+  });
+
+  it('circles an enemy the same way in a mirror, and keeps moving', () => {
+    const fights = [false, true].map((mirrored) => {
+      const { world, ship } = crossing((level) => fill(level, 250, 60, 60, 20), mirrored);
+      const foe = world.ships[1]!;
+      Object.assign(foe, { alive: true, lives: 1 });
+      const x = mirrored ? 408 : 200;
+      place(world, x, 150, 0, 0, 1);
+      return { world, ship, foe, x, bot: createBot(0), trail: [] as { x: number; y: number }[] };
+    });
+    const [a, b] = fights as [(typeof fights)[0], (typeof fights)[0]];
+    for (let t = 0; t < 20 * 60; t++) {
+      for (const { world, ship, foe, x, bot, trail } of fights) {
+        stepWorld(world, [bot(world), NO_INPUT]);
+        // The enemy hangs where it is, and is not to be harmed.
+        Object.assign(foe, { x, y: 150, vx: 0, vy: 0, shield: 100 });
+        world.status = 'playing';
+        trail.push({ x: ship.x, y: ship.y });
+      }
+      expect(Math.abs(608 - a.ship.x - b.ship.x)).toBeLessThan(2);
+      expect(Math.abs(a.ship.y - b.ship.y)).toBeLessThan(2);
+    }
+    // Never a long while in one place.
+    for (let t = 8 * 60; t < a.trail.length; t += 60) {
+      const then = a.trail.slice(t - 8 * 60, t);
+      const far = then.map((p) => Math.hypot(p.x - then[0]!.x, p.y - then[0]!.y));
+      expect(Math.max(...far)).toBeGreaterThan(30);
+    }
+  });
+
+  it('sees past a crumb and not past a wall, from either side', () => {
+    const level = box(200, 50);
+    fill(level, 60, 0, 4, 50, Material.Dirt);
+    fill(level, 140, 0, 16, 50, Material.Dirt);
+    expect(reach(level.terrain, 20.5, 25, 100.5, 25)).toBeNull();
+    expect(reach(level.terrain, 100.5, 25, 190.5, 25)).toBeCloseTo(39.5);
+    expect(reach(level.terrain, 190.5, 25, 100.5, 25)).toBeCloseTo(34.5);
+  });
+});
+
+describe('the bot when low', () => {
+  it('rests on the nearest pad that serves it, a neutral one too', () => {
+    const level = box(600, 300, {
+      mode: 'duel',
+      starts: [
+        { x: 60, y: 243 },
+        { x: 540, y: 243 },
+      ],
+      pads: [
+        { x: 36, y: 250, width: 48, owner: 0 },
+        { x: 376, y: 250, width: 48, owner: null },
+        { x: 516, y: 250, width: 48, owner: 1 },
+      ],
+    });
+    fill(level, 0, 250, 600, 50);
+    const world = createWorld(level, 1, 2);
+    Object.assign(world.ships[1]!, { alive: false, lives: 0 });
+    const ship = place(world, 450, 150);
+    ship.fuel = 10;
+    const bot = createBot(0);
+    for (let t = 0; t < 20 * 60 && !ship.landed; t++) {
+      stepWorld(world, [bot(world), NO_INPUT]);
+      world.status = 'playing';
+    }
+    expect(ship.landedOn).toBe(1);
+    expect(ship.shield).toBe(100);
   });
 });
