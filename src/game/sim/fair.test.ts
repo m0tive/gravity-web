@@ -9,7 +9,7 @@ import { createWorld, hashWorld, startRecording, stepWorld } from './index.ts';
 import { randomPilots } from './known.ts';
 
 const compiled = compileLevel(findArena('the-bowl-duel')!);
-// No arena is a mirror image of itself, so the sides are tried on ones made so.
+// The Bowl is not a mirror image of itself, so the sides are tried on arenas made so.
 const [evenBowl, evenDustUp] = ['the-bowl-duel', 'dust-up'].map((id) =>
   compileLevel({ ...findArena(id)!, mirror: true }),
 ) as [Level, Level];
