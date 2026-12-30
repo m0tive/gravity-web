@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from './bot.ts';
-import { reach } from './botRoute.ts';
+import { planRoute, reach } from './botRoute.ts';
 import { findArena } from './levels/arenas.ts';
 import { compileLevel } from './levels/index.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
@@ -58,16 +58,26 @@ describe.each(['the-bowl-duel', 'dust-up', 'snow-wall', 'eyrie'])('the bot on %s
     expect(world.scores[seat]).toBe(1);
   });
 
-  it.each([0, 1])('flies a minute alone without harm, from seat %i', (seat) => {
-    // The other ship is out of the game.
-    const gone = (w: World) => {
-      Object.assign(w.ships[1 - seat]!, { alive: false, lives: 0 });
-      w.status = 'playing';
-      return false;
+  /** The other ship is out of the game. */
+  const alone = (seat: number) => (w: World) => {
+    Object.assign(w.ships[1 - seat]!, { alive: false, lives: 0 });
+    w.status = 'playing';
+    return false;
+  };
+
+  it.each([0, 1])('flies a minute alone without a bump, from seat %i', (seat) => {
+    // Without the guns: a hit from one says nothing about the flying.
+    const quiet = (w: World) => {
+      w.turrets = [];
+      return alone(seat)(w);
     };
-    const { world, losses } = run(map, seat, 60, gone);
+    const { world, losses } = run(map, seat, 60, quiet);
     expect(losses).toEqual([]);
     expect(world.ships[seat]!.shield).toBe(100);
+  });
+
+  it.each([0, 1])('gets past the guns alive, from seat %i', (seat) => {
+    expect(run(map, seat, 60, alone(seat)).losses).toEqual([]);
   });
 });
 
@@ -175,6 +185,29 @@ describe('the bot and what is in its way', () => {
       const far = then.map((p) => Math.hypot(p.x - then[0]!.x, p.y - then[0]!.y));
       expect(Math.max(...far)).toBeGreaterThan(30);
     }
+  });
+
+  it('goes the longer way round a gun, and past it when there is no other', () => {
+    // A block in the middle, the way below it the shorter, with a gun on the floor there.
+    const gun = { x: 200, y: 292, angle: 0, hp: 40, cooldown: 1, aim: 0 };
+    /** How high and how low the way goes, followed from one side to the other. */
+    const span = (turrets: (typeof gun)[], top: number) => {
+      const level = box(400, 300);
+      fill(level, 150, top, 100, 190 - top);
+      const goal = { x: 340, y: 150 };
+      const route = planRoute(level.terrain, goal, turrets);
+      let at = { x: 60, y: 150 };
+      const ys = [at.y];
+      for (let k = 0; k < 60 && Math.hypot(at.x - goal.x, at.y - goal.y) > 8; k++) {
+        at = route.next(at);
+        ys.push(at.y);
+      }
+      expect(at).toEqual(goal);
+      return [Math.min(...ys), Math.max(...ys)] as const;
+    };
+    expect(span([], 80)[1]).toBeGreaterThan(190);
+    expect(span([gun], 80)[1]).toBeLessThanOrEqual(150);
+    expect(span([gun], 0)[1]).toBeGreaterThan(190);
   });
 
   it('sees past a crumb and not past a wall, from either side', () => {

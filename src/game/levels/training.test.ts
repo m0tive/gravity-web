@@ -10,12 +10,10 @@ import { GREEN_HOLLOW } from './training.ts';
 
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
 const LEDGES: Readonly<Record<string, [number, number, number]>> = {
-  'mound with the first pod': [30, 14, 2],
-  'floor of the fuel cavern': [39, 56, 13],
-  'shelf over the bottom cavern': [5, 94, 29],
-  'floor west of the columns': [22, 122, 6],
-  'floor east of the columns': [33, 122, 7],
-  'floor of the side cave': [46, 118, 6],
+  'island with the first pod': [27, 17, 7],
+  'floor of the side cave': [2, 60, 7],
+  'floor west of the bank': [25, 123, 8],
+  'floor of the hollow': [39, 123, 14],
 };
 
 function fly(level: Level, style: PilotStyle) {

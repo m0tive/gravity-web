@@ -235,31 +235,38 @@ test.each(ARENAS.map((a) => a.id))('%s: digging is a short cut, but never a stra
 });
 
 describe('the wall of Snow Wall', () => {
-  const { terrain, starts } = compileLevel(findArena('snow-wall')!);
+  const { terrain, starts, pads } = compileLevel(findArena('snow-wall')!);
   const [a, b] = starts as [Point, Point];
   /** The columns the wall leans about in; it stands between row 38 and the floor. */
   const [left, right] = [22, 41];
+  const rocky = (y: number) => {
+    for (let x = left * TILE; x < right * TILE; x++) {
+      if (cellAt(terrain, x, y) === Material.Rock) return true;
+    }
+    return false;
+  };
 
-  test('has rock all the way down from its weak places: no mining across by the pads, or under', () => {
-    expect(joined(shut(terrain, left, right, 63, 116), a, b, true)).toBe(false);
+  test('has rock in no more than about a third of its height', () => {
+    let rows = 0;
+    for (let row = 38; row < 116; row++) if (rocky(row * TILE + TILE / 2)) rows++;
+    expect(rows).toBeLessThanOrEqual((116 - 38) / 3);
   });
 
   test.each([
-    ['high', 43, 51, 46],
-    ['low', 53, 63, 57],
-  ])('can be shot through at the %s weak point', (_, from, to, row) => {
+    ['at the neck', 43, 51],
+    ['through the hollow', 53, 63],
+    ['between the upper pieces', 72, 81],
+    ['between the lower pieces', 87, 99],
+    ['under the last piece', 108, 116],
+  ])('can be broken through %s', (_, from, to) => {
     const only = shut(terrain, left, right, from, to);
     expect(joined(only, a, b, true)).toBe(true);
     expect(joined(only, a, b, false)).toBe(false);
-    let snow = 0;
-    for (let x = left * TILE; x < right * TILE; x++) {
-      const material = cellAt(terrain, x, row * TILE + TILE / 2);
-      expect(material).not.toBe(Material.Rock);
-      if (material === Material.Dirt) snow++;
-    }
-    // Two or three shots' worth.
-    expect(snow).toBeGreaterThan(0);
-    expect(snow).toBeLessThanOrEqual(3 * TILE);
+  });
+
+  test('has rock level with the pads, so no one hole gives a shot from one at the other', () => {
+    const [first, second] = [pads[0]!.y, pads[1]!.y].sort((x, y) => x - y);
+    for (let y = first! - TILE; y < second!; y++) expect(rocky(y), `${y}`).toBe(true);
   });
 });
 

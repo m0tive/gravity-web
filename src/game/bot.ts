@@ -2,7 +2,7 @@
  * A very simple opponent, for trying out a match alone: it flies about without crashing,
  * looks for the nearest enemy and shoots in short bursts. Pure: its luck comes from the world.
  */
-import { clearLine, planRoute, reach, type Route } from './botRoute.ts';
+import { clearLine, planRoute, reach, watched, type Route } from './botRoute.ts';
 import { GUN, IMPACT, SHIP } from './config.ts';
 import { generator } from './sim/bits.ts';
 import { startOf } from './sim/spawn.ts';
@@ -150,6 +150,7 @@ export function createBot(seat: number): (world: World) => ShipInput {
       const y = foe.landed ? -65 - random!() * 30 : 20 - random!() * 100;
       const at = { x: foe.x + x, y: foe.y + y };
       const good =
+        !watched(terrain, world.turrets, at) &&
         clearLine(terrain, foe, at, 6) &&
         clearLine(terrain, ship, at, SHIP.radius) &&
         passes(ship, at, foe, 30);
@@ -160,7 +161,7 @@ export function createBot(seat: number): (world: World) => ShipInput {
 
   function follow(world: World, ship: Ship, goal: Point): Point {
     if (!route || goingHome !== home || Math.abs(world.tick - planned) >= REPLAN) {
-      route = planRoute(world.level.terrain, goal);
+      route = planRoute(world.level.terrain, goal, world.turrets);
       planned = world.tick;
       goingHome = home;
     }
@@ -270,8 +271,10 @@ export function createBot(seat: number): (world: World) => ShipInput {
     } else if (seen && !home) {
       age += passed;
       let at = spot && { x: foe.x + spot.x, y: foe.y + spot.y };
-      // A new one now and then, on getting there, or if the way is lost.
-      if (age > BOT.dwell || (at && (distance(at) < 20 || !clearLine(terrain, ship, at)))) {
+      // A new one now and then, on getting there, or if the way is lost or a gun can see it.
+      const lost = (p: Point) =>
+        distance(p) < 20 || !clearLine(terrain, ship, p) || watched(terrain, world.turrets, p);
+      if (age > BOT.dwell || (at && lost(at))) {
         spot = pickSpot(world, ship, foe);
         age = spot ? 0 : BOT.dwell - 20;
         at = spot && { x: foe.x + spot.x, y: foe.y + spot.y };
@@ -285,6 +288,12 @@ export function createBot(seat: number): (world: World) => ShipInput {
         const closing = Math.max(-30, Math.min(30, (d - BOT.keep) * 0.6));
         vx = ((foe.x - ship.x) / d) * closing;
         vy = ((foe.y - ship.y) / d) * closing;
+        // In sight of a gun it does not hang about: round the enemy instead.
+        if (watched(terrain, world.turrets, ship)) {
+          const way = ship.x < foe.x ? 1 : -1;
+          vx += way * ((foe.y - ship.y) / d) * BOT.circle;
+          vy -= way * ((foe.x - ship.x) / d) * BOT.circle;
+        }
       }
     } else {
       // With nobody to chase, over to the other side's pad.

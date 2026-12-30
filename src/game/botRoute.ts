@@ -1,9 +1,10 @@
 /**
  * The bot's way round what it can't fly through: a coarse grid over the cave as it is now. Rock
- * always bars the way; a speck or crumb of dirt does not.
+ * always bars the way; a speck or crumb of dirt does not. What a gun can see is dear, not barred.
  */
-import { materialAt } from './sim/terrain.ts';
-import { Material, type Point, type Terrain } from './types.ts';
+import { TURRET } from './config.ts';
+import { materialAt, raycast } from './sim/terrain.ts';
+import { Material, type Point, type Terrain, type Turret } from './types.ts';
 
 const CELL = 16;
 /**
@@ -20,6 +21,22 @@ const CRUMB = 5;
 const SPECKS = 1;
 /** How many cells ahead to look for one in plain sight. */
 const AHEAD = 8;
+/** What a step into a gun's sight costs, against 1 for any other. */
+const WATCHED = 4;
+
+/** Whether any of the guns could see a ship at p: the sim's own rule (sim/turrets.ts). */
+export function watched(terrain: Terrain, turrets: readonly Turret[], p: Point): boolean {
+  return turrets.some((gun) => {
+    const dx = p.x - gun.x;
+    const dy = p.y - gun.y;
+    const d = Math.hypot(dx, dy);
+    if (d > TURRET.range || dx * Math.sin(gun.angle) - dy * Math.cos(gun.angle) <= 0) return false;
+    const muzzle = TURRET.radius + 1;
+    const x = gun.x + (dx / d) * muzzle;
+    const y = gun.y + (dy / d) * muzzle;
+    return d <= muzzle || raycast(terrain, x, y, p.x, p.y) === null;
+  });
+}
 
 /**
  * How far, in px, from (x0, y0) towards (x1, y1) lies something worth stopping for: rock, metal,
@@ -87,7 +104,7 @@ export interface Route {
   next(from: Point): Point;
 }
 
-export function planRoute(terrain: Terrain, goal: Point): Route {
+export function planRoute(terrain: Terrain, goal: Point, turrets: readonly Turret[] = []): Route {
   const width = Math.ceil(terrain.width / CELL);
   const height = Math.ceil(terrain.height / CELL);
   const middle = (i: number): Point => ({
@@ -150,26 +167,54 @@ export function planRoute(terrain: Terrain, goal: Point): Route {
     return out;
   };
 
-  /** Steps to the goal from each cell, -1 where not (yet) known. */
+  // Asked once per cell and route: a route is remade about once a second.
+  const seen = new Array<boolean | undefined>(width * height);
+  const exposed = (i: number): boolean =>
+    (seen[i] ??= turrets.length > 0 && watched(terrain, turrets, middle(i)));
+  /** Whether the straight way from a to b enters any gun's sight. */
+  const crossesSight = (a: Point, b: Point): boolean => {
+    const parts = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / CELL);
+    for (let k = 1; turrets.length && k <= parts; k++) {
+      const at = { x: a.x + ((b.x - a.x) * k) / parts, y: a.y + ((b.y - a.y) * k) / parts };
+      if (watched(terrain, turrets, at)) return true;
+    }
+    return false;
+  };
+
+  /** Cost to the goal from each cell, -1 where not (yet) known. */
   const steps = new Int32Array(width * height).fill(-1);
-  const queue = [nearest(goal)];
-  if (queue[0]! >= 0) steps[queue[0]!] = 0;
+  /**
+   * The cells reached, by cost, spread from in that order. The cost is that of the cell stepped
+   * into, so the first cost a cell is given is its least.
+   */
+  const queues: number[][] = [[]];
+  const start = nearest(goal);
+  if (start >= 0) {
+    steps[start] = 0;
+    queues[0]!.push(start);
+  }
+  let cost = 0;
   let head = 0;
   const unknown = (n: number): boolean => steps[n] === -1;
   /** Spreads out from the goal until `cell` is reached, or there is nowhere left to go. */
   const spread = (cell: number): void => {
-    while (steps[cell]! < 0 && head < queue.length) {
-      const i = queue[head++]!;
+    while (steps[cell]! < 0 && cost < queues.length) {
+      const i = queues[cost]?.[head++];
+      if (i === undefined) {
+        cost++;
+        head = 0;
+        continue;
+      }
       for (const n of around(i, unknown)) {
-        steps[n] = steps[i]! + 1;
-        queue.push(n);
+        steps[n] = cost + (exposed(n) ? WATCHED : 1);
+        (queues[steps[n]] ??= []).push(n);
       }
     }
   };
 
   return {
     next(from) {
-      if (clearLine(terrain, from, goal, 9)) return goal;
+      if (clearLine(terrain, from, goal, 9) && !crossesSight(from, goal)) return goal;
       let cell = nearest(from);
       if (cell < 0) return goal;
       spread(cell);
@@ -184,6 +229,8 @@ export function planRoute(terrain: Terrain, goal: Point): Route {
         const m = middle(cell);
         // The first step is taken whether in sight or not.
         if (k > 0 && !clearLine(terrain, from, m, 8)) break;
+        // No cutting a corner through a gun's sight that the way itself goes round.
+        if (k > 0 && !exposed(cell) && crossesSight(from, m)) break;
         aim = m;
       }
       return aim;
