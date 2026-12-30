@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-Add `?debug` to the address for a console on the phone and `window.__gravity` for automated testing.
+Add `?debug` to the address for `window.__gravity` for automated testing, and on the dev server for a console on the phone. The published page's security policy does not allow that console.
 
 The design is in [DESIGN.md](DESIGN.md) and the open threads are in [TODO.md](TODO.md).
 

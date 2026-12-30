@@ -1,21 +1,127 @@
 name: CI
 
 on:
+  # Pushes to main run these checks through deploy.yml, which waits for them.
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # What each check is for, and how to bump the pinned tools: docs/ci-security.md
+  security-lint:
+    runs-on: ubuntu-26.04
+    env:
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      SHELLCHECK_VERSION: 0.12.0
+      SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # gitleaks reads the history.
+          fetch-depth: 0
+
+      # Official release assets, each checked against its SHA-256 before it is unpacked.
+      - name: Install the pinned tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/downloads"
+          cd "$RUNNER_TEMP/downloads"
+          fetch() {
+            local url=$1 sha256=$2 file=${1##*/}
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 --output "$file" "$url"
+            echo "$sha256  $file" | sha256sum --check --strict -
+          }
+          gh=https://github.com
+          zizmor="zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          actionlint="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          shellcheck="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          gitleaks="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          fetch "$gh/zizmorcore/zizmor/releases/download/v$ZIZMOR_VERSION/$zizmor" "$ZIZMOR_SHA256"
+          fetch "$gh/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/$actionlint" "$ACTIONLINT_SHA256"
+          fetch "$gh/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/$shellcheck" "$SHELLCHECK_SHA256"
+          fetch "$gh/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/$gitleaks" "$GITLEAKS_SHA256"
+          tar -xzf "$zizmor" -C "$RUNNER_TEMP/tools" zizmor
+          tar -xzf "$actionlint" -C "$RUNNER_TEMP/tools" actionlint
+          tar -xJf "$shellcheck" -C "$RUNNER_TEMP/tools" --strip-components=1 "shellcheck-v$SHELLCHECK_VERSION/shellcheck"
+          tar -xzf "$gitleaks" -C "$RUNNER_TEMP/tools" gitleaks
+
+      - name: zizmor (workflows and Dependabot)
+        run: '"$RUNNER_TEMP/tools/zizmor" --offline .github'
+
+      # actionlint hands every `run:` block to shellcheck.
+      - name: actionlint
+        run: |
+          "$RUNNER_TEMP/tools/shellcheck" --version
+          PATH="$RUNNER_TEMP/tools:$PATH" "$RUNNER_TEMP/tools/actionlint"
+
+      - name: shellcheck the git hooks
+        run: '"$RUNNER_TEMP/tools/shellcheck" --shell=sh .husky/pre-commit .husky/pre-push'
+
+      # Only the commits of this push or pull request. A new branch, a force push or a missing base
+      # means the whole history of the pushed commit.
+      - name: gitleaks
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSHED: ${{ github.sha }}
+        run: |
+          head=$PUSHED
+          base=$BEFORE
+          if [ "$EVENT" = pull_request ]; then
+            head=$PR_HEAD
+            base=$PR_BASE
+          fi
+          git cat-file -e "$head^{commit}"
+          range=$head
+          if git cat-file -e "$base^{commit}" 2>/dev/null; then
+            if [ "$EVENT" = pull_request ] || git merge-base --is-ancestor "$base" "$head"; then
+              range=$base..$head
+            fi
+          fi
+          echo "Scanning $range"
+          # --diff-merges: a secret added while resolving a merge is read too.
+          "$RUNNER_TEMP/tools/gitleaks" git --redact --no-banner --verbose \
+            --log-opts="--diff-merges=first-parent $range" .
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # No cache: what is verified is what the registry serves.
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Registry signatures and provenance of the installed packages
+        run: npm audit signatures
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high

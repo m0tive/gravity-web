@@ -21,6 +21,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - **To check in the viewer:** does "Share log" say "Log copied" or show the box; does the log after a reload list the earlier run.
 
 ## Next
+- **Repository settings for security** (owner, on GitHub): require the `ci` and `security-lint` checks on `main`, turn on secret scanning with push protection and Dependabot alerts, require actions pinned to a full commit SHA.
 - **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
   1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
