@@ -2,7 +2,7 @@
  * The bot's way round what it can't fly through: a coarse grid over the cave as it is now. Rock
  * always bars the way; a speck or crumb of dirt does not.
  */
-import { materialAt, raycast } from './sim/terrain.ts';
+import { materialAt } from './sim/terrain.ts';
 import { Material, type Point, type Terrain } from './types.ts';
 
 const CELL = 16;
@@ -32,16 +32,43 @@ export function reach(
   x1: number,
   y1: number,
 ): number | null {
+  // `raycast`'s walk, written out: this is most of what the bot costs, and a call per cell shows.
+  const { width, height, cells } = terrain;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let cx = Math.floor(x0);
+  let cy = Math.floor(y0);
+  const stepX = dx > 0 ? 1 : -1;
+  const stepY = dy > 0 ? 1 : -1;
+  const deltaX = dx === 0 ? Infinity : Math.abs(1 / dx);
+  const deltaY = dy === 0 ? Infinity : Math.abs(1 / dy);
+  let nextX = dx === 0 ? Infinity : (dx > 0 ? cx + 1 - x0 : x0 - cx) * deltaX;
+  let nextY = dy === 0 ? Infinity : (dy > 0 ? cy + 1 - y0 : y0 - cy) * deltaY;
   let dirt = 0;
-  const t = raycast(terrain, x0, y0, x1, y1, (cx, cy) => {
-    const material = materialAt(terrain, cx, cy);
-    if (material === Material.Dirt) return ++dirt > CRUMB;
-    dirt = 0;
-    return material !== Material.Empty;
-  });
-  if (t === null) return null;
-  // Thick dirt begins where the run of it did, not where it grew too long to ignore.
-  return Math.max(0, t * Math.hypot(x1 - x0, y1 - y0) - (dirt > CRUMB ? CRUMB : 0));
+  let t = 0;
+  while (t <= 1) {
+    // Outside the map counts as rock, as in `materialAt`.
+    const inside = cx >= 0 && cy >= 0 && cx < width && cy < height;
+    const material = inside ? cells[cy * width + cx] : Material.Rock;
+    if (material === Material.Empty) {
+      dirt = 0;
+    } else if (material !== Material.Dirt) {
+      return t * Math.hypot(dx, dy);
+    } else if (++dirt > CRUMB) {
+      // Thick dirt begins where the run of it did, not where it grew too long to ignore.
+      return Math.max(0, t * Math.hypot(dx, dy) - CRUMB);
+    }
+    if (nextX < nextY) {
+      t = nextX;
+      nextX += deltaX;
+      cx += stepX;
+    } else {
+      t = nextY;
+      nextY += deltaY;
+      cy += stepY;
+    }
+  }
+  return null;
 }
 
 /** Whether something `half` wide gets from a to b. */

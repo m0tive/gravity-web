@@ -12,12 +12,16 @@ import { NO_INPUT, type Point, type Ship, type ShipInput, type World } from './t
 const BOT = {
   /** Flying speed. */
   speed: 45,
-  /** It shoots from this close, and likes to stay about this far off. */
+  /** It shoots from this close. */
   range: 180,
+  /** While it sees the enemy it flies from spot to spot near it, this fast, a new one this often. */
+  circle: 32,
+  dwell: 150,
+  /** How far off it stays when there is no spot to go to. */
   keep: 110,
   /** Before the first burst at somebody just seen, and between bursts. */
   react: 80,
-  pause: 130,
+  pause: 175,
   /** Ticks of firing in a burst, and at a ship that sits (its pad mends it meanwhile). */
   burst: 30,
   longBurst: 170,
@@ -41,11 +45,13 @@ const REPLAN = 60;
 const BRAKE = 50;
 const TOUCH = IMPACT.safeSpeed - 8;
 /**
- * A gentle meeting with a speck leaves a ship sitting on it, too slow to break through. One that
- * has wanted to move and not moved for `STUCK` ticks hops up and on: high enough to come down fast
- * enough to cut through.
+ * A gentle meeting with a speck leaves a ship sitting on it, too slow to break through, and a way
+ * that looks open to the route may not be to the ship. One that has wanted to move and not got
+ * `STUCK_WITHIN` px in `STUCK` ticks hops up and on: high enough to come down fast enough to cut
+ * through.
  */
-const STUCK = 40;
+const STUCK = 90;
+const STUCK_WITHIN = 12;
 const HOP = 45;
 /** How close it cares to come, beside, above and below (where gravity is taking it). */
 const MARGIN = { side: 3, up: 3, down: 8 };
@@ -61,6 +67,14 @@ function nearestPad(world: World, ship: Ship): Point {
     if (d < least) [best, least] = [at, d];
   }
   return best;
+}
+
+/** Whether the way from a to b leaves `by` px between it and p, unless a is that near already. */
+function passes(a: Point, b: Point, p: Point, by: number): boolean {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1)));
+  return t === 0 || Math.hypot(a.x + x * t - p.x, a.y + y * t - p.y) >= by;
 }
 
 /** How far the ship could move towards (dx, dy) before meeting something that would matter. */
@@ -116,12 +130,33 @@ export function createBot(seat: number): (world: World) => ShipInput {
   let from = { x: 0, y: -50 };
   let unseen = 0;
   let still = 0;
+  let anchor: Point = { x: 0, y: 0 };
   let hop = 0;
-  /** Where it fires at a sitting ship from, changed after each burst. */
-  let perch = { x: 60, y: 75 };
-  const newPerch = (): void => {
-    perch = { x: 45 + random!() * 40, y: 65 + random!() * 30 };
-  };
+  /** Where, from the enemy it sees, it makes for. */
+  let spot: Point | null = null;
+  /** Ticks since it last looked for one. */
+  let age = Infinity;
+
+  /**
+   * A spot near the foe with sight of it and a clear way there, mostly on the side the ship is on
+   * (so that mirrored caves play alike). Well above a sitting ship, to fall while firing.
+   */
+  function pickSpot(world: World, ship: Ship, foe: Ship): Point | null {
+    const terrain = world.level.terrain;
+    const near = ship.x < foe.x ? -1 : 1;
+    for (let tries = 0; tries < 16; tries++) {
+      const side = random!() < 0.65 ? near : -near;
+      const x = side * (45 + random!() * (foe.landed ? 40 : 80));
+      const y = foe.landed ? -65 - random!() * 30 : 20 - random!() * 100;
+      const at = { x: foe.x + x, y: foe.y + y };
+      const good =
+        clearLine(terrain, foe, at, 6) &&
+        clearLine(terrain, ship, at, SHIP.radius) &&
+        passes(ship, at, foe, 30);
+      if (good) return { x, y };
+    }
+    return null;
+  }
 
   function follow(world: World, ship: Ship, goal: Point): Point {
     if (!route || goingHome !== home || Math.abs(world.tick - planned) >= REPLAN) {
@@ -142,6 +177,8 @@ export function createBot(seat: number): (world: World) => ShipInput {
       burst = 0;
       wait = BOT.react;
       route = null;
+      spot = null;
+      age = Infinity;
       return NO_INPUT;
     }
 
@@ -175,7 +212,8 @@ export function createBot(seat: number): (world: World) => ShipInput {
     const seen = !!foe && distance(foe) < BOT.range && clearLine(terrain, ship, foe, 4);
     unseen = seen || home ? 0 : unseen + passed;
     if (unseen > BOT.search) {
-      from = { x: (random() - 0.5) * 220, y: -20 - random() * 100 };
+      const side = foe && ship.x > foe.x ? -1 : 1;
+      from = { x: side * (random() - 0.5) * 220, y: -20 - random() * 100 };
       unseen = 0;
       route = null;
     }
@@ -190,14 +228,16 @@ export function createBot(seat: number): (world: World) => ShipInput {
       burst = foe.landed ? BOT.longBurst : BOT.burst;
       patience = burst + 60;
       const moving = Math.min(1, Math.hypot(foe.vx, foe.vy) / 60);
-      error = (random() * 2 - 1) * (BOT.error + BOT.movingError * moving);
+      // Left or right of the mark as seen from the enemy, so that mirrored fights go alike.
+      const off = (random() * 2 - 1) * (BOT.error + BOT.movingError * moving);
+      error = ship.x < foe.x ? off : -off;
     }
     if (burst > 0) {
       patience -= passed;
       if (!seen || danger || patience <= 0) {
         burst = 0;
         wait = BOT.pause;
-        newPerch();
+        age = Infinity;
       } else {
         const t = distance(foe) / GUN.speed;
         const x = foe.x - ship.x + (foe.vx * BOT.lead - ship.vx) * t;
@@ -207,7 +247,7 @@ export function createBot(seat: number): (world: World) => ShipInput {
         if (lined) burst -= passed;
         if (burst <= 0) {
           wait = BOT.pause;
-          newPerch();
+          age = Infinity;
         }
         // Thrust only while it holds the ship up rather than throws it about.
         const thrust = ship.vy > 0 && Math.cos(ship.angle) > 0.5;
@@ -227,18 +267,25 @@ export function createBot(seat: number): (world: World) => ShipInput {
     if (landing) {
       vx = (base.x - ship.x) * 1.5;
       vy = Math.abs(ship.x - base.x) < 14 && Math.abs(ship.vx) < 20 ? 25 : 0;
-    } else if (seen && !home && foe.landed) {
-      // Well above a sitting ship, to have somewhere to fall while firing.
-      const side = ship.x < foe.x ? -1 : 1;
-      vx = Math.max(-40, Math.min(40, foe.x + side * perch.x - ship.x));
-      vy = Math.max(-40, Math.min(40, foe.y - perch.y - ship.y));
     } else if (seen && !home) {
-      const d = distance(foe) || 1;
-      const closing = Math.max(-30, Math.min(30, (d - BOT.keep) * 0.6));
-      vx = ((foe.x - ship.x) / d) * closing;
-      vy = ((foe.y - ship.y) / d) * closing;
-      // Best from a little above.
-      if (ship.y > foe.y - 40) vy -= 20;
+      age += passed;
+      let at = spot && { x: foe.x + spot.x, y: foe.y + spot.y };
+      // A new one now and then, on getting there, or if the way is lost.
+      if (age > BOT.dwell || (at && (distance(at) < 20 || !clearLine(terrain, ship, at)))) {
+        spot = pickSpot(world, ship, foe);
+        age = spot ? 0 : BOT.dwell - 20;
+        at = spot && { x: foe.x + spot.x, y: foe.y + spot.y };
+      }
+      if (at) {
+        const d = distance(at) || 1;
+        vx = ((at.x - ship.x) / d) * BOT.circle;
+        vy = ((at.y - ship.y) / d) * BOT.circle;
+      } else {
+        const d = distance(foe) || 1;
+        const closing = Math.max(-30, Math.min(30, (d - BOT.keep) * 0.6));
+        vx = ((foe.x - ship.x) / d) * closing;
+        vy = ((foe.y - ship.y) / d) * closing;
+      }
     } else {
       // With nobody to chase, over to the other side's pad.
       const other = startOf(world.level, 1 - ship.team);
@@ -254,8 +301,10 @@ export function createBot(seat: number): (world: World) => ShipInput {
       vy = ((to.y - ship.y) / d) * pace;
     }
 
-    still = speed < 4 && Math.hypot(vx, vy) > 10 && !landing ? still + passed : 0;
-    hop = still > STUCK ? HOP : Math.max(0, hop - passed);
+    if (Math.hypot(vx, vy) > 10 && !landing && distance(anchor) < STUCK_WITHIN) still += passed;
+    else [still, anchor] = [0, { x: ship.x, y: ship.y }];
+    hop = Math.max(0, hop - passed);
+    if (still > STUCK) [hop, still] = [HOP, 0];
     if (hop > 0) {
       // To the side with more room; with the same both sides, towards where it wanted to go.
       vx = 30 * (Math.sign(room.right - room.left) || Math.sign(vx));

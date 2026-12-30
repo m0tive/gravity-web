@@ -145,6 +145,35 @@ describe('the bot and what is in its way', () => {
     expect(a.ship.x).toBeGreaterThan(400);
   });
 
+  it('circles an enemy the same way in a mirror, and keeps moving', () => {
+    const fights = [false, true].map((mirrored) => {
+      const { world, ship } = crossing((level) => fill(level, 250, 60, 60, 20), mirrored);
+      const foe = world.ships[1]!;
+      Object.assign(foe, { alive: true, lives: 1 });
+      const x = mirrored ? 408 : 200;
+      place(world, x, 150, 0, 0, 1);
+      return { world, ship, foe, x, bot: createBot(0), trail: [] as { x: number; y: number }[] };
+    });
+    const [a, b] = fights as [(typeof fights)[0], (typeof fights)[0]];
+    for (let t = 0; t < 20 * 60; t++) {
+      for (const { world, ship, foe, x, bot, trail } of fights) {
+        stepWorld(world, [bot(world), NO_INPUT]);
+        // The enemy hangs where it is, and is not to be harmed.
+        Object.assign(foe, { x, y: 150, vx: 0, vy: 0, shield: 100 });
+        world.status = 'playing';
+        trail.push({ x: ship.x, y: ship.y });
+      }
+      expect(Math.abs(608 - a.ship.x - b.ship.x)).toBeLessThan(2);
+      expect(Math.abs(a.ship.y - b.ship.y)).toBeLessThan(2);
+    }
+    // Never a long while in one place.
+    for (let t = 8 * 60; t < a.trail.length; t += 60) {
+      const then = a.trail.slice(t - 8 * 60, t);
+      const far = then.map((p) => Math.hypot(p.x - then[0]!.x, p.y - then[0]!.y));
+      expect(Math.max(...far)).toBeGreaterThan(30);
+    }
+  });
+
   it('sees past a crumb and not past a wall, from either side', () => {
     const level = box(200, 50);
     fill(level, 60, 0, 4, 50, Material.Dirt);
