@@ -1,11 +1,10 @@
 /**
- * A very simple opponent, for trying out a match alone: it flies about without hitting things,
+ * A very simple opponent, for trying out a match alone: it flies about without crashing,
  * looks for the nearest enemy and shoots in short bursts. Pure: its luck comes from the world.
  */
-import { clearLine, planRoute, type Route } from './botRoute.ts';
-import { GUN, SHIP } from './config.ts';
+import { clearLine, planRoute, reach, type Route } from './botRoute.ts';
+import { GUN, IMPACT, SHIP } from './config.ts';
 import { generator } from './sim/bits.ts';
-import { raycast } from './sim/terrain.ts';
 import { startOf } from './sim/spawn.ts';
 import { NO_INPUT, type Point, type Ship, type ShipInput, type World } from './types.ts';
 
@@ -18,7 +17,7 @@ const BOT = {
   keep: 110,
   /** Before the first burst at somebody just seen, and between bursts. */
   react: 80,
-  pause: 120,
+  pause: 130,
   /** Ticks of firing in a burst, and at a ship that sits (its pad mends it meanwhile). */
   burst: 30,
   longBurst: 170,
@@ -29,29 +28,57 @@ const BOT = {
   lead: 0.3,
   /** Ticks without a sight of the enemy before it tries from somewhere else. */
   search: 240,
-  /** Goes home below this much fuel (seconds) or shield, and stays until this much. */
+  /** Makes for a pad below this much fuel (seconds) or shield, and stays until this much. */
   low: { fuel: 15, shield: 30 },
   full: { fuel: 35, shield: 90 },
 };
 
 const REPLAN = 60;
+/**
+ * The bot stops as if it could slow this hard (px/s/s), and lets itself meet things at `TOUCH`,
+ * which is gentle enough to cost nothing.
+ */
+const BRAKE = 50;
+const TOUCH = IMPACT.safeSpeed - 8;
+/**
+ * A gentle meeting with a speck leaves a ship sitting on it, too slow to break through. One that
+ * has wanted to move and not moved for `STUCK` ticks hops up and on: high enough to come down fast
+ * enough to cut through.
+ */
+const STUCK = 40;
+const HOP = 45;
+/** How close it cares to come, beside, above and below (where gravity is taking it). */
+const MARGIN = { side: 3, up: 3, down: 8 };
 
-/** How far the ship could move towards (dx, dy) before touching something. */
+/** Where to rest on the nearest pad that serves this ship: its own side's, or a neutral one. */
+function nearestPad(world: World, ship: Ship): Point {
+  let best = startOf(world.level, ship.team);
+  let least = Infinity;
+  for (const pad of world.level.pads) {
+    if (pad.owner !== null && pad.owner !== ship.team) continue;
+    const at = { x: pad.x + pad.width / 2, y: pad.y - SHIP.radius };
+    const d = Math.hypot(at.x - ship.x, at.y - ship.y);
+    if (d < least) [best, least] = [at, d];
+  }
+  return best;
+}
+
+/** How far the ship could move towards (dx, dy) before meeting something that would matter. */
 function space(world: World, ship: Ship, dx: number, dy: number): number {
   const far = 100;
   let least = far;
   for (const side of [-5, 0, 5]) {
     const x = ship.x - dy * side;
     const y = ship.y + dx * side;
-    const t = raycast(world.level.terrain, x, y, x + dx * far, y + dy * far);
-    if (t !== null) least = Math.min(least, t * far);
+    const d = reach(world.level.terrain, x, y, x + dx * far, y + dy * far);
+    if (d !== null) least = Math.min(least, d);
   }
   return least - SHIP.radius;
 }
 
 /** The fastest to go towards something `room` away; negative, to back off, if already too near. */
 const safeSpeed = (room: number, margin: number): number =>
-  room < margin ? (room - margin) * 4 : Math.sqrt(60 * (room - margin));
+  room < margin ? (room - margin) * 4 : Math.sqrt(2 * BRAKE * (room - margin));
 
 /** Holds the wanted speed within what the walls either side allow. */
 function between(wanted: number, back: number, ahead: number): number {
@@ -80,12 +107,16 @@ export function createBot(seat: number): (world: World) => ShipInput {
   let patience = 0;
   let error = 0;
   let home = false;
+  /** The pad it has made up its mind to go to, while `home`. */
+  let haven: Point | null = null;
   let route: Route | null = null;
   let planned = 0;
   let goingHome = false;
   /** Where, from the enemy, it makes for: overhead, or elsewhere if that shows nothing. */
   let from = { x: 0, y: -50 };
   let unseen = 0;
+  let still = 0;
+  let hop = 0;
   /** Where it fires at a sitting ship from, changed after each burst. */
   let perch = { x: 60, y: 75 };
   const newPerch = (): void => {
@@ -134,10 +165,11 @@ export function createBot(seat: number): (world: World) => ShipInput {
       down: space(world, ship, 0, 1),
     };
     const speed = Math.hypot(ship.vx, ship.vy);
-    // Something in the way of where it is drifting: stop first, whatever it wanted.
+    // About to hit something hard enough to hurt: stop first, whatever it wanted.
     const braking =
-      speed > 15 &&
-      space(world, ship, ship.vx / speed, ship.vy / speed) < speed * 0.35 + (speed * speed) / 90;
+      speed > TOUCH &&
+      space(world, ship, ship.vx / speed, ship.vy / speed) <
+        speed * 0.25 + (speed * speed - TOUCH * TOUCH) / (2 * BRAKE);
 
     // Room for the shots as well as for the eye.
     const seen = !!foe && distance(foe) < BOT.range && clearLine(terrain, ship, foe, 4);
@@ -186,7 +218,8 @@ export function createBot(seat: number): (world: World) => ShipInput {
     // Where to fly.
     let vx: number;
     let vy: number;
-    const base = startOf(world.level, ship.team);
+    haven = home ? (haven ?? nearestPad(world, ship)) : null;
+    const base = haven ?? startOf(world.level, ship.team);
     const above = { x: base.x, y: base.y - 40 };
     // Only with nothing between: the pad may have a roof, and the roof is not the pad.
     const over = Math.abs(ship.x - base.x) < 20 && ship.y < base.y + 2;
@@ -221,8 +254,17 @@ export function createBot(seat: number): (world: World) => ShipInput {
       vy = ((to.y - ship.y) / d) * pace;
     }
 
-    vx = between(vx, safeSpeed(room.left, 10), safeSpeed(room.right, 10));
-    vy = between(vy, safeSpeed(room.up, 8), landing ? 25 : safeSpeed(room.down, 14));
+    still = speed < 4 && Math.hypot(vx, vy) > 10 && !landing ? still + passed : 0;
+    hop = still > STUCK ? HOP : Math.max(0, hop - passed);
+    if (hop > 0) {
+      // To the side with more room; with the same both sides, towards where it wanted to go.
+      vx = 30 * (Math.sign(room.right - room.left) || Math.sign(vx));
+      vy = -45;
+    }
+
+    vx = between(vx, safeSpeed(room.left, MARGIN.side), safeSpeed(room.right, MARGIN.side));
+    const floor = landing ? 25 : safeSpeed(room.down, MARGIN.down);
+    vy = between(vy, safeSpeed(room.up, MARGIN.up), floor);
     if (braking && !landing) {
       vx *= 0.2;
       vy = Math.min(vy, 0) - (ship.vy > 0 ? 10 : 0);
