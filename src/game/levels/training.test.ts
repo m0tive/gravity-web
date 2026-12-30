@@ -1,4 +1,4 @@
-/** Snow Hollow, the first map: sound, generous, and won by a beginner's version of the autopilot. */
+/** Green Hollow, the first map: sound, generous, and won by a beginner's version of the autopilot. */
 import { describe, expect, it } from 'vitest';
 import { DT, LANDING, POD_RADIUS, SHIP, TILE } from '../config.ts';
 import { CAREFUL, createPilot, SLOPPY, type PilotStyle } from '../playtest/autopilot.testing.ts';
@@ -6,7 +6,7 @@ import { createWorld, stepWorld } from '../sim/index.ts';
 import { Material, type Level } from '../types.ts';
 import { compileLevel, validateLevel } from './compile.ts';
 import { cellAt, flood } from './reach.testing.ts';
-import { SNOW_HOLLOW } from './training.ts';
+import { GREEN_HOLLOW } from './training.ts';
 
 /** Flat stretches written to be landed on: left tile, surface row and width in tiles. */
 const LEDGES: Readonly<Record<string, [number, number, number]>> = {
@@ -30,14 +30,14 @@ function fly(level: Level, style: PilotStyle) {
   return { status: world.status, seconds: world.tick * DT, lost, lowestFuel };
 }
 
-describe('snow-hollow', () => {
-  const level = compileLevel(SNOW_HOLLOW);
+describe('green-hollow', () => {
+  const level = compileLevel(GREEN_HOLLOW);
 
   it('is valid, 48 wide, tall, without turrets, and has three pods', () => {
-    expect(validateLevel(SNOW_HOLLOW)).toEqual([]);
-    expect(SNOW_HOLLOW.rows[0]).toHaveLength(48);
-    expect(SNOW_HOLLOW.rows.length).toBeGreaterThanOrEqual(70);
-    expect(SNOW_HOLLOW.rows.length).toBeLessThanOrEqual(100);
+    expect(validateLevel(GREEN_HOLLOW)).toEqual([]);
+    expect(GREEN_HOLLOW.rows[0]).toHaveLength(48);
+    expect(GREEN_HOLLOW.rows.length).toBeGreaterThanOrEqual(70);
+    expect(GREEN_HOLLOW.rows.length).toBeLessThanOrEqual(100);
     expect(level.turrets).toEqual([]);
     expect(level.pods).toHaveLength(3);
   });
@@ -75,8 +75,8 @@ describe('snow-hollow', () => {
   });
 });
 
-describe('snow-hollow, flown by the autopilot', () => {
-  const level = () => compileLevel(SNOW_HOLLOW);
+describe('green-hollow, flown by the autopilot', () => {
+  const level = () => compileLevel(GREEN_HOLLOW);
 
   it('is won by a careful pilot with fuel to spare and no free fuel', () => {
     const report = fly(level(), { ...CAREFUL, refuelBelow: 0 });

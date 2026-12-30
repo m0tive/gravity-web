@@ -227,6 +227,7 @@ export const ARENAS: readonly LevelSource[] = [
     brief: 'First to five. One nest sits high and open, the other low under cover.',
     mode: 'duel',
     seed: 53,
+    theme: 'meadow',
     rows: [
       '################################################',
       '#++++++++++++++++++++++++++++++++++++++++++++++#',

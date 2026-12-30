@@ -3,15 +3,15 @@ import type { LevelSource } from '../types.ts';
 /**
  * The first map: three caverns, one under the other, for learning to fly one thing at a time.
  * Take off with room to hover, hop to the mound for a pod, sink to the fuel pad and carry the
- * second pod back up, then dig through a thin wall of snow (or fly over it) for the third.
+ * second pod back up, then dig through a thin wall of earth (or fly over it) for the third.
  */
-export const SNOW_HOLLOW: LevelSource = {
-  id: 'snow-hollow',
-  name: 'Snow Hollow',
+export const GREEN_HOLLOW: LevelSource = {
+  id: 'green-hollow',
+  name: 'Green Hollow',
   brief: 'No guns down here. Bring all three pods home, and set down gently.',
   mode: 'solo',
   seed: 11,
-  theme: 'arctic',
+  theme: 'meadow',
   rows: [
     '################################################',
     '#++++++++++++++++++++++++++++++++++++++++++++++#',
