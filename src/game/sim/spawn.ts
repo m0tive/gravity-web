@@ -74,6 +74,10 @@ export function spawnShip(world: World, ship: Ship): void {
     cargo: 0,
     gunCooldown: 0,
     bombCooldown: 0,
+    carved: false,
+    wallX: 0,
+    wallY: 0,
+    grindIn: 0,
     strandedFor: 0,
   } satisfies Partial<Ship>);
 }

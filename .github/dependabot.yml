@@ -7,7 +7,7 @@ updates:
       interval: monthly
     # Brand-new releases are the riskiest (bugs, supply-chain attacks): wait a few days.
     cooldown:
-      default-days: 5
+      default-days: 7
     groups:
       # One PR a month for everything non-breaking; majors still get their own PRs.
       minor-and-patch:
@@ -23,6 +23,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

@@ -1,5 +1,5 @@
 import { Material, type Terrain } from '../types.ts';
-import { noteDug } from './digLog.ts';
+import { markDirty, noteDug } from './digLog.ts';
 
 export function materialAt(terrain: Terrain, x: number, y: number): Material {
   const cx = Math.floor(x);
@@ -10,6 +10,12 @@ export function materialAt(terrain: Terrain, x: number, y: number): Material {
 
 export const isSolid = (terrain: Terrain, x: number, y: number): boolean =>
   materialAt(terrain, x, y) !== Material.Empty;
+
+/** Rock or metal: what nothing digs. */
+export const isHard = (terrain: Terrain, x: number, y: number): boolean => {
+  const material = materialAt(terrain, x, y);
+  return material === Material.Rock || material === Material.Metal;
+};
 
 /** Removes the dirt whose cell centre lies within r. Returns whether anything was removed. */
 export function digCircle(terrain: Terrain, x: number, y: number, r: number): boolean {
@@ -73,4 +79,17 @@ export function raycast(
     }
   }
   return null;
+}
+
+/** Removes what the ships have ploughed. A cell that two of them cut goes once. */
+export function digCells(terrain: Terrain, indices: readonly number[]): boolean {
+  const gone: number[] = [];
+  for (const i of indices) {
+    if (terrain.cells[i] !== Material.Dirt) continue;
+    terrain.cells[i] = Material.Empty;
+    gone.push(i);
+    if (terrain.log) noteDug(terrain.log, i);
+  }
+  markDirty(terrain, gone, terrain.width);
+  return gone.length > 0;
 }

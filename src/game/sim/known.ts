@@ -57,11 +57,11 @@ function stir(world: World, random: () => number): void {
 
 /** The answers. They change whenever the rules or a map do; check another engine when they do. */
 export const KNOWN: Record<string, string> = {
-  duel: 'ssnqvy 345f1p g7p0u4 17u0cp2 ccpste 1uj715v 9nmtgv 1r4zj7n urh5mr yug1wl whdd0x 1lic9fa 560ejb e2s5iq 15x5145',
+  duel: '1vwnu76 143ni2y 1rof3l5 1j3mlw7 1apk529 1lumsbq 124w8s 1sepdqf erm40t 1rwplm0 1secn50 r8n7iu npbi2z 2qmqix 1bhxgfr',
   'two against two':
-    '10uxsdj 862u2n gvcsqd 1qb9g3p 89nljw 1up0inn ioghrg 5xahsd 11nw8a0 1aj75dw ara02w 40e2vp nsin7m qwm0zv po0cc3',
+    'tqhkwz b526sr 1bufcke 1ctwuj2 160y0ps 1srauty 1tgjm4s ia061e 1vos0f9 1uv2t70 1y5vpib 1dffsxm 1xh0csp 1n81pmc yid9we',
   turrets:
-    '1po6s6n m27wwv 1ok7yi1 1mjidid 1nc3bd7 1bdhixo ddqyj4 6ral3a mbbsam wk1m85 1wxs993 6sqatj 44qcm4 14sungq 11dmhz',
+    '1qvswpg 1bsu8mi u9mcc9 7eqk7y 10nc70n 8qq1hw gxnsar y0p591 1soggzi 1gksu83 qe4s10 v20slz 5p7xd1 111gh7y rp3r46',
 };
 
 /** One hash every 100 steps, folded into one string. Yields now and then, to share the thread. */

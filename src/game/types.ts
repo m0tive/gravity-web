@@ -142,6 +142,19 @@ export interface Ship {
   bombCooldown: number;
   /** Solo: ships left including this one. Duel: Infinity, or 0 once the player has left. */
   lives: number;
+  /**
+   * Has dug its way into dirt and is not yet well clear of it: dirt counts only where its outline
+   * touches, not its circle. See sim/print.ts.
+   */
+  carved: boolean;
+  /**
+   * The way into the surface it last dug in by (a unit vector, or zero if the engine drove it):
+   * what speed into that is judged by.
+   */
+  wallX: number;
+  wallY: number;
+  /** Seconds until ploughing may make itself heard again. */
+  grindIn: number;
   /** Seconds spent dry, at rest and off any pad. On the ship so that a copied World keeps it. */
   strandedFor: number;
 }
@@ -205,6 +218,8 @@ export type GameEvent =
   | { type: 'impact'; kind: ShotKind; owner: number; x: number; y: number; dug: boolean }
   /** The ship hit terrain. */
   | { type: 'bump'; player: number; x: number; y: number; damage: number; dug: boolean }
+  /** The ship is ploughing through dirt. (x, y) is where it digs. A few a second at most. */
+  | { type: 'plough'; player: number; x: number; y: number }
   | { type: 'shipHit'; player: number; x: number; y: number }
   | { type: 'shipLost'; player: number; x: number; y: number; dug: boolean; cause: LossCause }
   | { type: 'respawn'; player: number; x: number; y: number }

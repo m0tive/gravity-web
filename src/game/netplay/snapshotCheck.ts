@@ -2,7 +2,17 @@
  * Checks that a snapshot from another phone is one the game could have produced, so that a bad one
  * can't freeze the page, fill its memory or make up a result.
  */
-import { BOMB, DT, DUEL_KILLS, FRAGMENT, GUN, SHIP, TEAM_KILLS, TURRET } from '../config.ts';
+import {
+  BOMB,
+  DT,
+  DUEL_KILLS,
+  FRAGMENT,
+  GUN,
+  PLOUGH,
+  SHIP,
+  TEAM_KILLS,
+  TURRET,
+} from '../config.ts';
 import type { WorldData } from '../sim/index.ts';
 import { STRANDED_TIME } from '../sim/ship.ts';
 import { ACQUIRE_DELAY } from '../sim/turrets.ts';
@@ -83,6 +93,10 @@ function shapes(world: World, tick: number) {
     cargo: whole(0, world.pods.length),
     gunCooldown: range(0, GUN.cooldown),
     bombCooldown: range(0, BOMB.cooldown),
+    carved: bool,
+    wallX: range(-1, 1),
+    wallY: range(-1, 1),
+    grindIn: range(0, PLOUGH.every),
     // -1 is endless; 0 is a player who has left.
     lives: oneOf(-1, 0),
     // It may go on counting in the ticks after the game has ended.

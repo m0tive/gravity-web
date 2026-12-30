@@ -15,12 +15,14 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - **Full screen** (menu line, iPhone home screen note, manifest and icons) is built, and works in Firefox on a phone.
   - **To check on a phone:** Chrome and Firefox on Android: does "Full screen: on" hide both bars, and do Start, Resume and Restart go back in? Turn the phone while in it. With thumbs on the controls, does an edge swipe leave by accident, and is the game then paused? iPad: the same, with the swipe down and the close button. iPhone, Safari and Chrome: add to the Home Screen from the note, open it there: no bars, gauges and buttons clear of the notch, icon right. A laptop: one Escape press ends up paused.
 - **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
+  - **To feel for on a phone (the ship digs):** does a stray pixel still annoy when met slowly? Does a crash into dirt read as a crash (a thud and shake, no crater)? Do scrapes along walls feel gentle? Is half a second of BURN into a wall (about 15 shield) forgivable? Is the crawl right? Is the grinding too much? Do turret misses wear cover away too fast?
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the in-game menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
 
 - **The reset during a bot game** (mid-flight, third or fourth game, in the Claude app's viewer). The debug log is built for it: when it happens again, press "Share log" on the title screen before reloading twice.
   - **To check in the viewer:** does "Share log" say "Log copied" or show the box; does the log after a reload list the earlier run.
 
 ## Next
+- **Repository settings for security** (owner, on GitHub): require the `ci` and `security-lint` checks on `main`, turn on secret scanning with push protection and Dependabot alerts, require actions pinned to a full commit SHA.
 - **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
   1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
@@ -32,7 +34,6 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
 - Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
-- Try: pushing into dirt digs it and costs shield, as in Gravity Force 2, so you can force your way through.
 - More worlds, one palette and a few decorations each.
 - Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.
 - Later:

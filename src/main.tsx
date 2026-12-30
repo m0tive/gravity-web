@@ -14,8 +14,11 @@ if (!root) throw new Error('Root element #root not found');
 
 installPixelFont();
 
-// A console on the phone, only when asked for.
-if (DEBUG) void import('eruda').then((eruda) => eruda.default.init());
+// A console on the phone, only when asked for. It needs inline styles and `eval`, which the built
+// page's Content-Security-Policy refuses (scripts/csp.ts), so it comes up only where there is none.
+if (DEBUG && !document.querySelector('meta[http-equiv="Content-Security-Policy"]')) {
+  void import('eruda').then((eruda) => eruda.default.init());
+}
 
 const router = createHashRouter(routes);
 trackHistory(router);
