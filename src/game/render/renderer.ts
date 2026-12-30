@@ -15,13 +15,13 @@ import { BLAST_FRAME, Effects, rampsFor } from './effects.ts';
 import { computeLayout, type Layout } from './layout.ts';
 import { drawYou } from './marker.ts';
 import { hash } from './noise.ts';
-import { ROCK_TILE } from './paint.ts';
+import { outsideRock } from './paint.ts';
 import { C, padColour, playerColour } from './palette.ts';
 import { MAX_PARTICLES } from './particles.ts';
 import { headingIndex, SHIP_REACH, shipFeet } from './shipArt.ts';
 import { ARROW_SIZE, canvasOf, createSprites, POD_SIZE, TURRET_SIZE } from './sprites.ts';
 import { createTerrainLayer, isSolid } from './terrainLayer.ts';
-import { themeOf } from './themes.ts';
+import { themeOf, type Theme } from './themes.ts';
 import { planViews } from './view.ts';
 
 export interface Renderer {
@@ -56,10 +56,10 @@ function lerpAngle(a: number, b: number, t: number) {
 }
 
 /** What lies beyond the map: it counts as rock, so it looks like rock. */
-function outsideTile(): HTMLCanvasElement {
+function outsideTile(theme: Theme): HTMLCanvasElement {
   const { canvas, ctx } = canvasOf(16, 16);
   const image = ctx.createImageData(16, 16);
-  new Uint32Array(image.data.buffer).set(ROCK_TILE);
+  new Uint32Array(image.data.buffer).set(outsideRock(theme));
   ctx.putImageData(image, 0, 0);
   return canvas;
 }
@@ -97,7 +97,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
   const layer = createTerrainLayer(terrain, pads, theme);
   const sprites = createSprites(Math.max(1, world.ships.length), theme);
   const ramps = rampsFor(theme);
-  const outsidePattern = ctx.createPattern(outsideTile(), 'repeat')!;
+  const outsidePattern = ctx.createPattern(outsideTile(theme), 'repeat')!;
   const decor: Decor[] = findDecor(terrain, theme, [...world.turrets, ...world.pods]);
   let effects = new Effects();
   const plan = planViews(mode, own?.seat ?? null);
@@ -159,14 +159,15 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
 
   /** An upright post at each end of a pad with a lamp on it, the lamps taking turns. */
   function drawPads() {
+    const [lit, shaded] = theme.steel ?? [C.ice, C.azure];
     const on = Math.floor(time * 2.2) % 2 === 0;
     for (const pad of pads) {
       const colour = padColour(pad.owner);
       const y = Math.round(pad.y);
       for (const [end, x] of [pad.x, pad.x + pad.width - 2].entries()) {
-        ctx.fillStyle = C.ice;
+        ctx.fillStyle = lit;
         ctx.fillRect(x, y - 5, 1, 5);
-        ctx.fillStyle = C.azure;
+        ctx.fillStyle = shaded;
         ctx.fillRect(x + 1, y - 5, 1, 5);
         ctx.fillStyle = on === (end === 0) ? colour.main : colour.dark;
         ctx.fillRect(x - 1, y - 8, 4, 3);

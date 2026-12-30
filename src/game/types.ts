@@ -48,7 +48,7 @@ export interface LevelSource {
   /** The right half is the left half seen in a mirror, rough edges and all (compile.ts). */
   mirror?: boolean;
   /** Defaults to 'alien'. */
-  theme?: 'alien' | 'arctic';
+  theme?: 'alien' | 'arctic' | 'meadow';
   rows: string[];
 }
 
@@ -81,7 +81,7 @@ export interface Level {
   brief: string;
   mode: Mode;
   gravity: number;
-  theme: 'alien' | 'arctic';
+  theme: 'alien' | 'arctic' | 'meadow';
   terrain: Terrain;
   pads: PadDef[];
   /** Start position (ship centre, resting on a pad) per team. Two ships of a team start beside it. */

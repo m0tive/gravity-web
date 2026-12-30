@@ -14,6 +14,12 @@ export interface Theme {
   plant: readonly string[];
   /** Hang from ceilings, top row inside the ground. 'd', 'm', 'l', 'r' are the four tones. */
   drips: readonly (readonly string[])[];
+  /** Grass on ground that faces up, and ragged roots under ceilings, as the cave was first made. */
+  grass?: { blade: string; shade: string };
+  /** Rock is laid as bricks, not cut as blocks. */
+  bricks?: { lit: string; face: string; joint: string };
+  /** Pads and girders, lightest first; blue steel if not said. */
+  steel?: readonly [string, string, string, string];
 }
 
 const ALIEN: Theme = {
@@ -104,6 +110,69 @@ const ARCTIC: Theme = {
   ],
 };
 
-export const THEMES: Readonly<Record<Level['theme'], Theme>> = { alien: ALIEN, arctic: ARCTIC };
+const MEADOW: Theme = {
+  dark: C.earthDark,
+  main: C.earth,
+  light: C.orangeDark,
+  rim: C.clay,
+  // Dark earth, finely speckled.
+  ground: [
+    '++++#+++++.+++++',
+    '+.++++++*++++#++',
+    '++++.+#++++.++++',
+    '+*+++++++++++++.',
+    '+++++#+++.++*+++',
+    '.++.+++++++++++#',
+    '++++++*++#+++.++',
+    '+#++.+++++++++++',
+    '+++++++.+++#++*+',
+    '++*++++++++++.++',
+    '#++++.++*++++++#',
+    '++++#++++++.++++',
+    '+.+++++++#++++++',
+    '++++*++.++++*+.+',
+    '+#++++++++++++++',
+    '++++.++#+++.++#+',
+  ],
+  // An old flat-crowned tree, after a bonsai.
+  plant: [
+    '.........ggggggg...........',
+    '......ggggggggggggg........',
+    '.....GGGGGGtGGGGGG.........',
+    '............tt.............',
+    '.............t..ggggg......',
+    '..ggggg......tgggggggggg...',
+    'gggggggggg...tGGGGtGGGGGG..',
+    '.GGGGtGGG....tt..tt........',
+    '.....tt......tt.tt.........',
+    '......ttt....tttt..........',
+    '........ttt..ttt...gggggg..',
+    '..........ttttt..gggggggggg',
+    '...........tttttttGGGtGGGG.',
+    '............tttttttttt.....',
+    '...........ttt.............',
+    '..........ttt..............',
+    '..........ttt..............',
+    '..........ttt..............',
+    '...........ttt.............',
+    '...........ttt.............',
+    '..........tttt.............',
+    '........tttttttt...........',
+  ],
+  // Longer roots among the short ones.
+  drips: [
+    ['mmmmmmm', 'dmmlmmd', '.ml.mm.', '.m..m..', '.l..ml.', '.m...m.', 'm....l.', 'l......'],
+    ['mmmmm', '.mlm.', '.m.l.', 'l..m.', '...l.'],
+  ],
+  grass: { blade: C.green, shade: C.greenDark },
+  bricks: { lit: C.silver, face: C.grey, joint: C.slate },
+  steel: [C.white, C.silver, C.grey, C.slate],
+};
+
+export const THEMES: Readonly<Record<Level['theme'], Theme>> = {
+  alien: ALIEN,
+  arctic: ARCTIC,
+  meadow: MEADOW,
+};
 
 export const themeOf = (name: Level['theme'] | undefined): Theme => THEMES[name ?? 'alien'];
