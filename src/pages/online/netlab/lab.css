@@ -1,0 +1,52 @@
+/* The connection test; goes with `net/netlab/`. */
+.lab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px 24px;
+}
+
+.lab-column {
+  width: min(20rem, 100%);
+}
+
+.lab form .menu,
+.lab-column .menu,
+.lab ul.menu.lab-column {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.lab-outcomes {
+  font-size: 0.9rem;
+}
+
+.lab-ok {
+  color: var(--green);
+}
+
+.lab-no {
+  color: var(--muted);
+}
+
+.online .lab-verdict {
+  color: var(--yellow);
+}
+
+.lab-result {
+  width: 100%;
+  font: 12px var(--mono);
+}
+
+.lab .menu :disabled {
+  color: var(--muted);
+}
+
+/* A phone on its side: a smaller code, so that the page needs no scrolling while it waits. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .lab .qr {
+    width: calc(var(--modules) * 3px);
+  }
+}

@@ -13,7 +13,7 @@ These decisions came after the plan below and win where they differ.
 - When two guests can't reach each other but both reach the host, the host passes their inputs on.
 - Without our own server, "full" is answered by the host's page, and a wrong and an expired code get the same message. Rejoining is not in the first version: a player who is gone too long is out, and the match carries on without them.
 - **The game data runs on its own channel** (`ordered: false, maxRetransmits: 0`) beside PeerJS's reliable one.
-- **Never ask for the microphone.**
+- **Never ask for the microphone** in the game. The one exception is a button in the throwaway connection test (`#/netlab`), as an experiment only.
 
 ### Rules of 2v2
 

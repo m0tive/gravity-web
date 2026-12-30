@@ -66,6 +66,9 @@ export default function CheckPage() {
         )}
       </div>
       <ul className="menu" ref={menu} data-menu>
+        <Line tone="cyan" onClick={() => void navigate('/netlab')}>
+          Connection test
+        </Line>
         <Line tone="yellow" onClick={back}>
           Back
         </Line>
