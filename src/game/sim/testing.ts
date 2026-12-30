@@ -27,6 +27,7 @@ export function box(width = 300, height = 300, overrides: Partial<Level> = {}): 
     starts: [{ x: width / 2, y: height / 2 }],
     turrets: [],
     pods: [],
+    crates: [],
     ...overrides,
   };
   return level;

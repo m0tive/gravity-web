@@ -57,9 +57,9 @@ function stir(world: World, random: () => number): void {
 
 /** The answers. They change whenever the rules or a map do; check another engine when they do. */
 export const KNOWN: Record<string, string> = {
-  duel: '1vwnu76 143ni2y 1rof3l5 1j3mlw7 1apk529 1lumsbq 124w8s 1sepdqf erm40t 1rwplm0 1secn50 r8n7iu npbi2z 2qmqix 1bhxgfr',
+  duel: 'fxhuew 119g7v4 cgmsmh w6ssno 142g3h1 x8yy2k 28xhnf 1xr6aqx 1fs1mz9 kq9kse s479x9 1f1zn03 11xxsc 10sy566 yz5lip',
   'two against two':
-    'tqhkwz b526sr 1bufcke 1ctwuj2 160y0ps 1srauty 1tgjm4s ia061e 1vos0f9 1uv2t70 1y5vpib 1dffsxm 1xh0csp 1n81pmc yid9we',
+    'nyb7vc j9jzjd 13e7xvs d2oono qstqla 1sj5mjo 1bxt5qy exl2up 1991872 13d4fnb 14stwvh xjdt9d 1hj0suh mgspsf 18fscld',
   turrets:
     '1qvswpg 1bsu8mi u9mcc9 7eqk7y 10nc70n 8qq1hw gxnsar y0p591 1soggzi 1gksu83 qe4s10 v20slz 5p7xd1 111gh7y rp3r46',
 };

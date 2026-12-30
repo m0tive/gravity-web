@@ -9,7 +9,10 @@ import { createWorld, hashWorld, startRecording, stepWorld } from './index.ts';
 import { randomPilots } from './known.ts';
 
 const compiled = compileLevel(findArena('the-bowl-duel')!);
-const dustUp = compileLevel(findArena('dust-up')!);
+// No arena is a mirror image of itself, so the sides are tried on ones made so.
+const [evenBowl, evenDustUp] = ['the-bowl-duel', 'dust-up'].map((id) =>
+  compileLevel({ ...findArena(id)!, mirror: true }),
+) as [Level, Level];
 
 /** A fresh copy of an arena, quicker than compiling it again. */
 function start(players: number, level: Level = compiled): World {
@@ -111,10 +114,10 @@ const mirrorInput = (input: ShipInput): ShipInput => ({
 });
 
 test.each([
-  ['the Bowl', compiled, 2],
-  ['the Bowl', compiled, 4],
-  ['Dust Up', dustUp, 2],
-  ['Dust Up', dustUp, 4],
+  ['the Bowl', evenBowl, 2],
+  ['the Bowl', evenBowl, 4],
+  ['Dust Up', evenDustUp, 2],
+  ['Dust Up', evenDustUp, 4],
 ])('sides: %s, %i ships mirrored stay mirrored', (_, level, players) => {
   const max = FRAGMENT.max;
   // Explosions throw fragments at random angles, which no mirror can follow.

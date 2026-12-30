@@ -50,6 +50,11 @@ export interface LevelSource {
   /** Defaults to 'alien'. */
   theme?: 'alien' | 'arctic' | 'meadow';
   rows: string[];
+  /**
+   * Spots for weapon crates, in tiles (x is the column, y the row, from 0). Nothing uses them
+   * yet: special weapons come later.
+   */
+  crates?: Point[];
 }
 
 export interface PadDef {
@@ -88,6 +93,8 @@ export interface Level {
   starts: Point[];
   turrets: TurretDef[];
   pods: Point[];
+  /** Middles of the weapon crate spots, in pixels. Not drawn, and nothing uses them yet. */
+  crates: Point[];
 }
 
 export interface ShipInput {

@@ -5,34 +5,24 @@ import { raycast } from '../sim/terrain.ts';
 import { Material, NO_INPUT, type Point, type Terrain } from '../types.ts';
 import { ARENAS, findArena } from './arenas.ts';
 import { compileLevel, findLevel } from './index.ts';
-import { cellAt, shortestWay } from './reach.testing.ts';
+import { cellAt, disc, flood, shortestWay } from './reach.testing.ts';
+import { GREEN_HOLLOW } from './training.ts';
 
-const mirrored = ARENAS.filter((a) => a.mirror);
-
-test('every arena is a mirror image but Eyrie, whose bases are one high and one low', () => {
-  expect(ARENAS.filter((a) => !a.mirror).map((a) => a.id)).toEqual(['eyrie']);
-});
-
-test.each(mirrored.map((a) => [a.name, a.id]))('%s is its own mirror image', (name, id) => {
-  const level = compileLevel(findArena(id)!);
-  const { width, height, cells } = level.terrain;
-  expect([level.name, width]).toEqual([name, 768]);
-  let different = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (cells[y * width + x] !== cells[y * width + width - 1 - x]) different++;
+test.each(['the-bowl-duel', 'dust-up', 'snow-wall'])(
+  '%s: the pads mirror each other, though the caves round them differ a little',
+  (id) => {
+    const level = compileLevel(findArena(id)!);
+    const { width } = level.terrain;
+    const [left, right] = level.pads;
+    expect(right).toEqual({ ...left, x: width - left!.x - left!.width, owner: 1 });
+    expect(left!.owner).toBe(0);
+    expect(level.starts[1]).toEqual({ x: width - level.starts[0]!.x, y: level.starts[0]!.y });
+    // Any other pad belongs to nobody and lies across the middle.
+    for (const pad of level.pads.slice(2)) {
+      expect([pad.owner, pad.x + pad.width / 2]).toEqual([null, width / 2]);
     }
-  }
-  expect(different).toBe(0);
-  const [left, right] = level.pads;
-  expect(right).toEqual({ ...left, x: width - left!.x - left!.width, owner: 1 });
-  expect(left!.owner).toBe(0);
-  expect(level.starts[1]).toEqual({ x: width - level.starts[0]!.x, y: level.starts[0]!.y });
-  // Any other pad belongs to nobody and lies across the middle.
-  for (const pad of level.pads.slice(2)) {
-    expect([pad.owner, pad.x + pad.width / 2]).toEqual([null, width / 2]);
-  }
-});
+  },
+);
 
 test('Dust Up keeps its pad in the middle', () => {
   expect(compileLevel(findArena('dust-up')!).pads).toHaveLength(3);
@@ -113,10 +103,111 @@ test.each([
   }
 });
 
-test('Snow Wall has no steel inside', () => {
-  const { rows } = findArena('snow-wall')!;
-  for (const row of rows.slice(1, -1)) expect(row.slice(1, -1)).not.toContain('#');
+/** The ground with all that can be dug taken away: what is left stops any ship. */
+const dugOut = (t: Terrain): Terrain => ({
+  ...t,
+  cells: t.cells.map((m) => (m === Material.Dirt ? Material.Empty : m)),
 });
+
+/** A copy with rock across the columns given, over every row outside [from, to). */
+function shut(t: Terrain, left: number, right: number, from: number, to: number): Terrain {
+  const cells = t.cells.slice();
+  for (let y = 0; y < t.height; y++) {
+    if (y >= from * TILE && y < to * TILE) continue;
+    cells.fill(Material.Rock, y * t.width + left * TILE, y * t.width + right * TILE);
+  }
+  return { ...t, cells };
+}
+
+const joined = (t: Terrain, a: Point, b: Point, digging: boolean) =>
+  flood(t, above(a, 4), SHIP.radius, digging).some(
+    (p) => Math.hypot(p.x - b.x, p.y - (b.y - 4)) < 6,
+  );
+
+test.each(ARENAS.map((a) => a.id))('%s: digging is a short cut, but never a straight one', (id) => {
+  const { terrain, starts } = compileLevel(findArena(id)!);
+  const [a, b] = starts as [Point, Point];
+  const soft = dugOut(terrain);
+  const rock = raycast(soft, a.x, a.y - 4, b.x, b.y - 4);
+  expect(rock).not.toBeNull();
+  const open = shortestWay(terrain, above(a, 4), above(b, 4), SHIP.radius + 1);
+  const dug = shortestWay(soft, above(a, 4), above(b, 4), SHIP.radius + 1);
+  expect(dug).toBeLessThan(0.8 * open);
+});
+
+describe('the wall of Snow Wall', () => {
+  const { terrain, starts } = compileLevel(findArena('snow-wall')!);
+  const [a, b] = starts as [Point, Point];
+  /** The columns the wall leans about in; it stands between rows 12 and the floor. */
+  const [left, right] = [16, 32];
+
+  test('has rock all through its lower half: no mining across by the pads, or under', () => {
+    expect(joined(shut(terrain, left, right, 37, 67), a, b, true)).toBe(false);
+  });
+
+  test.each([
+    ['high', 19, 24, 21],
+    ['low', 30, 36, 33],
+  ])('can be shot through at the %s weak point', (_, from, to, row) => {
+    const only = shut(terrain, left, right, from, to);
+    expect(joined(only, a, b, true)).toBe(true);
+    expect(joined(only, a, b, false)).toBe(false);
+    let snow = 0;
+    for (let x = left * TILE; x < right * TILE; x++) {
+      const material = cellAt(terrain, x, row * TILE + TILE / 2);
+      expect(material).not.toBe(Material.Rock);
+      if (material === Material.Dirt) snow++;
+    }
+    // Two or three shots' worth.
+    expect(snow).toBeGreaterThan(0);
+    expect(snow).toBeLessThanOrEqual(3 * TILE);
+  });
+});
+
+describe.each([...ARENAS, GREEN_HOLLOW].map((s) => [s.id, s] as const))(
+  '%s: weapon crate spots',
+  (_, source) => {
+    const level = compileLevel(source);
+    const { terrain, starts, crates } = level;
+    const soft = dugOut(terrain);
+
+    test('are one or two, each resting somewhere with room for a ship', () => {
+      expect(crates.length).toBeGreaterThanOrEqual(1);
+      expect(crates.length).toBeLessThanOrEqual(2);
+      for (const crate of crates) {
+        for (const [dx, dy] of disc(SHIP.radius)) {
+          expect(cellAt(terrain, crate.x + dx, crate.y + dy)).toBe(Material.Empty);
+        }
+        expect(sees(terrain, crate, { x: crate.x, y: crate.y + TILE })).toBe(false);
+      }
+    });
+
+    test('can be reached from every start, about equally far', () => {
+      // By air where both can, and otherwise through what can be dug.
+      const ways = crates.map((crate) => {
+        const through = (t: Terrain) =>
+          starts.map((s) => shortestWay(t, above(s, 4), crate, SHIP.radius + 1));
+        const open = through(terrain);
+        return open.every((way) => way < Infinity) ? open : through(soft);
+      });
+      for (const way of ways.flat()) expect(way).toBeLessThan(Infinity);
+      if (starts.length < 2) return;
+      // A pair may have one nearer each, so the nearest are held against each other, and so on.
+      const [first, second] = [0, 1].map((i) => ways.map((w) => w[i]!).sort((x, y) => x - y));
+      first!.forEach((way, i) => {
+        expect(Math.abs(way - second![i]!) / Math.max(way, second![i]!)).toBeLessThan(0.12);
+      });
+    });
+  },
+);
+
+test.each([...ARENAS, GREEN_HOLLOW].map((s) => [s.id, s] as const))(
+  '%s has rock inside its border',
+  (_, source) => {
+    const inside = source.rows.slice(1, -1).map((row) => row.slice(1, -1));
+    expect(inside.join('').split('#').length - 1).toBeGreaterThanOrEqual(20);
+  },
+);
 
 describe('Eyrie, which is not a mirror image', () => {
   const level = compileLevel(findArena('eyrie')!);

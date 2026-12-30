@@ -28,8 +28,8 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
   3. Two maps, one per world, tall and 48 tiles wide like `first-descent`, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
   4. Later, with gamepads: two players at once, and a tournament of duels.
-- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
-  1. The slot itself, with its gauge and pickups, and the bomb moved into it.
+- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. The arenas and Green Hollow already mark one or two crate spots (`level.crates`); a crate there gives a semi-random weapon. In this order:
+  1. The slot itself, with its gauge, and crates drawn and picked up at the marked spots; the bomb moved into the slot.
   2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
@@ -48,6 +48,6 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
 - `green-hollow`, the first single player map, drawn for learning to fly, and four arenas of their own (DESIGN.md §6).
-- **To try by hand:** is Green Hollow easy enough for someone who has never flown (the autopilot takes about two minutes and lands with a third of a tank); is the snow wall worth digging; do both ends of Eyrie feel as good to people as to the bot, also once ships dig by flying into the ground. Dust Up and Snow Wall: the bot seldom sinks a ship that sits on its pad there.
-- **The bot is not the same left and right:** on Snow Wall, a mirror image, the left side won 60% of 200 matches between two bots. The cause is not found; its route search breaking ties in grid order is a guess. It also can come to rest against a wall's bump and hover there for a minute.
+- **To try by hand:** is Green Hollow easy enough for someone who has never flown (the autopilot takes about two minutes and lands with a third of a tank); are the Snow Wall's two weak places easy to find, and worth digging; do the rock lumps read as ground or as machinery; do both ends of Eyrie feel as good to people as to the bot. Dust Up and Snow Wall: the bot seldom sinks a ship that sits on its pad there.
+- **The bot treats left and right alike** since its route search stopped taking the leftmost of two equal ways. It can still come to rest against a wall's bump and hover there for a minute.
 - `first-descent` redrawn as a tall map, 48 by 132 tiles, after Gravity Power, with the zoom to match: digging is a real shortcut, a turret guards the third pod.
