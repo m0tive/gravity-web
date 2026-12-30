@@ -1,7 +1,18 @@
 /** Tiny hand-made levels for the sim tests. */
 import { SHIP } from '../config.ts';
-import { Material, NO_INPUT, type Level, type ShipInput, type World } from '../types.ts';
+import {
+  Material,
+  NO_INPUT,
+  type Level,
+  type Ship,
+  type ShipInput,
+  type Terrain,
+  type World,
+} from '../types.ts';
+import { deepestContact, isFree } from './collide.ts';
+import { printHits } from './print.ts';
 import { stepWorld } from './step.ts';
+import { isHard } from './terrain.ts';
 
 export function box(width = 300, height = 300, overrides: Partial<Level> = {}): Level {
   const level: Level = {
@@ -61,4 +72,14 @@ export function place(world: World, x: number, y: number, vx = 0, vy = 0, player
   const ship = world.ships[player]!;
   Object.assign(ship, { x, y, vx, vy, landed: false, landedOn: null, grace: 0 });
   return ship;
+}
+
+/**
+ * What a live ship is sure of: no rock or metal inside its circle, and either no dirt inside it or
+ * none under the outline as drawn.
+ */
+export function clearOfGround(terrain: Terrain, ship: Ship): boolean {
+  const r = SHIP.radius - 0.05;
+  if (deepestContact(terrain, ship.x, ship.y, r, isHard)) return false;
+  return isFree(terrain, ship.x, ship.y, r) || !printHits(terrain, ship, ship.x, ship.y);
 }

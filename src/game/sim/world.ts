@@ -38,6 +38,10 @@ function newShip(world: World, player: number): Ship {
     gunCooldown: 0,
     bombCooldown: 0,
     lives: world.level.mode === 'solo' ? SOLO_LIVES : Infinity,
+    carved: false,
+    wallX: 0,
+    wallY: 0,
+    grindIn: 0,
     strandedFor: 0,
   };
 }

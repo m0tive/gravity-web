@@ -3,6 +3,7 @@ import { SHIP } from '../config.ts';
 import type { Ship, World } from '../types.ts';
 import { isFree } from './collide.ts';
 import { hypot } from './math.ts';
+import { fitsPrint } from './print.ts';
 
 const SHIP_BOUNCE = 0.6;
 
@@ -71,7 +72,9 @@ export function collideShips(world: World): void {
     const x = ship.x + total(knock.x);
     const y = ship.y + total(knock.y);
     const moved = x !== ship.x || y !== ship.y;
-    if (moved && isFree(world.level.terrain, x, y, SHIP.radius)) {
+    const { terrain } = world.level;
+    const fits = ship.carved ? fitsPrint(terrain, ship, x, y) : isFree(terrain, x, y, SHIP.radius);
+    if (moved && fits) {
       ship.x = x;
       ship.y = y;
     }

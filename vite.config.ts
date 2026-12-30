@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { contentSecurityPolicy } from './scripts/csp.ts';
 
 function commit(): string {
   const sha = process.env.GITHUB_SHA;
@@ -17,7 +18,7 @@ function commit(): string {
 // https://vite.dev/config/
 export default defineConfig({
   base: '/gravity-web/',
-  plugins: [react()],
+  plugins: [react(), contentSecurityPolicy()],
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __COMMIT__: JSON.stringify(commit()),

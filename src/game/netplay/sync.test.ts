@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { agree, createRig, straight, type Link, type RigOptions } from './rig.testing.ts';
+import { Material } from '../types.ts';
+import { fill } from '../sim/testing.ts';
+import { agree, arena, createRig, straight, type Link, type RigOptions } from './rig.testing.ts';
 
 /** Runs 20 s of fighting and holds every confirmed tick against a straight run. */
 function match(name: string, options: RigOptions & { stalls?: boolean }) {
@@ -11,6 +13,9 @@ function match(name: string, options: RigOptions & { stalls?: boolean }) {
     phones,
     Math.max(...phones.map((p) => p.net.confirmed())),
     options.seed,
+    {},
+    undefined,
+    options.level,
   );
   expect(agree(phones, expected)).toBeGreaterThanOrEqual(phones.length * 8);
   const stats = phones.map((p) => p.net.stats());
@@ -62,4 +67,19 @@ test.each([
   ['4p uneven', uneven],
 ])('%s', (name, link) => {
   match(name, { players: 4, link, seed: 5 });
+});
+
+/** The small cave with dirt all about the pads, so that the ships are for ever digging. */
+function buried() {
+  const level = arena();
+  fill(level, 0, 140, 320, 60, Material.Dirt);
+  return level;
+}
+
+test('2p, much digging on a bad link ends in step', () => {
+  const link = { lat: 90, jitter: 40, loss: 0.08, dup: 0.05 };
+  const { rig } = match('2p digging', { link, seed: 5, level: buried, stalls: true });
+  const [first] = rig.phones;
+  expect(first!.events.filter((e) => e.type === 'plough').length).toBeGreaterThan(10);
+  expect(first!.world.level.terrain.log!.cells.length).toBeGreaterThan(2000);
 });

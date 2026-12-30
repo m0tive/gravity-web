@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
 import { FRAGMENT, SHIP } from '../config.ts';
 import { Material, type Level, type ShipInput } from '../types.ts';
-import { isFree } from './collide.ts';
 import { createWorld, stepWorld } from './index.ts';
-import { box, fill, input } from './testing.ts';
+import { box, clearOfGround, fill, input } from './testing.ts';
 
 function random(seed: number) {
   let s = seed;
@@ -75,7 +74,7 @@ test('same seed and inputs give the same world all the way through', () => {
     if (i % 300 === 0) expect(b.world.level).toEqual(a.world.level);
     for (const e of a.world.events) seen.add(e.type === 'shot' ? `${e.kind} shot` : e.type);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump', 'chip']));
+  expect([...seen]).toEqual(expect.arrayContaining(['turret shot', 'bump', 'chip', 'plough']));
 });
 
 test('random play keeps the invariants and each step is cheap', () => {
@@ -109,7 +108,7 @@ test('random play keeps the invariants and each step is cheap', () => {
           s.bombs <= SHIP.bombs &&
           (!s.landed || (s.vx === 0 && s.vy === 0)) &&
           (s.landed || s.landedOn === null) &&
-          (!s.alive || isFree(world.level.terrain, s.x, s.y, SHIP.radius - 0.05));
+          (!s.alive || clearOfGround(world.level.terrain, s));
         if (!ok) expect.fail(`seed ${seed} step ${i}: ${JSON.stringify(s)}`);
       }
     }
