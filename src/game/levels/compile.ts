@@ -144,7 +144,7 @@ function roughness(x: number, y: number, seed: number): number {
 
 /** Weights of a quadratic B-spline at offset `t` (-0.5 to 0.5) from the middle tile. */
 function spline(t: number): [number, number, number] {
-  return [0.5 * (0.5 - t) ** 2, 0.75 - t * t, 0.5 * (0.5 + t) ** 2];
+  return [0.5 * (0.5 - t) * (0.5 - t), 0.75 - t * t, 0.5 * (0.5 + t) * (0.5 + t)];
 }
 
 /**
@@ -213,22 +213,27 @@ function shape(rows: readonly string[], seed: number): Terrain {
 /** Turns every patch of `from` smaller than SPECK, touching no rock, into `to`. */
 function tidy(cells: Uint8Array, width: number, from: Material, to: Material): void {
   const seen = new Uint8Array(cells.length);
-  const patch: number[] = [];
+  /** The patch being walked: one typed array for all of them, as this is most of compiling. */
+  const patch = new Int32Array(cells.length);
+  const steps = [-1, 1, -width, width];
   for (let start = 0; start < cells.length; start++) {
     if (seen[start] || cells[start] !== from) continue;
     seen[start] = 1;
-    patch.length = 0;
-    patch.push(start);
+    patch[0] = start;
+    let size = 1;
     let anchored = false;
-    for (const i of patch) {
-      for (const j of [i - 1, i + 1, i - width, i + width]) {
-        if (cells[j] === Material.Rock) anchored ||= from === Material.Dirt;
-        if (cells[j] !== from || seen[j]) continue;
+    for (let k = 0; k < size; k++) {
+      const i = patch[k]!;
+      for (let s = 0; s < 4; s++) {
+        const j = i + steps[s]!;
+        const cell = cells[j];
+        if (cell === Material.Rock) anchored ||= from === Material.Dirt;
+        if (cell !== from || seen[j]) continue;
         seen[j] = 1;
-        patch.push(j);
+        patch[size++] = j;
       }
     }
-    if (!anchored && patch.length < SPECK) for (const i of patch) cells[i] = to;
+    if (!anchored && size < SPECK) for (let k = 0; k < size; k++) cells[patch[k]!] = to;
   }
 }
 
@@ -327,7 +332,7 @@ export function compileLevel(source: LevelSource): Level {
   for (const rect of air) fillRect(terrain, rect, Material.Empty);
   for (const wall of walls) fillRect(terrain, wall.rect, wall.material);
 
-  return {
+  const level: Level = {
     id: source.id,
     name: source.name,
     brief: source.brief,
@@ -340,4 +345,39 @@ export function compileLevel(source: LevelSource): Level {
     turrets,
     pods,
   };
+  if (source.mirror) mirror(level);
+  return level;
+}
+
+/**
+ * Makes the right half the left half seen in a mirror, pixel for pixel, with everything on it.
+ * The pads and start of team 0 become those of team 1.
+ */
+function mirror(level: Level): void {
+  const { width, height, cells } = level.terrain;
+  const half = width / 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < half; x++) cells[y * width + width - 1 - x] = cells[y * width + x]!;
+  }
+  const left = <T extends Point>(list: readonly T[]) => list.filter((item) => item.x < half);
+  const flip = <T extends Point>(item: T): T => ({ ...item, x: width - item.x });
+  const pads = level.pads.filter((pad) => pad.x + pad.width <= half);
+  // A pad across the middle, centred on it, is its own reflection.
+  const middle = level.pads.filter((pad) => pad.x < half && pad.x + pad.width / 2 === half);
+  level.pads = [
+    ...pads,
+    ...pads.map((pad) => ({
+      ...pad,
+      x: width - pad.x - pad.width,
+      owner: pad.owner === null ? null : 1 - pad.owner,
+    })),
+    ...middle,
+  ];
+  level.pods = [...left(level.pods), ...left(level.pods).map(flip)];
+  level.turrets = [
+    ...left(level.turrets),
+    ...left(level.turrets).map((t) => ({ ...flip(t), angle: -t.angle })),
+  ];
+  const start = level.starts[0];
+  if (start) level.starts = [start, flip(start)];
 }

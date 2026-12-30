@@ -1,3 +1,4 @@
+import { count } from '../../log/counts.ts';
 import { TILE } from '../config.ts';
 import { type Ship, type Shot, type ShotKind, type World } from '../types.ts';
 import { placeArrow } from './arrows.ts';
@@ -12,15 +13,17 @@ import {
 import { findDecor, type Decor } from './decor.ts';
 import { BLAST_FRAME, Effects, rampsFor } from './effects.ts';
 import { computeLayout, type Layout } from './layout.ts';
+import { drawYou } from './marker.ts';
 import { hash } from './noise.ts';
 import { ROCK_TILE } from './paint.ts';
 import { C, padColour, playerColour } from './palette.ts';
 import { MAX_PARTICLES } from './particles.ts';
-import { headingIndex, SHIP_REACH } from '../shipShape.ts';
+import { columnOf, headingIndex, SHIP_REACH } from '../shipShape.ts';
 import { shipFeet } from './shipArt.ts';
 import { ARROW_SIZE, canvasOf, createSprites, POD_SIZE, TURRET_SIZE } from './sprites.ts';
 import { createTerrainLayer, isSolid } from './terrainLayer.ts';
 import { themeOf } from './themes.ts';
+import { planViews } from './view.ts';
 
 export interface Renderer {
   resize(): void;
@@ -28,7 +31,20 @@ export interface Renderer {
   onEvents(world: World): void;
   /** `alpha` 0..1 between the previous and current step; `frameDt` in seconds. */
   draw(world: World, alpha: number, frameDt: number): void;
+  /**
+   * A new game in the same level, whose terrain has been restored. The painting of the cave and
+   * everything prerendered are kept.
+   */
+  restart(world: World): void;
   dispose(): void;
+}
+
+/** Online: one view of your own ship, with ships drawn where the netplay says. */
+export interface OwnView {
+  seat: number;
+  pose(seat: number, alpha: number): { x: number; y: number; angle: number };
+  /** Whether to point your ship out just now. */
+  marked(): boolean;
 }
 
 const ARROW_INSET = 14;
@@ -71,7 +87,8 @@ function pixelRing(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
   }
 }
 
-export function createRenderer(canvas: HTMLCanvasElement, world: World): Renderer {
+export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: OwnView): Renderer {
+  const uncount = count('renderers');
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('2D canvas not available');
   const ctx: CanvasRenderingContext2D = context;
@@ -83,8 +100,9 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
   const ramps = rampsFor(theme);
   const outsidePattern = ctx.createPattern(outsideTile(), 'repeat')!;
   const decor: Decor[] = findDecor(terrain, theme, [...world.turrets, ...world.pods]);
-  const effects = new Effects();
-  const cameras: Camera[] = [createCamera(), createCamera()];
+  let effects = new Effects();
+  const plan = planViews(mode, own?.seat ?? null);
+  let cameras: Camera[] = [createCamera(), createCamera()];
   const solid = (x: number, y: number) => isSolid(terrain, x, y);
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -95,14 +113,16 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
   };
   let layout: Layout;
   let time = 0;
+  let disposed = false;
 
   function resize() {
+    if (disposed) return;
     // Back to the host's styling first, so that we measure the space we were given.
     canvas.style.width = originalStyle.width;
     canvas.style.height = originalStyle.height;
     const cssW = canvas.clientWidth || window.innerWidth;
     const cssH = canvas.clientHeight || window.innerHeight;
-    layout = computeLayout(cssW, cssH, window.devicePixelRatio || 1, mode);
+    layout = computeLayout(cssW, cssH, window.devicePixelRatio || 1, plan.layout);
     canvas.width = layout.width;
     canvas.height = layout.height;
     canvas.style.width = `${layout.cssWidth}px`;
@@ -110,8 +130,14 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     canvas.style.imageRendering = 'pixelated';
   }
 
-  const shipX = (s: Ship, alpha: number) => lerp(s.prevX, s.x, alpha);
-  const shipY = (s: Ship, alpha: number) => lerp(s.prevY, s.y, alpha);
+  const pose = (s: Ship, alpha: number) =>
+    own
+      ? own.pose(s.player, alpha)
+      : {
+          x: lerp(s.prevX, s.x, alpha),
+          y: lerp(s.prevY, s.y, alpha),
+          angle: lerpAngle(s.prevAngle, s.angle, alpha),
+        };
 
   /** A few fixed stars, the same in every view. */
   function drawStars(x: number, y: number, w: number, h: number) {
@@ -121,10 +147,13 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     }
   }
 
-  function drawDecor() {
+  /** Only what is in the view, which starts at (x, y) in the world. */
+  function drawDecor(x: number, y: number, w: number, h: number) {
     for (const item of decor) {
-      if (!item.standing(terrain)) continue;
       const image = item.kind === 'plant' ? sprites.plant : sprites.drips[item.variant]!;
+      if (item.left >= x + w || item.top >= y + h) continue;
+      if (item.left + image.width <= x || item.top + image.height <= y) continue;
+      if (!item.standing(terrain)) continue;
       ctx.drawImage(image, item.left, item.top);
     }
   }
@@ -230,9 +259,11 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
 
   function drawShip(ship: Ship, alpha: number) {
     if (!ship.alive) return;
-    const x = Math.round(shipX(ship, alpha));
-    const y = Math.round(shipY(ship, alpha));
-    const angle = lerpAngle(ship.prevAngle, ship.angle, alpha);
+    const at = pose(ship, alpha);
+    // The pixel it is in, as the sim digs: see sim/print.ts.
+    const x = columnOf(at.x, world.level.terrain.width);
+    const y = Math.floor(at.y);
+    const { angle } = at;
     const heading = headingIndex(angle);
 
     // Pods on board are slung beside the hull, clear of the flame.
@@ -338,37 +369,40 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     );
   }
 
-  function drawArrows(ship: Ship, camX: number, camY: number, index: number) {
+  function drawArrows(ship: Ship, camX: number, camY: number, index: number, alpha: number) {
     const view = layout.views[index]!;
     const point = (x: number, y: number, colour: string) =>
       pointAt(camX, camY, view.w, view.h, view.x, view.y, x, y, colour);
     if (mode === 'duel') {
       for (const other of world.ships) {
-        if (other !== ship && other.alive) point(other.x, other.y, playerColour(other.player).main);
+        if (other === ship || !other.alive) continue;
+        const at = pose(other, alpha);
+        point(at.x, at.y, playerColour(other.player).main);
       }
       return;
     }
     for (const pod of world.pods) if (pod.state === 'waiting') point(pod.x, pod.y, C.cyan);
     if (ship.cargo > 0) {
-      const home = pads.find((p) => p.owner === ship.player);
+      const home = pads.find((p) => p.owner === ship.team);
       if (home) point(home.x + home.width / 2, home.y + TILE / 2, padColour(home.owner).main);
     }
   }
 
   function drawView(index: number, alpha: number, dt: number) {
     const view = layout.views[index]!;
-    const ship = world.ships[index] ?? world.ships[0];
+    const ship = world.ships[plan.seats[index]!] ?? world.ships[0];
     if (!ship) return;
     const cam = cameras[index]!;
+    const at = pose(ship, alpha);
     updateCamera(
       cam,
       {
-        x: shipX(ship, alpha),
-        y: shipY(ship, alpha),
+        x: at.x,
+        y: at.y,
         vx: ship.vx,
         vy: ship.vy,
         alive: ship.alive,
-        respawns: ship.lives > 0 && world.status === 'playing',
+        respawns: plan.glides && ship.lives > 0 && world.status === 'playing',
       },
       starts[ship.player] ?? ship,
       view.w,
@@ -416,7 +450,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     const sh = Math.min(height, camY + view.h) - sy;
     if (sw > 0 && sh > 0) ctx.drawImage(layer.canvas, sx, sy, sw, sh, sx, sy, sw, sh);
 
-    drawDecor();
+    drawDecor(camX, camY, view.w, view.h);
     drawPads();
     drawTurrets();
     drawPods();
@@ -424,9 +458,12 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
     for (const shot of world.shots) drawShot(shot, alpha);
     drawEffects();
     drawFragments(alpha);
+    if (own?.marked() && ship.alive) {
+      drawYou(ctx, Math.round(at.x), Math.round(at.y), playerColour(ship.player).main);
+    }
     ctx.restore();
 
-    drawArrows(ship, camX, camY, index);
+    drawArrows(ship, camX, camY, index, alpha);
   }
 
   resize();
@@ -437,6 +474,7 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
       effects.step(w);
     },
     draw(w, alpha, frameDt) {
+      if (disposed) return;
       world = w;
       const dt = Math.min(0.05, Math.max(0, frameDt));
       time += dt;
@@ -450,7 +488,18 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
         ctx.fillRect(divider.x, divider.y, divider.w, divider.h);
       }
     },
+    restart(w) {
+      world = w;
+      effects = new Effects();
+      cameras = [createCamera(), createCamera()];
+      time = 0;
+    },
     dispose() {
+      disposed = true;
+      uncount();
+      // A map-sized canvas must not wait for the garbage collector.
+      layer.canvas.width = layer.canvas.height = 0;
+      canvas.width = canvas.height = 0;
       canvas.style.width = originalStyle.width;
       canvas.style.height = originalStyle.height;
       canvas.style.imageRendering = originalStyle.imageRendering;

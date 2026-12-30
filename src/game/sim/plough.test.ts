@@ -106,7 +106,7 @@ test('the tunnel fits: it can back out, and goes through a thin wall', () => {
 
 /** The cells of the outline of a ship at a heading (in 32nds of a turn) drawn at (x, y). */
 const outline = (heading: number, x: number, y: number) =>
-  SHAPES[heading]!.map(([dx, dy]) => (Math.round(y) + dy) * 300 + Math.round(x) + dx);
+  SHAPES[heading]!.map(([dx, dy]) => (Math.floor(y) + dy) * 300 + Math.floor(x) + dx);
 const dug = (before: Uint8Array, world: World) =>
   [...before.keys()].filter((i) => before[i] !== world.level.terrain.cells[i]);
 const sorted = (cells: Iterable<number>) => [...new Set(cells)].sort((a, b) => a - b);
@@ -120,7 +120,9 @@ test('what goes is the outline as drawn, cell for cell, at every heading', () =>
     Object.assign(place(world, 150.4, 149.6), { angle: headingOf(heading), carved: true });
     const before = level.terrain.cells.slice();
     run(world, 1);
-    expect(dug(before, world), `heading ${heading}`).toEqual(sorted(outline(heading, 150, 150)));
+    expect(dug(before, world), `heading ${heading}`).toEqual(
+      sorted(outline(heading, 150.4, 149.6)),
+    );
   }
 });
 
@@ -341,8 +343,11 @@ function meet(what: 'pixel' | 'wall', from: keyof typeof FROM, speed: number, th
   const before = dirt(world);
   const along = () => (ship.x - 150) * ux + (ship.y - 150) * uy;
   // Until well past the pixel, short of the rock round the level.
-  for (let i = 0; i < 90 && ship.alive && along() < 20; i++) run(world, 1, { thrust });
-  return { world, ship, cells: before - dirt(world), along: along() };
+  const events = [];
+  for (let i = 0; i < 90 && ship.alive && along() < 20; i++) {
+    events.push(...run(world, 1, { thrust }));
+  }
+  return { world, ship, events, cells: before - dirt(world), along: along() };
 }
 
 test('gently, dirt stops a ship free of charge, be it a wall or a single pixel', () => {
@@ -382,6 +387,40 @@ test('a fast ship is neither stopped nor turned aside by one pixel', () => {
       expect(Math.abs(FROM[from][0] ? ship.vy : ship.vx)).toBeLessThan(1e-9);
     }
   }
+});
+
+test('a graze scrapes and slides on: only the speed into the wall is paid for', () => {
+  const graze = (speed: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    const { world, ship } = wall(Math.cos(a) * speed);
+    Object.assign(ship, { vy: Math.sin(a) * speed, angle: EAST + a, y: 40 });
+    run(world, 45);
+    return { cost: lost(ship.shield), along: ship.vy };
+  };
+  const shallow = graze(130, 70);
+  expect(shallow.cost).toBeGreaterThan(1);
+  expect(shallow.cost).toBeLessThan(15);
+  // Still sliding, not ploughing a furrow to a stop.
+  expect(shallow.along).toBeGreaterThan(50);
+  expect(graze(130, 45).cost).toBeLessThan(53);
+  // No jump where gentle ends: 38 into the wall.
+  expect(graze(Math.hypot(37.9, 120), 72.5).cost).toBe(0);
+  expect(graze(Math.hypot(38.1, 120), 72.5).cost).toBeLessThan(1);
+});
+
+test('a crash into dirt thuds once, by how hard it was; a stray pixel does not', () => {
+  const thuds = (speed: number) => {
+    const { world } = wall(speed);
+    return run(world, 60).filter((e) => e.type === 'bump' && e.damage > 0);
+  };
+  for (const speed of [100, 130]) {
+    const [thud, ...more] = thuds(speed);
+    expect([thud?.type === 'bump' && thud.dug, more]).toEqual([true, []]);
+    // A little air drag on the way there.
+    expect(thud?.type === 'bump' ? thud.damage : 0).toBeCloseTo(speed - IMPACT.safeSpeed, -1);
+  }
+  expect(thuds(CRASH.minSpeed - 5)).toEqual([]);
+  expect(meet('pixel', 'side', 150, false).events.filter((e) => e.type === 'bump')).toEqual([]);
 });
 
 test('under full engine it is never held fast, from rest in its print at any heading', () => {

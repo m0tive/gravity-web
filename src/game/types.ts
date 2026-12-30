@@ -22,6 +22,15 @@ export interface Terrain {
   cells: Uint8Array;
   /** Areas changed since the renderer last looked. The sim pushes, the renderer empties it. */
   dirty: Rect[];
+  /** Present once digging is being recorded, for rewinding and hashing (sim/snapshot.ts). */
+  log?: DigLog;
+}
+
+/** The cells dug since recording began, in order. */
+export interface DigLog {
+  cells: number[];
+  /** Sum of a hash of each cell in `cells`, so that the order does not matter. */
+  hash: number;
 }
 
 export type Mode = 'solo' | 'duel';
@@ -36,6 +45,8 @@ export interface LevelSource {
   /** Seeds the rough edges of the caves, so a level always looks the same. */
   seed: number;
   gravity?: number;
+  /** The right half is the left half seen in a mirror, rough edges and all (compile.ts). */
+  mirror?: boolean;
   /** Defaults to 'alien'. */
   theme?: 'alien' | 'arctic';
   rows: string[];
@@ -46,7 +57,7 @@ export interface PadDef {
   x: number;
   y: number;
   width: number;
-  /** Player index that may use it, or null for anyone. */
+  /** Team that may use it, or null for anyone. */
   owner: number | null;
 }
 
@@ -73,7 +84,7 @@ export interface Level {
   theme: 'alien' | 'arctic';
   terrain: Terrain;
   pads: PadDef[];
-  /** Start position (ship centre, resting on a pad) per player index. */
+  /** Start position (ship centre, resting on a pad) per team. Two ships of a team start beside it. */
   starts: Point[];
   turrets: TurretDef[];
   pods: Point[];
@@ -98,7 +109,10 @@ export const NO_INPUT: Readonly<ShipInput> = {
 };
 
 export interface Ship {
+  /** Seat: index into world.ships and into the inputs. */
   player: number;
+  /** Seats 0 and 2 are team 0, 1 and 3 team 1. Solo is team 0. */
+  team: number;
   x: number;
   y: number;
   vx: number;
@@ -126,14 +140,19 @@ export interface Ship {
   cargo: number;
   gunCooldown: number;
   bombCooldown: number;
-  /** Solo: ships left including this one. Duel: Infinity. */
+  /** Solo: ships left including this one. Duel: Infinity, or 0 once the player has left. */
   lives: number;
-  kills: number;
   /**
    * Has dug its way into dirt and is not yet well clear of it: dirt counts only where its outline
    * touches, not its circle. See sim/print.ts.
    */
   carved: boolean;
+  /**
+   * The way into the surface it last dug in by (a unit vector, or zero if the engine drove it):
+   * what speed into that is judged by.
+   */
+  wallX: number;
+  wallY: number;
   /** Seconds until ploughing may make itself heard again. */
   grindIn: number;
   /** Seconds spent dry, at rest and off any pad. On the ship so that a copied World keeps it. */
@@ -218,14 +237,16 @@ export interface World {
   level: Level;
   tick: number;
   status: 'playing' | 'won' | 'lost';
-  /** Duel winner. */
+  /** The team that won a duel, or null. */
   winner: number | null;
+  /** Points per team. */
+  scores: number[];
   ships: Ship[];
   shots: Shot[];
   turrets: Turret[];
   pods: Pod[];
   fragments: Fragment[];
-  /** State of the sim's own random numbers. */
+  /** Seed of the sim's own random numbers. */
   rng: number;
   /** Replaced at every step. */
   events: GameEvent[];

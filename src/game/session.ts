@@ -1,16 +1,12 @@
+import { count } from '../log/counts.ts';
 import { getBest, saveBest } from '../storage.ts';
 import { createSound } from './audio/index.ts';
 import { DT } from './config.ts';
-import {
-  combine,
-  createKeyboard,
-  createTouch,
-  type InputSource,
-  type TouchScheme,
-} from './input/index.ts';
-import { compileLevel } from './levels/index.ts';
+import type { TouchScheme } from './input/index.ts';
+import { compileLevel, restoreTerrain } from './levels/index.ts';
 import { startLoop } from './loop.ts';
 import { createRenderer } from './render/index.ts';
+import { createControls, watchSize } from './shared.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
 import {
   NO_INPUT,
@@ -25,6 +21,8 @@ export type Phase = 'briefing' | 'playing' | 'paused' | 'won' | 'lost';
 
 /** How long after the last ship or pod the end screen waits, so that it can be seen. */
 const END_DELAY_STEPS = Math.round(1.2 / DT);
+/** Then the sounds still ringing get this long before the audio stops. */
+const END_SOUND_MS = 1500;
 
 export interface Result {
   /** Seconds flown. */
@@ -32,7 +30,7 @@ export interface Result {
   /** Solo wins only. */
   best: number | null;
   isBest: boolean;
-  /** Duel winner's player index. */
+  /** The team that won a duel: in this split screen one, the player index. */
   winner: number | null;
   /** Solo: what finished off the last ship. */
   reason: string | null;
@@ -44,13 +42,20 @@ export interface SessionState {
   result: Result | null;
 }
 
+type FrameListener = (world: World, seconds: number, settled: boolean) => void;
+
 export interface Session {
   world: () => World;
   /** Changes only when the phase or mute does; safe for useSyncExternalStore. */
   state: () => SessionState;
   subscribe: (listener: () => void) => () => void;
-  /** Called after every drawn frame, with the time the clock should show. */
-  onFrame: (listener: (world: World, seconds: number) => void) => () => void;
+  /**
+   * Called after every drawn frame, with the time the clock should show. `settled` means that no
+   * frame may follow for a while, so every value must be shown now.
+   */
+  onFrame: (listener: FrameListener) => () => void;
+  /** Called after each step that moved the world, while `world.events` are its events. */
+  onStep: (listener: (world: World) => void) => () => void;
   /** Leave the briefing. Call from a click or key press so that sound may start. */
   start: () => void;
   pause: () => void;
@@ -85,22 +90,28 @@ export function lossReason(cause: LossCause, player: number): string {
 }
 
 export function createSession(canvas: HTMLCanvasElement, source: LevelSource): Session {
-  let level = compileLevel(source);
+  const uncount = count('sessions');
+  const level = compileLevel(source);
+  /** The terrain before anything was dug, for restarting. */
+  const pristine = level.terrain.cells.slice();
   let world = createWorld(level);
-  let renderer = createRenderer(canvas, world);
+  const renderer = createRenderer(canvas, world);
   const sound = createSound();
 
   let state: SessionState = { phase: 'briefing', muted: sound.muted, result: null };
   const listeners = new Set<() => void>();
-  const frameListeners = new Set<(world: World, seconds: number) => void>();
+  const frameListeners = new Set<FrameListener>();
+  const stepListeners = new Set<(world: World) => void>();
   /** Steps since the game ended, and the tick on which it did. */
   let endSteps = 0;
   let endTick: number | null = null;
   let reason: string | null = null;
   let disposed = false;
+  let soundTimer: ReturnType<typeof setTimeout> | undefined;
 
   const set = (patch: Partial<SessionState>) => {
     state = { ...state, ...patch };
+    loop.wake();
     listeners.forEach((listener) => listener());
   };
 
@@ -117,10 +128,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   };
   const togglePause = () => (state.phase === 'paused' ? resume() : pause());
 
-  const keyboard = createKeyboard(level.mode, togglePause);
-  let touch: InputSource | null = null;
-  let touchScheme: TouchScheme | null = null;
-  let input: InputSource = keyboard;
+  const input = createControls(level.mode, togglePause);
 
   const finish = () => {
     const time = (endTick ?? world.tick) * DT;
@@ -132,6 +140,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       phase: solo && !won ? 'lost' : 'won',
       result: { time, best: solo ? getBest(level.id) : null, isBest, winner: world.winner, reason },
     });
+    soundTimer = setTimeout(() => sound.setPaused(true), END_SOUND_MS);
   };
 
   const advance = (inputs: readonly ShipInput[]) => {
@@ -141,6 +150,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     if (world.tick !== tick) {
       renderer.onEvents(world);
       sound.onStep(world);
+      stepListeners.forEach((listener) => listener(world));
       for (const event of world.events) {
         if (event.type === 'shipLost') reason = lossReason(event.cause, event.player);
       }
@@ -150,31 +160,31 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     if (++endSteps === END_DELAY_STEPS) finish();
   };
 
-  const readInputs = () =>
-    // After the end screen appears the controls are for the menu, not the ship.
-    world.ships.map((_, player) => (state.result ? NO_INPUT : input.read(player)));
+  const readInputs = () => world.ships.map((_, player) => input.read(player));
 
-  const draw = (alpha: number, frameDt: number) => {
+  const draw = (alpha: number, frameDt: number, settled = state.phase !== 'playing') => {
     renderer.draw(world, alpha, frameDt);
     const seconds = (endTick ?? world.tick) * DT;
-    frameListeners.forEach((listener) => listener(world, seconds));
+    frameListeners.forEach((listener) => listener(world, seconds, settled));
   };
 
-  const ended = () => state.phase === 'won' || state.phase === 'lost';
-  const stopLoop = startLoop({
-    // The world keeps moving behind the end screen.
-    running: () => state.phase === 'playing' || ended(),
+  // Stands still, and draws nothing new, behind the briefing, pause and end screens.
+  const loop = startLoop({
+    running: () => state.phase === 'playing',
     step: () => advance(readInputs()),
     draw,
   });
 
-  const observer = new ResizeObserver(() => renderer.resize());
-  // The renderer sizes the canvas itself, so watch the space around it.
-  observer.observe(canvas.parentElement ?? canvas);
-  renderer.resize();
+  const unwatch = watchSize(canvas, () => {
+    renderer.resize();
+    loop.wake();
+  });
+  // A browser may throw away the picture of a canvas and hand it back blank.
+  canvas.addEventListener('contextrestored', loop.wake);
 
   const onVisibility = () => {
     if (document.hidden) pause();
+    else loop.wake();
   };
   document.addEventListener('visibilitychange', onVisibility);
 
@@ -187,7 +197,13 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     },
     onFrame(listener) {
       frameListeners.add(listener);
+      // It has not seen the frame on screen.
+      loop.wake();
       return () => void frameListeners.delete(listener);
+    },
+    onStep(listener) {
+      stepListeners.add(listener);
+      return () => void stepListeners.delete(listener);
     },
     start() {
       if (state.phase !== 'briefing') return;
@@ -198,11 +214,10 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     resume,
     togglePause,
     restart() {
-      renderer.dispose();
-      level = compileLevel(source);
+      clearTimeout(soundTimer);
+      restoreTerrain(level.terrain, pristine);
       world = createWorld(level);
-      renderer = createRenderer(canvas, world);
-      renderer.resize();
+      renderer.restart(world);
       endSteps = 0;
       endTick = null;
       reason = null;
@@ -218,29 +233,29 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       set({ muted });
     },
     enableTouch(host, scheme) {
-      if (disposed || touchScheme === scheme) return;
-      touch?.dispose();
-      touchScheme = scheme;
-      touch = createTouch(host, scheme);
-      input = combine(keyboard, touch);
+      input.enableTouch(host, scheme);
+      loop.wake();
     },
     step(count, inputs) {
       const given = inputs ?? world.ships.map(() => NO_INPUT);
       for (let i = 0; i < count; i++) advance(given);
-      draw(1, count * DT);
+      draw(1, count * DT, true);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      stopLoop();
-      observer.disconnect();
+      uncount();
+      loop();
+      clearTimeout(soundTimer);
+      unwatch();
+      canvas.removeEventListener('contextrestored', loop.wake);
       document.removeEventListener('visibilitychange', onVisibility);
-      keyboard.dispose();
-      touch?.dispose();
+      input.dispose();
       renderer.dispose();
       sound.dispose();
       listeners.clear();
       frameListeners.clear();
+      stepListeners.clear();
     },
   };
 }

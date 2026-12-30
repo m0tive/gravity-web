@@ -1,4 +1,5 @@
 import { Material, type Terrain } from '../types.ts';
+import { markDirty, noteDug } from './digLog.ts';
 
 export function materialAt(terrain: Terrain, x: number, y: number): Material {
   const cx = Math.floor(x);
@@ -33,6 +34,7 @@ export function digCircle(terrain: Terrain, x: number, y: number, r: number): bo
       if (dx * dx + dy * dy <= r * r && cells[i] === Material.Dirt) {
         cells[i] = Material.Empty;
         removed = true;
+        if (terrain.log) noteDug(terrain.log, i);
       }
     }
   }
@@ -77,4 +79,17 @@ export function raycast(
     }
   }
   return null;
+}
+
+/** Removes what the ships have ploughed. A cell that two of them cut goes once. */
+export function digCells(terrain: Terrain, indices: readonly number[]): boolean {
+  const gone: number[] = [];
+  for (const i of indices) {
+    if (terrain.cells[i] !== Material.Dirt) continue;
+    terrain.cells[i] = Material.Empty;
+    gone.push(i);
+    if (terrain.log) noteDug(terrain.log, i);
+  }
+  markDirty(terrain, gone, terrain.width);
+  return gone.length > 0;
 }

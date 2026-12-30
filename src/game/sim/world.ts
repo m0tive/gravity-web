@@ -1,5 +1,6 @@
 import { SHIP, SOLO_LIVES, TURRET } from '../config.ts';
 import type { Level, Ship, World } from '../types.ts';
+import { downShip, endGame } from './damage.ts';
 import { spawnShip } from './spawn.ts';
 import { ACQUIRE_DELAY } from './turrets.ts';
 
@@ -8,12 +9,14 @@ function hash(seed: number, index: number): number {
   let h = (Math.imul(seed | 0, 0x9e3779b1) + Math.imul(index + 1, 0x85ebca6b)) | 0;
   h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
   h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
-  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** A ship not yet on the map: spawnShip gives it a place. */
 function newShip(world: World, player: number): Ship {
-  const ship: Ship = {
+  return {
     player,
+    team: world.level.mode === 'solo' ? 0 : player % 2,
     x: 0,
     y: 0,
     vx: 0,
@@ -22,7 +25,7 @@ function newShip(world: World, player: number): Ship {
     prevX: 0,
     prevY: 0,
     prevAngle: 0,
-    alive: true,
+    alive: false,
     respawnIn: 0,
     grace: 0,
     thrusting: false,
@@ -35,23 +38,29 @@ function newShip(world: World, player: number): Ship {
     gunCooldown: 0,
     bombCooldown: 0,
     lives: world.level.mode === 'solo' ? SOLO_LIVES : Infinity,
-    kills: 0,
     carved: false,
+    wallX: 0,
+    wallY: 0,
     grindIn: 0,
     strandedFor: 0,
   };
-  spawnShip(world, ship);
-  ship.grace = 0;
-  return ship;
 }
 
-/** `seed` staggers the turrets. The sim digs into `level.terrain`, so compile one per world. */
-export function createWorld(level: Level, seed = 0): World {
+/**
+ * `seed` staggers the turrets and seeds the explosions. A duel has 2 players, or 4 in two teams.
+ * The sim digs into `level.terrain`, so compile one per world.
+ */
+export function createWorld(
+  level: Level,
+  seed = 0,
+  players = level.mode === 'duel' ? 2 : 1,
+): World {
   const world: World = {
     level,
     tick: 0,
     status: 'playing',
     winner: null,
+    scores: level.mode === 'duel' ? [0, 0] : [0],
     ships: [],
     shots: [],
     turrets: level.turrets.map((def, i) => ({
@@ -65,7 +74,26 @@ export function createWorld(level: Level, seed = 0): World {
     rng: seed | 0,
     events: [],
   };
-  const players = level.mode === 'duel' ? 2 : 1;
   for (let i = 0; i < players; i++) world.ships.push(newShip(world, i));
+  for (const ship of world.ships) {
+    spawnShip(world, ship);
+    ship.grace = 0;
+  }
   return world;
+}
+
+/**
+ * Takes a player who has gone out of the game for good: no respawn and no point for anybody. A
+ * team with nobody left loses. Call it between steps, at the same tick on every phone; rewinding
+ * to before that tick undoes it, so it must then be called again.
+ */
+export function leaveShip(world: World, player: number): void {
+  const ship = world.ships[player];
+  if (!ship || ship.lives === 0) return;
+  downShip(world, ship);
+  ship.lives = 0;
+  ship.respawnIn = 0;
+  if (world.ships.some((s) => s.team === ship.team && s.lives > 0)) return;
+  const solo = world.level.mode === 'solo';
+  endGame(world, solo ? 'lost' : 'won', solo ? null : 1 - ship.team);
 }

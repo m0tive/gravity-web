@@ -3,11 +3,14 @@ import { Link } from 'react-router';
 import BuildTag from '../BuildTag.tsx';
 import { REPO } from '../build.ts';
 import { createSound, type Sound } from '../game/audio/index.ts';
+import { log } from '../log/index.ts';
 import { getTouchScheme, setTouchScheme } from '../storage.ts';
 import Emblem from './Emblem.tsx';
 import { enterIfChosen } from './fullscreen.ts';
 import FullscreenLine from './FullscreenLine.tsx';
 import { itemProps } from './menu.ts';
+import { offerTeams } from './offer.ts';
+import ShareLogLine from './ShareLogLine.tsx';
 import Title from './Title.tsx';
 import { nextScheme, schemeLabel } from './touchScheme.ts';
 import { useMenuKeys } from './useMenuKeys.ts';
@@ -34,6 +37,7 @@ export default function Home() {
     setScheme(nextScheme(scheme));
   };
   const menu = useMenuKeys();
+  const cut = log.interrupted();
 
   return (
     <main className="screen home">
@@ -46,7 +50,24 @@ export default function Home() {
         <ul className="menu" ref={menu} data-menu>
           <li className="tone-green">
             <Link {...itemProps} to="/maps" onClick={enterIfChosen}>
-              Play
+              Single player
+            </Link>
+          </li>
+          <li className="tone-cyan">
+            <Link {...itemProps} to="/online/host/2" onClick={enterIfChosen}>
+              Host game
+            </Link>
+          </li>
+          {offerTeams() && (
+            <li className="tone-blue">
+              <Link {...itemProps} to="/online/host/4" onClick={enterIfChosen}>
+                Host 2 against 2
+              </Link>
+            </li>
+          )}
+          <li className="tone-orange">
+            <Link {...itemProps} to="/join" onClick={enterIfChosen}>
+              Join game
             </Link>
           </li>
           {touch && (
@@ -67,10 +88,16 @@ export default function Home() {
               GitHub
             </a>
           </li>
+          <ShareLogLine />
         </ul>
       </nav>
 
       <footer>
+        {cut && (
+          <p className="build-tag" role="status">
+            The page was reloaded during your game.{cut.newBuild && ' There is a new version.'}
+          </p>
+        )}
         <BuildTag />
       </footer>
     </main>

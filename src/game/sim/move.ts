@@ -1,12 +1,11 @@
 import { CRASH, DT, IMPACT, LANDING, PLOUGH, SHIP } from '../config.ts';
-import type { Ship, Terrain, World } from '../types.ts';
+import { Material, type Ship, type Terrain, type World } from '../types.ts';
 import { deepestContact, isFree, pushOut } from './collide.ts';
 import { stance } from './ground.ts';
-import { wrapAngle } from './math.ts';
-import { embeds, plough } from './plough.ts';
-import { fitsPrint, blockedWay, printHits } from './print.ts';
-import { digCircle, isHard, isSolid } from './terrain.ts';
-import { dropUnmountedTurrets } from './turrets.ts';
+import { hypot, wrapAngle } from './math.ts';
+import { embeds, face, plough } from './plough.ts';
+import { fitsPrint, blockedWay, printHits, slide } from './print.ts';
+import { isHard, isSolid } from './terrain.ts';
 
 /** Longest distance moved between collision tests. */
 const MAX_SUBSTEP = 1;
@@ -37,7 +36,7 @@ const MAX_SETTLE = 4;
 /** Upright over ground that could hold it: the legs take the hit, whatever its speed. */
 function onLegs(world: World, ship: Ship, x: number, y: number): boolean {
   if (ship.vy < 0 || Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return false;
-  return stance(world, ship.player, x, y).pose !== null;
+  return stance(world, ship.team, x, y).pose !== null;
 }
 
 function land(world: World, ship: Ship, pad: number | null): void {
@@ -49,9 +48,9 @@ function land(world: World, ship: Ship, pad: number | null): void {
 
 /** Where the ship would settle if touching (x, y) now counts as a landing, else null. */
 function touchdown(world: World, ship: Ship, x: number, y: number) {
-  if (ship.vy < 0 || Math.hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
+  if (ship.vy < 0 || hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
   if (Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return null;
-  const { pose } = stance(world, ship.player, x, y);
+  const { pose } = stance(world, ship.team, x, y);
   return pose && Math.abs(pose.y - y) <= MAX_SETTLE ? pose : null;
 }
 
@@ -60,14 +59,14 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
   // In its own print the walls hold it; standing it on them would lift it out.
   if (!isFree(world.level.terrain, ship.x, ship.y, SHIP.radius)) return;
   if (isFree(world.level.terrain, ship.x, ship.y + 0.5, SHIP.radius)) return;
-  const { pose, tip } = stance(world, ship.player, ship.x, ship.y);
+  const { pose, tip } = stance(world, ship.team, ship.x, ship.y);
   if (!pose) {
     ship.vx += tip * TIP_ACCEL * DT;
     return;
   }
   ship.vx *= 1 - FRICTION * DT;
   ship.vy *= 1 - FRICTION * DT;
-  if (Math.hypot(ship.vx, ship.vy) >= REST_SPEED) return;
+  if (hypot(ship.vx, ship.vy) >= REST_SPEED) return;
   ship.x = startX;
   ship.y = startY;
   ship.vx = 0;
@@ -77,6 +76,21 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
   const lean = wrapAngle(ship.angle);
   if (Math.abs(lean) > LANDING.maxAngle) ship.angle -= Math.sign(lean) * RIGHTING_RATE * DT;
   else if (Math.abs(pose.y - ship.y) <= MAX_SETTLE) land(world, ship, pose.pad);
+}
+
+/** What one step of flying did to the ship and the ground. */
+export interface Knock {
+  /** Shield lost to the worst impact and to ploughing. */
+  damage: number;
+  /**
+   * Set if the knock is hard enough to be heard: where the ship is, the damage it feels and
+   * whether earth flies.
+   */
+  bump: { x: number; y: number; damage: number; dug: boolean } | null;
+  /** The hole it asks for, dug once every ship has moved. */
+  crater: { x: number; y: number; r: number } | null;
+  /** The dirt it cut its way through, taken out once every ship has moved. */
+  cells: readonly number[] | null;
 }
 
 /**
@@ -96,12 +110,15 @@ function holdInPrint(terrain: Terrain, ship: Ship, x: number, y: number): void {
   }
   const flat = Math.abs(ship.vx) >= Math.abs(ship.vy);
   if (Math.abs(flat ? ship.vx : ship.vy) > SLIP_SPEED) {
-    for (const nudge of [-1, 1]) {
-      const sx = flat ? x : ship.x + nudge;
-      const sy = flat ? ship.y + nudge : y;
-      if (!fitsPrint(terrain, ship, sx, sy)) continue;
-      ship.x = sx;
-      ship.y = sy;
+    const open = [-1, 1]
+      .map((n) => (flat ? { x, y: ship.y + n, n } : { x: ship.x + n, y, n }))
+      .filter((at) => fitsPrint(terrain, ship, at.x, at.y));
+    // Sideways it goes the way it drifts, and not at all if that can't tell: no side is favoured.
+    const way = flat ? -1 : Math.sign(ship.vx);
+    const at = open.length === 1 ? open[0] : open.find((o) => o.n === way);
+    if (at) {
+      ship.x = at.x;
+      ship.y = at.y;
       return;
     }
   }
@@ -114,18 +131,20 @@ function holdInPrint(terrain: Terrain, ship: Ship, x: number, y: number): void {
  * free or, in dirt it has dug, where its outline is (see print.ts). Returns the shield lost to the
  * worst impact and to ploughing.
  */
-export function moveShip(world: World, ship: Ship): number {
+export function moveShip(world: World, ship: Ship): Knock {
   const terrain = world.level.terrain;
   const r = SHIP.radius;
   const startX = ship.x;
   const startY = ship.y;
-  const steps = Math.max(1, Math.ceil((Math.hypot(ship.vx, ship.vy) * DT) / MAX_SUBSTEP));
+  const steps = Math.max(1, Math.ceil((hypot(ship.vx, ship.vy) * DT) / MAX_SUBSTEP));
   const h = DT / steps;
   let impact = 0;
   let damage = 0;
   let hitX = 0;
   let hitY = 0;
   let cost = 0;
+  /** How hard the ship flew into solid dirt. */
+  let thud = 0;
   /** The cells ploughed away, once there are any. */
   let ploughed: number[] | null = null;
   let settled = false;
@@ -155,12 +174,20 @@ export function moveShip(world: World, ship: Ship): number {
     }
     if (!contact) {
       const way = blockedWay(terrain, ship, x, y);
-      const vn = ship.vx * way.dx + ship.vy * way.dy;
+      // Judged against the surface it came in by, while it is still heading into that.
+      const faced =
+        (ship.wallX !== 0 || ship.wallY !== 0) &&
+        // All but nothing into it still counts: sliding leaves a rounding error either way.
+        ship.wallX * ship.vx + ship.wallY * ship.vy > -1;
+      const dx = faced ? ship.wallX : way.dx;
+      const dy = faced ? ship.wallY : way.dy;
+      const vn = ship.vx * dx + ship.vy * dy;
       digX = x + way.dx * r;
       digY = y + way.dy * r;
-      if (embeds(ship, vn, way.dx, way.dy, onLegs(world, ship, x, y))) {
+      if (embeds(ship, vn, dx, dy, onLegs(world, ship, x, y))) {
         ship.x = x;
         ship.y = y;
+        face(ship, dx, dy);
         ploughed ??= [];
         cost += plough(world, ship, x, y, ploughed);
       } else {
@@ -169,7 +196,7 @@ export function moveShip(world: World, ship: Ship): number {
           hitX = digX;
           hitY = digY;
         }
-        holdInPrint(terrain, ship, x, y);
+        if (!faced || !slide(terrain, ship, dx, dy, h)) holdInPrint(terrain, ship, x, y);
       }
       continue;
     }
@@ -198,8 +225,17 @@ export function moveShip(world: World, ship: Ship): number {
     ) {
       digX = x - contact.nx * r;
       digY = y - contact.ny * r;
+      // A crash into ground thick enough to stop it thuds; a stray pixel doesn't.
+      const beyond = r + 5;
+      if (
+        into >= CRASH.minSpeed &&
+        isSolid(terrain, x - contact.nx * beyond, y - contact.ny * beyond)
+      ) {
+        thud = Math.max(thud, (into - IMPACT.safeSpeed) * IMPACT.damagePerSpeed);
+      }
       ship.x = x;
       ship.y = y;
+      face(ship, -contact.nx, -contact.ny);
       ploughed ??= [];
       cost += plough(world, ship, x, y, ploughed);
       continue;
@@ -247,22 +283,21 @@ export function moveShip(world: World, ship: Ship): number {
 
   if (!settled && !ship.thrusting) rest(world, ship, startX, startY);
 
-  let dug = false;
+  let crater: Knock['crater'] = null;
   if (impact >= CRASH.minSpeed) {
     const radius = Math.min(CRASH.maxCrater, impact * CRASH.craterPerSpeed);
-    dug = digCircle(terrain, hitX, hitY, radius);
+    crater = { x: hitX, y: hitY, r: radius };
   }
-  const harmless = ship.grace > 0 || world.status !== 'playing';
-  const { player } = ship;
-  if (impact > BUMP_MIN) {
-    const { x, y } = ship;
-    world.events.push({ type: 'bump', player, x, y, damage: harmless ? 0 : damage, dug });
+  let bump: Knock['bump'] = null;
+  if (impact > BUMP_MIN || thud > 0) {
+    const felt = ship.grace > 0 || world.status !== 'playing' ? 0 : Math.max(damage, thud);
+    bump = { x: ship.x, y: ship.y, damage: felt, dug: thud > 0 };
   }
-  const cut = ploughed !== null && ploughed.length > 0;
-  if (cut && ship.grindIn === 0) {
+  // The ground goes back as it was, so that no ship flies over what another has just cut.
+  for (const i of ploughed ?? []) terrain.cells[i] = Material.Dirt;
+  if (ploughed && ploughed.length > 0 && ship.grindIn === 0) {
     ship.grindIn = PLOUGH.every;
-    world.events.push({ type: 'plough', player, x: digX, y: digY });
+    world.events.push({ type: 'plough', player: ship.player, x: digX, y: digY });
   }
-  if (dug || cut) dropUnmountedTurrets(world);
-  return damage + cost;
+  return { damage: damage + cost, bump, crater, cells: ploughed };
 }

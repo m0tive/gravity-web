@@ -119,4 +119,8 @@ export const FRAGMENT = {
 
 export const POD_RADIUS = 6;
 export const SOLO_LIVES = 3;
+/** Points that win a duel, with two ships and with four. */
 export const DUEL_KILLS = 5;
+export const TEAM_KILLS = 10;
+/** How far either side of the middle of their pad two ships of a team start. */
+export const TEAM_START_OFFSET = 16;

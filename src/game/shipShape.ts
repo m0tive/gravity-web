@@ -115,8 +115,18 @@ const DRAWN: readonly (readonly string[])[] = [
   ],
 ];
 
+/**
+ * The pixel column a ship at `x` is drawn in. A ship exactly between two, as one pushed flat
+ * against a wall is, takes the one nearer the map's left or right edge: mirrored ships then leave
+ * mirrored prints.
+ */
+export const columnOf = (x: number, mapWidth: number): number =>
+  2 * x < mapWidth ? Math.floor(x) : Math.ceil(x) - 1;
+
 export function headingIndex(angle: number): number {
-  const i = Math.round((angle / (Math.PI * 2)) * HEADINGS) % HEADINGS;
+  const turned = (angle / (Math.PI * 2)) * HEADINGS;
+  // A half rounds away from zero both ways, so that mirrored angles get mirrored headings.
+  const i = (Math.sign(turned) * Math.round(Math.abs(turned))) % HEADINGS;
   return i < 0 ? i + HEADINGS : i;
 }
 

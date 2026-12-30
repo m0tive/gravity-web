@@ -185,7 +185,8 @@ h2 {
 
 @media (prefers-reduced-motion: no-preference) {
   .menu [data-item][data-cursor]:focus::before {
-    animation: nudge 0.9s steps(1) infinite;
+    /* A few times when it arrives, then rest: an endless animation keeps the screen busy. */
+    animation: nudge 0.9s steps(1) 4;
   }
 }
 
@@ -227,6 +228,10 @@ h2 {
 
 .tone-red {
   --tone: var(--red);
+}
+
+.tone-orange {
+  --tone: var(--orange);
 }
 
 .level-note {
@@ -632,6 +637,17 @@ h2 {
   }
 }
 
+/*
+ * Flashing stops where play stands still or is hidden, so that the page can sleep: under solo's
+ * menus, and under a match's opaque screens. A match goes on behind its own menu.
+ */
+.game:not(.game--online, :has(.corner)) .warning,
+.game:not(.game--online, :has(.corner)) .gauge--fuel,
+.game--online:has(.overlay:not(.overlay--light)) .warning,
+.game--online:has(.overlay:not(.overlay--light)) .gauge--fuel {
+  animation: none;
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .count-value {
     font-size: 30px;
@@ -846,6 +862,23 @@ h2 {
     align-self: start;
     margin: 0;
   }
+}
+
+/* The menu in a game: the cave stays in sight around it. Last, to win over a phone on its side. */
+.overlay--light {
+  background: none;
+}
+
+.overlay--light .dialog {
+  display: block;
+  width: min(20rem, 100%);
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  background: #000000;
+}
+
+.overlay--light .dialog h2 {
+  font-size: 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {

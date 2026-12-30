@@ -27,17 +27,28 @@ function fromArt(rows: readonly string[], key: Record<string, string>): HTMLCanv
   return canvas;
 }
 
-function shipSprites(player: number, flash: boolean): HTMLCanvasElement[] {
+/**
+ * The first ship of a team is as before: player 1 white and grey with cyan trim, player 2 orange.
+ * The second is its team's colour with stripes across the hull.
+ */
+function shipColours(player: number): Record<'nose' | 'edge' | 'body' | 'stripe', string> {
   const tones = playerColour(player);
-  // Player 1 is a white and grey ship with cyan trim; player 2 stays orange.
-  const colour =
-    player === 0
+  const first =
+    player % 2 === 0
       ? { nose: tones.main, edge: C.white, body: C.silver }
       : { nose: C.white, edge: tones.light, body: tones.main };
+  if (player < 2) return { ...first, stripe: first.body };
+  const stripe = player % 2 === 0 ? C.white : C.yellow;
+  return { nose: C.white, edge: tones.main, body: tones.dark, stripe };
+}
+
+function shipSprites(player: number, flash: boolean): HTMLCanvasElement[] {
+  const colour = shipColours(player);
   return Array.from({ length: HEADINGS }, (_, i) => {
     const size = SHIP_REACH * 2 + 1;
     const { canvas, ctx } = canvasOf(size, size);
     const pixels = shipPixels(i);
+    const angle = (i / HEADINGS) * Math.PI * 2;
     // A black edge above and beside sets the hull off from ground; none below, under the feet.
     ctx.fillStyle = C.black;
     for (const p of pixels) {
@@ -47,7 +58,11 @@ function shipSprites(player: number, flash: boolean): HTMLCanvasElement[] {
     for (const p of pixels) {
       // A cyan canopy in the middle of player 1's hull.
       const canopy = player === 0 && Math.abs(p.dx) + Math.abs(p.dy) <= 1;
-      ctx.fillStyle = flash ? C.white : canopy ? tones.main : colour[p.tone];
+      // Bands two pixels deep, measured along the ship so that they turn with it.
+      const along = p.dx * Math.sin(angle) - p.dy * Math.cos(angle);
+      const striped = p.tone !== 'nose' && Math.floor((along + 8) / 2) % 2 === 0;
+      const paint = striped && player >= 2 ? colour.stripe : colour[p.tone];
+      ctx.fillStyle = flash ? C.white : canopy ? playerColour(player).main : paint;
       ctx.fillRect(SHIP_REACH + p.dx, SHIP_REACH + p.dy, 1, 1);
     }
     return canvas;

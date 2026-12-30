@@ -5,20 +5,35 @@
  */
 import { IMPACT, LANDING, PLOUGH } from '../config.ts';
 import type { Ship, World } from '../types.ts';
+import { cos, hypot, sin } from './math.ts';
 import { cutPrint } from './print.ts';
 
 /** How wide a tunnel the ship cuts nose first: what one px of it costs is what `PLOUGH` says. */
 const WIDTH = 13;
 
+/** Whether the engine drives the ship along the unit vector (dx, dy), into what is there. */
+function pushes(ship: Ship, dx: number, dy: number): boolean {
+  // The engine pushes against the way the ship faces.
+  return ship.thrusting && sin(ship.angle) * dx - cos(ship.angle) * dy > PLOUGH.push;
+}
+
 /**
- * Whether dirt met at `speed` along the unit vector (dx, dy) is cut into. On its legs a ship takes
- * what it can land at.
+ * Whether dirt met at `speed` into it, along the unit vector (dx, dy), is cut into. On its legs a
+ * ship takes what it can land at.
  */
 export function embeds(ship: Ship, speed: number, dx: number, dy: number, legs: boolean): boolean {
   if (legs ? speed > LANDING.maxSpeed : speed >= IMPACT.safeSpeed) return true;
-  // The engine pushes against the way the ship faces.
-  const push = Math.sin(ship.angle) * dx - Math.cos(ship.angle) * dy;
-  return ship.thrusting && push > PLOUGH.push;
+  return pushes(ship, dx, dy);
+}
+
+/**
+ * Notes the way into the surface about to be cut. Unpowered, the dirt takes only speed into it, so
+ * that a ship glancing off a wall slides on; under power it takes all of it.
+ */
+export function face(ship: Ship, dx: number, dy: number): void {
+  const driven = pushes(ship, dx, dy);
+  ship.wallX = driven ? 0 : dx;
+  ship.wallY = driven ? 0 : dy;
 }
 
 /**
@@ -31,9 +46,17 @@ export function plough(world: World, ship: Ship, x: number, y: number, dug: numb
   cutPrint(world.level.terrain, ship, x, y, dug);
   // In px of a tunnel cut nose first.
   const length = (dug.length - before) / WIDTH;
-  const speed = Math.hypot(ship.vx, ship.vy);
-  const keep = speed > 0 ? Math.max(0, 1 - (PLOUGH.drag * length) / speed) : 0;
-  ship.vx *= keep;
-  ship.vy *= keep;
+  const drag = PLOUGH.drag * length;
+  const into = ship.vx * ship.wallX + ship.vy * ship.wallY;
+  if (into > 0) {
+    const taken = Math.min(into, drag);
+    ship.vx -= ship.wallX * taken;
+    ship.vy -= ship.wallY * taken;
+  } else {
+    const speed = hypot(ship.vx, ship.vy);
+    const keep = speed > 0 ? Math.max(0, 1 - drag / speed) : 0;
+    ship.vx *= keep;
+    ship.vy *= keep;
+  }
   return PLOUGH.cost * length;
 }

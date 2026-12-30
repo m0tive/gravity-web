@@ -1,11 +1,13 @@
 import { BOMB, DT, GUN, PAD_SERVICE, SHIP } from '../config.ts';
 import type { Ship, ShipInput, World } from '../types.ts';
-import { damageShip, loseShip } from './damage.ts';
-import { approach, clamp, TAU, wrapAngle } from './math.ts';
+import { damageShip, loseShip, newAftermath, settleAftermath, type Aftermath } from './damage.ts';
+import { approach, clamp, cos, hypot, sin, TAU, wrapAngle } from './math.ts';
 import { stance } from './ground.ts';
-import { moveShip } from './move.ts';
-import { deliverPods, pickUpPods } from './pods.ts';
-import { launch } from './shots.ts';
+import { moveShip, type Knock } from './move.ts';
+import { digCells } from './terrain.ts';
+import { dropUnmountedTurrets } from './turrets.ts';
+import { deliverPods } from './pods.ts';
+import { launch, type Launched } from './shots.ts';
 import { spawnShip } from './spawn.ts';
 
 const FUEL_LOW = SHIP.fuel * 0.2;
@@ -36,7 +38,7 @@ const SINK_SPEED = 30;
 
 /** Re-reads the ground under a landed ship. Once it no longer holds, the ship is airborne. */
 function settle(world: World, ship: Ship): void {
-  const { pose } = stance(world, ship.player, ship.x, ship.y);
+  const { pose } = stance(world, ship.team, ship.x, ship.y);
   if (!pose || pose.y - ship.y > MAX_SINK) {
     ship.landed = false;
     ship.landedOn = null;
@@ -49,52 +51,59 @@ function settle(world: World, ship: Ship): void {
 }
 
 /** Refuel, repair, rearm and unload on a pad. */
-function service(world: World, ship: Ship): void {
+export function service(world: World, ship: Ship): void {
   ship.fuel = Math.min(SHIP.fuel, ship.fuel + PAD_SERVICE.fuel * DT);
   ship.shield = Math.min(SHIP.shield, ship.shield + PAD_SERVICE.shield * DT);
   ship.bombs = Math.min(SHIP.bombs, ship.bombs + PAD_SERVICE.bombs * DT);
-  if (world.level.pads[ship.landedOn ?? -1]?.owner === ship.player) deliverPods(world, ship);
+  if (world.level.pads[ship.landedOn ?? -1]?.owner === ship.team) deliverPods(world, ship);
 }
 
-function fly(world: World, ship: Ship): void {
+function fly(world: World, ship: Ship): Knock {
   if (ship.thrusting) {
     const accel = SHIP.thrust / (1 + SHIP.podMass * ship.cargo);
-    ship.vx += Math.sin(ship.angle) * accel * DT;
-    ship.vy -= Math.cos(ship.angle) * accel * DT;
+    ship.vx += sin(ship.angle) * accel * DT;
+    ship.vy -= cos(ship.angle) * accel * DT;
   }
   ship.vy += world.level.gravity * DT;
   const drag = 1 - SHIP.drag * DT;
   ship.vx *= drag;
   ship.vy *= drag;
-  const speed = Math.hypot(ship.vx, ship.vy);
+  const speed = hypot(ship.vx, ship.vy);
   if (speed > SHIP.maxSpeed) {
     ship.vx *= SHIP.maxSpeed / speed;
     ship.vy *= SHIP.maxSpeed / speed;
   }
-  const damage = moveShip(world, ship);
-  damageShip(world, ship, damage, { by: 'crash', dry: ship.fuel <= 0 });
+  return moveShip(world, ship);
 }
 
-function checkStranded(world: World, ship: Ship): void {
+export function checkStranded(world: World, ship: Ship, after: Aftermath): void {
   const idle =
-    ship.fuel <= 0 && ship.landedOn === null && (ship.landed || Math.hypot(ship.vx, ship.vy) < 2);
+    ship.fuel <= 0 && ship.landedOn === null && (ship.landed || hypot(ship.vx, ship.vy) < 2);
   if (!idle) {
     ship.strandedFor = 0;
     return;
   }
   ship.strandedFor += DT;
-  if (ship.strandedFor >= STRANDED_TIME) loseShip(world, ship, { by: 'stranded' });
+  if (ship.strandedFor >= STRANDED_TIME) loseShip(world, ship, { by: 'stranded' }, after);
 }
 
-export function stepShip(world: World, ship: Ship, input: ShipInput): void {
-  if (!ship.alive) {
+/** Counts down the dead and brings back those whose time is up. */
+export function respawn(world: World): void {
+  const due = world.ships.filter((ship) => {
+    if (ship.alive) return false;
     ship.respawnIn = Math.max(0, ship.respawnIn - DT);
-    if (ship.respawnIn === 0 && ship.lives > 0) {
-      spawnShip(world, ship);
-      world.events.push({ type: 'respawn', player: ship.player, x: ship.x, y: ship.y });
-    }
-    return;
+    return ship.respawnIn === 0 && ship.lives > 0;
+  });
+  // Two wanting the same free spot take turns at having first choice.
+  if (world.tick % 2 === 1) due.reverse();
+  for (const ship of due) {
+    spawnShip(world, ship);
+    world.events.push({ type: 'respawn', player: ship.player, x: ship.x, y: ship.y });
   }
+}
+
+/** Turns, burns and flies one live ship. The ground is not changed: see applyKnocks. */
+export function flyShip(world: World, ship: Ship, input: ShipInput): Knock | null {
   ship.grace = Math.max(0, ship.grace - DT);
   ship.gunCooldown = Math.max(0, ship.gunCooldown - DT);
   ship.bombCooldown = Math.max(0, ship.bombCooldown - DT);
@@ -108,23 +117,50 @@ export function stepShip(world: World, ship: Ship, input: ShipInput): void {
   else turn(ship, input);
   if (ship.thrusting) burn(world, ship);
 
-  if (!ship.landed) fly(world, ship);
-  if (!ship.alive) return;
-  if (ship.landedOn !== null) service(world, ship);
-  checkStranded(world, ship);
-  if (!ship.alive) return;
-  pickUpPods(world, ship);
+  return ship.landed ? null : fly(world, ship);
+}
 
+/** What flying into things does, once every ship has moved: holes, then damage. */
+export function applyKnocks(
+  world: World,
+  moved: readonly { ship: Ship; knock: Knock | null }[],
+): void {
+  const holes = newAftermath();
+  const felt = moved.map(({ ship, knock }) => {
+    if (!knock) return 0;
+    if (knock.bump) {
+      const event = { type: 'bump' as const, player: ship.player, ...knock.bump };
+      world.events.push(event);
+      if (knock.crater) {
+        holes.craters.push({ ...knock.crater, done: (dug) => (event.dug ||= dug) });
+      }
+    }
+    return knock.damage;
+  });
+  const ploughed = moved.flatMap(({ knock }) => knock?.cells ?? []);
+  const cut = digCells(world.level.terrain, ploughed);
+  settleAftermath(world, holes);
+  if (cut) dropUnmountedTurrets(world);
+  const after = newAftermath();
+  moved.forEach(({ ship }, i) => {
+    damageShip(world, ship, felt[i]!, { by: 'crash', dry: ship.fuel <= 0 }, after);
+  });
+  settleAftermath(world, after);
+}
+
+/** The shots a ship's buttons ask for. They fly with all the others, in stepShots. */
+export function fire(world: World, ship: Ship, input: ShipInput): Launched[] {
+  const shots: Launched[] = [];
+  if (!ship.alive) return shots;
   if (input.fire && ship.gunCooldown === 0) {
     ship.gunCooldown = GUN.cooldown;
-    launch(world, ship, 'bullet');
+    shots.push(launch(world, ship, 'bullet'));
   }
   // No bombs from a landed ship: it would only blow itself up on its own pad.
-  if (input.bomb && ship.alive && !ship.landed) {
-    if (ship.bombCooldown === 0 && ship.bombs >= 1) {
-      ship.bombs -= 1;
-      ship.bombCooldown = BOMB.cooldown;
-      launch(world, ship, 'bomb');
-    }
+  if (input.bomb && !ship.landed && ship.bombCooldown === 0 && ship.bombs >= 1) {
+    ship.bombs -= 1;
+    ship.bombCooldown = BOMB.cooldown;
+    shots.push(launch(world, ship, 'bomb'));
   }
+  return shots;
 }

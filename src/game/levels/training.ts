@@ -91,14 +91,22 @@ export const THE_BOWL: LevelSource = {
   ],
 };
 
-/** What each tile of the solo map becomes in a duel: two owned pads and no pods. */
-const DUEL: Readonly<Record<string, string>> = { '=': '1', '-': '2', o: '.' };
+/** The left half of a row beside its own reflection, the right pad being the other team's. */
+function mirrored(row: string): string {
+  const left = row.slice(0, row.length / 2).replace(/o/g, '.');
+  const right = [...left].reverse().join('');
+  return left.replace(/=/g, '1') + right.replace(/=/g, '2');
+}
 
-/** The same cave as a two-sided arena. Not offered until two can play. */
+/**
+ * The same cave as a two-sided arena, the same from both sides: the left half of the solo map
+ * and its mirror image. For online play; the offline list does not offer it.
+ */
 export const THE_BOWL_DUEL: LevelSource = {
   ...THE_BOWL,
   id: 'the-bowl-duel',
   brief: 'First to five. Plenty of room, and somewhere soft to fall.',
   mode: 'duel',
-  rows: THE_BOWL.rows.map((row) => row.replace(/[=\-o]/g, (tile) => DUEL[tile] ?? tile)),
+  mirror: true,
+  rows: THE_BOWL.rows.map(mirrored),
 };
