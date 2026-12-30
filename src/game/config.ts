@@ -51,6 +51,23 @@ export const IMPACT = { safeSpeed: 38, damagePerSpeed: 1, bounce: 0.35 } as cons
  */
 export const LANDING = { maxSpeed: 60, maxAngle: 0.5, maxSlope: 0.3, legSpan: 12 } as const;
 
+/**
+ * Dirt stops a ship free of charge if met gently: into it slower than `IMPACT.safeSpeed` (on its
+ * legs, up to `LANDING.maxSpeed`) with the engine not pushing at it. Anything else cuts the ship's
+ * outline in. `push` is how squarely the engine must point at the dirt: the cosine of the angle.
+ *
+ * `cost` and `drag` are shield and speed (px/s) lost per px of tunnel cut nose first; cells are
+ * counted, so a graze or a stray pixel costs next to nothing. A full shield is about 39 px, the
+ * engine crawls on at some 30 px/s, and a head-on crash costs about 0.7 of one against rock.
+ */
+export const PLOUGH = {
+  cost: 3,
+  drag: 4,
+  push: 0.5,
+  /** Seconds between the sounds and dust of digging. */
+  every: 0.3,
+} as const;
+
 /** A hard hit also knocks a hole in dirt: radius per unit of impact speed, up to `maxCrater`. */
 export const CRASH = { minSpeed: 70, craterPerSpeed: 0.07, maxCrater: 9, lostCrater: 18 } as const;
 
@@ -69,7 +86,8 @@ export const TURRET = {
   speed: 120,
   life: 2.2,
   damage: 22,
-  crater: 0,
+  /** The same shot as a cannon's, so it digs the same. Its own footing is out of its reach. */
+  crater: GUN.crater,
   hp: 40,
   radius: 8,
 } as const;

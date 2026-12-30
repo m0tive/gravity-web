@@ -302,8 +302,9 @@ export function straight(
   seed = 1,
   leaves: Record<number, number> = {},
   leave?: (world: World, seat: number) => void,
+  level: () => Level = arena,
 ): Map<number, number> {
-  const world = createWorld(arena(), seed, phones.length);
+  const world = createWorld(level(), seed, phones.length);
   startRecording(world);
   const hashes = new Map<number, number>();
   for (let t = 0; t < ticks; t++) {

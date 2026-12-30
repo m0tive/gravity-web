@@ -57,11 +57,11 @@ function stir(world: World, random: () => number): void {
 
 /** The answers. They change whenever the rules or a map do; check another engine when they do. */
 export const KNOWN: Record<string, string> = {
-  duel: 'hfeg5u 1ibmqck dgwmzi 1f41tg4 1a2mjs9 1ulv1pc 1mj0eof c53h55 1vvns7g 12ogp4r 13gr0oj ske002 x4i57d 18h7tdr qxlv0a',
+  duel: '3lsyem ioob83 zrxvpe 14ccvbj 1hgebjo 3aze7p 1jamec 1e77lhz qt32q3 19fau0n fx8qy4 1ou5fre 4s78xu 125pwe 16410d5',
   'two against two':
-    '1x7arus 63bmzb rm9pyw xt250w 1f5m5q 1vxixgy 1jftp 5by774 1jy6kz6 wnnrjg 4twxok 1oo0ib n6rtj5 12csnwm s5yn3q',
+    'iaor24 nr7goq 1l5tj79 1fz7hh5 1nar8x7 14grahi 1ensirq 182expf 1lsjvz2 150kyki 2pr90a 158bbqy 930kml ps6w2n 13n6i6b',
   turrets:
-    '1po6s6n m27wwv 1ok7yi1 1mjidid 1nc3bd7 1bdhixo ddqyj4 6ral3a mbbsam wk1m85 1wxs993 6sqatj 44qcm4 14sungq 11dmhz',
+    '1qvswpg 1bsu8mi u9mcc9 7eqk7y 10nc70n 8qq1hw gxnsar y0p591 1soggzi 1gksu83 qe4s10 v20slz 5p7xd1 111gh7y rp3r46',
 };
 
 /** One hash every 100 steps, folded into one string. Yields now and then, to share the thread. */

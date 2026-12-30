@@ -1,6 +1,7 @@
 /** Everything prerendered once: ships, turrets, pods, arrows, and the theme's decorations. */
 import { C, playerColour } from './palette.ts';
-import { HEADINGS, SHIP_REACH, shipPixels } from './shipArt.ts';
+import { HEADINGS, SHIP_REACH } from '../shipShape.ts';
+import { shipPixels } from './shipArt.ts';
 import type { Theme } from './themes.ts';
 
 export function canvasOf(width: number, height: number) {

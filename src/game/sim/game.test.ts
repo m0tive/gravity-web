@@ -193,19 +193,19 @@ function perched() {
 test('a turret falls when a crash knocks its ground away', () => {
   const world = perched();
   place(world, 150, 236, 0, 120);
-  const events = run(world, 4);
+  // Long enough for the hull to pass through: what its notch leaves, the body takes.
+  const events = run(world, 12);
   expect(world.ships[0]!.alive).toBe(true);
-  expect(events).toContainEqual(expect.objectContaining({ type: 'bump', dug: true }));
+  expect(events).toContainEqual(expect.objectContaining({ type: 'plough' }));
   expect(world.turrets).toHaveLength(0);
 });
 
 test("a turret falls when a lost ship's crater takes its ground", () => {
   const world = perched();
-  // Too slow to dig by itself.
+  // Its last shield.
   place(world, 150, 236, 0, 60).shield = 1;
-  const events = run(world, 4);
-  expect(events).toContainEqual(expect.objectContaining({ type: 'bump', dug: false }));
-  expect(events).toContainEqual(expect.objectContaining({ type: 'shipLost', dug: true }));
+  const events = run(world, 8);
+  expect(events).toContainEqual(expect.objectContaining({ type: 'shipLost' }));
   expect(world.turrets).toHaveLength(0);
 });
 

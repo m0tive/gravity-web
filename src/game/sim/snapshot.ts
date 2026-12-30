@@ -117,6 +117,7 @@ const shipFields = (s: Ship): Value[] => [
   ...[s.player, s.team, s.x, s.y, s.vx, s.vy, s.angle, s.alive, s.respawnIn, s.grace],
   ...[s.thrusting, s.landed, s.landedOn, s.fuel, s.shield, s.bombs, s.cargo],
   ...[s.gunCooldown, s.bombCooldown, s.lives, s.strandedFor],
+  ...[s.carved, s.wallX, s.wallY, s.grindIn],
 ];
 
 /** Once recording is on, the ground is covered too, at no cost per cell of the map. */

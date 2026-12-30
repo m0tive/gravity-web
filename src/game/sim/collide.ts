@@ -13,8 +13,17 @@ export interface Contact {
   depth: number;
 }
 
-/** The deepest overlap between a circle and the solid cells, or null if it is free. */
-export function deepestContact(terrain: Terrain, x: number, y: number, r: number): Contact | null {
+/**
+ * The deepest overlap between a circle and the solid cells, or null if it is free. `counts`
+ * narrows which cells are looked at.
+ */
+export function deepestContact(
+  terrain: Terrain,
+  x: number,
+  y: number,
+  r: number,
+  counts: (terrain: Terrain, cx: number, cy: number) => boolean = isSolid,
+): Contact | null {
   // Far off any map a step of 1 changes nothing, and the loops below would never end.
   if (!(x > -1e9 && x < 1e9 && y > -1e9 && y < 1e9)) return null;
   const limit = (r - SLOP) * (r - SLOP);
@@ -28,7 +37,7 @@ export function deepestContact(terrain: Terrain, x: number, y: number, r: number
     for (let cx = Math.floor(x - r); cx <= Math.floor(x + r); cx++) {
       const dx = x < cx ? x - cx : x > cx + 1 ? x - cx - 1 : 0;
       const d2 = dx * dx + dy * dy;
-      if (d2 < best && isSolid(terrain, cx, cy)) {
+      if (d2 < best && counts(terrain, cx, cy)) {
         best = d2;
         bx = dx;
         by = dy;
@@ -55,11 +64,12 @@ export function pushOut(
   x: number,
   y: number,
   r: number,
+  counts: (terrain: Terrain, cx: number, cy: number) => boolean = isSolid,
 ): { x: number; y: number; nx: number; ny: number } | null {
   let sx = 0;
   let sy = 0;
   for (let i = 0; i <= ITERATIONS; i++) {
-    const c = deepestContact(terrain, x, y, r);
+    const c = deepestContact(terrain, x, y, r, counts);
     if (!c) {
       const len = hypot(sx, sy);
       return len > 0 ? { x, y, nx: sx / len, ny: sy / len } : null;

@@ -4,6 +4,8 @@ import { damageShip, loseShip, newAftermath, settleAftermath, type Aftermath } f
 import { approach, clamp, cos, hypot, sin, TAU, wrapAngle } from './math.ts';
 import { stance } from './ground.ts';
 import { moveShip, type Knock } from './move.ts';
+import { digCells } from './terrain.ts';
+import { dropUnmountedTurrets } from './turrets.ts';
 import { deliverPods } from './pods.ts';
 import { launch, type Launched } from './shots.ts';
 import { spawnShip } from './spawn.ts';
@@ -105,6 +107,7 @@ export function flyShip(world: World, ship: Ship, input: ShipInput): Knock | nul
   ship.grace = Math.max(0, ship.grace - DT);
   ship.gunCooldown = Math.max(0, ship.gunCooldown - DT);
   ship.bombCooldown = Math.max(0, ship.bombCooldown - DT);
+  ship.grindIn = Math.max(0, ship.grindIn - DT);
   ship.thrusting = input.thrust && ship.fuel > 0;
   if (ship.landed && ship.thrusting) {
     ship.landed = false;
@@ -126,15 +129,18 @@ export function applyKnocks(
   const felt = moved.map(({ ship, knock }) => {
     if (!knock) return 0;
     if (knock.bump) {
-      const event = { type: 'bump' as const, player: ship.player, ...knock.bump, dug: false };
+      const event = { type: 'bump' as const, player: ship.player, ...knock.bump };
       world.events.push(event);
       if (knock.crater) {
-        holes.craters.push({ ...knock.crater, done: (dug) => (event.dug = dug) });
+        holes.craters.push({ ...knock.crater, done: (dug) => (event.dug ||= dug) });
       }
     }
     return knock.damage;
   });
+  const ploughed = moved.flatMap(({ knock }) => knock?.cells ?? []);
+  const cut = digCells(world.level.terrain, ploughed);
   settleAftermath(world, holes);
+  if (cut) dropUnmountedTurrets(world);
   const after = newAftermath();
   moved.forEach(({ ship }, i) => {
     damageShip(world, ship, felt[i]!, { by: 'crash', dry: ship.fuel <= 0 }, after);

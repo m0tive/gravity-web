@@ -22,11 +22,20 @@ From the original README, in order:
 - Slow bumps are forgiven, fast ones cost shield in proportion to the speed above a safe limit. The limit is higher when the legs take the hit, so a slightly hard landing costs slightly, not suddenly a lot. No instant death from a graze: phones are less precise than an Amiga joystick. (Gravity Force seems to have killed on contact; Gravity Force 2 had a shield.)
 - **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Pads also refuel, repair and rearm; open ground is only a place to rest and take stock.
 - **Ground can stop being stable.** Dig it away under a landed ship and the ship drops. Bombing a ledge flat makes a landing spot.
-- Hard hits knock a hole in dirt as well as in the ship, and a lost ship leaves a crater.
+- Hard hits on rock or metal knock a hole in the dirt around them, and a lost ship leaves a crater.
+- **The ship digs: one law for dirt** (`PLOUGH` in the config, after Gravity Force 2 but gentler), whatever the size of the dirt:
+  - Met gently (into it under 38 px/s, engine not pushing at it) it stops the ship, free. On its legs a ship lands or takes off as anywhere, up to 60.
+  - Anything else cuts in. What goes is the outline exactly as drawn at that heading (`shipShape.ts`), and shield and speed go per cell cut, nothing else: a stray pixel taken at speed costs almost nothing, a wall costs by depth, and a crash leaves a print of the ship.
+  - Gentle is judged by the speed into the surface all the way: a graze scrapes off only that and slides on (130 px/s at 70 degrees from head-on costs about 4). A crash thuds and shakes once, then dust and grinding.
+  - In a match ships fly over the ground as it was when the step began; what each cut goes once all have moved, and two that cut the same cells both pay. So seats and sides don't matter.
+  - The engine pushing at dirt always digs, so a ship with fuel is never held fast: a crawl of about 30 px/s, and about 39 px of tunnel on a full shield. Backing out is free; turning in there carves more.
+  - Once it has dug, and until it is well clear of dirt, dirt counts only where the outline touches it (`sim/print.ts`); shots, other ships, rock and metal go by the circle. A live ship never has rock or metal inside its circle, and has no dirt inside its circle or else none inside its outline.
+  - Rock, metal and pads bounce and hurt it, also where it touches them and dirt at once. The gun is the better digger.
 - **Explosions throw fragments** (a lost ship, a turret, a bomb; not bullets). They are part of the sim: each digs a tiny ragged pit where it lands in dirt, rock and steel stop it, and it falls through the slab of a pad, so a bare girder lets it past. They hurt nobody. Pits are small enough that flat ground can still be landed on, and a test holds that.
+- Turrets fire the same kind of shot: a miss digs the same hole, so they wear the cave away too. A shot flies out from its own wall, so a turret does not undermine itself (it can undermine another).
 - Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
 - A ship that comes to rest on its side on good ground rights itself, slowly, and is then landed.
-- The engine must be off to land. A soft touch under power costs nothing.
+- The engine must be off to land. A soft touch under power costs nothing, unless the engine points into dirt.
 - **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
 - **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.

@@ -18,7 +18,8 @@ import { hash } from './noise.ts';
 import { ROCK_TILE } from './paint.ts';
 import { C, padColour, playerColour } from './palette.ts';
 import { MAX_PARTICLES } from './particles.ts';
-import { headingIndex, SHIP_REACH, shipFeet } from './shipArt.ts';
+import { columnOf, headingIndex, SHIP_REACH } from '../shipShape.ts';
+import { shipFeet } from './shipArt.ts';
 import { ARROW_SIZE, canvasOf, createSprites, POD_SIZE, TURRET_SIZE } from './sprites.ts';
 import { createTerrainLayer, isSolid } from './terrainLayer.ts';
 import { themeOf } from './themes.ts';
@@ -259,8 +260,9 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
   function drawShip(ship: Ship, alpha: number) {
     if (!ship.alive) return;
     const at = pose(ship, alpha);
-    const x = Math.round(at.x);
-    const y = Math.round(at.y);
+    // The pixel it is in, as the sim digs: see sim/print.ts.
+    const x = columnOf(at.x, world.level.terrain.width);
+    const y = Math.floor(at.y);
     const { angle } = at;
     const heading = headingIndex(angle);
 
