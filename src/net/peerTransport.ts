@@ -4,7 +4,9 @@
  * PeerJS is loaded only when a room is opened, so that solo players never download it.
  */
 import type { DataConnection, Peer, PeerOptions } from 'peerjs';
+import { note } from '../log/index.ts';
 import { ICE_SERVERS } from './ice.ts';
+import { watchIce, type IceWatch } from './iceWatch.ts';
 import type { Endpoint, EndpointHandlers, Link, LinkHandlers, Transport } from './transport.ts';
 
 /** Both ends must use the same number. High, so that it stays clear of PeerJS's own channel. */
@@ -22,16 +24,24 @@ class PeerLink implements Link {
   private game: RTCDataChannel | null = null;
   private dead = false;
   private opened = false;
+  private watch: IceWatch | null = null;
+  answered = false;
 
   constructor(
     readonly id: string,
     private conn: DataConnection | null,
+    side: 'dial' | 'answer',
   ) {
     const pc = conn?.peerConnection;
     if (!conn || !pc) {
       this.dead = true;
       return;
     }
+    this.watch = watchIce(pc, side, note);
+    // Latched: a closed connection forgets.
+    pc.addEventListener('signalingstatechange', () => {
+      if (pc.remoteDescription) this.answered = true;
+    });
     const game = pc.createDataChannel('game', {
       negotiated: true,
       id: GAME_CHANNEL_ID,
@@ -69,6 +79,7 @@ class PeerLink implements Link {
     if (this.dead || this.opened) return;
     if (!this.conn?.open || this.game?.readyState !== 'open') return;
     this.opened = true;
+    this.watch?.opened();
     this.handlers?.open();
   }
 
@@ -96,6 +107,7 @@ class PeerLink implements Link {
   }
 
   close(): void {
+    this.watch?.ended();
     this.dead = true;
     this.conn?.close();
   }
@@ -126,7 +138,7 @@ export function peerTransport(options: PeerTransportOptions = {}): Transport {
             handlers.broker(true);
           }
         });
-        made.on('connection', (conn) => handlers.incoming(new PeerLink(conn.peer, conn)));
+        made.on('connection', (conn) => handlers.incoming(new PeerLink(conn.peer, conn, 'answer')));
         made.on('disconnected', () => {
           if (closed || !ready) return;
           if (!down) {
@@ -158,7 +170,7 @@ export function peerTransport(options: PeerTransportOptions = {}): Transport {
         dial(remote: string): Link {
           // `connect` gives nothing back while the matchmaking service is away.
           const conn = peer?.connect(remote, { reliable: true, serialization: 'raw' });
-          return new PeerLink(remote, conn ?? null);
+          return new PeerLink(remote, conn ?? null, 'dial');
         },
         close() {
           closed = true;

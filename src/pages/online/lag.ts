@@ -30,6 +30,9 @@ export function lagged(
     get open() {
       return link.open;
     },
+    get answered() {
+      return link.answered;
+    },
     get buffered() {
       return link.buffered;
     },

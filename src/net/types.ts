@@ -7,6 +7,7 @@ export type RoomProblem =
   | 'full'
   | 'started'
   | 'version'
+  | 'no-answer' // the host is known to the matchmaking service but never answered
   | 'cannot-connect' // the two networks won't let the phones reach each other
   | 'broker' // the matchmaking service is not reachable
   | 'lost';
@@ -30,6 +31,8 @@ export interface RoomState {
   seat: Seat | null;
   seats: SeatState[];
   problem: RoomProblem | null;
+  /** Host only: somebody tried to get in and couldn't connect, and nobody has got in since. */
+  joinFailed: boolean;
   /** Host only: `start()` would work now. */
   canStart: boolean;
 }

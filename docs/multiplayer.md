@@ -238,7 +238,7 @@ The vitest part is about 8 s of work (estimates). **But the present suite alread
 | Full | "That game already has two players." |
 | Different builds | The Worker compares both commit stamps (`src/build.ts`). The older page says "There is a newer version" with Reload, which keeps the code |
 | Opened inside a chat app | Usually works **[A]**. The code is always shown, with "If this fails, open it in your browser and type K7TQM" |
-| Can't connect in 15 s | One retry through the relay, then "Your networks won't let you connect. Try mobile data" |
+| Can't connect in 15 s | One retry (there is no relay yet), then "No luck": the host never answered (keep their screen on with the game open), or it answered and there is no path (same Wi-Fi, hotspot, VPN off, iPhone's Local Network setting). The host is told that someone tried and failed. The host gives a link 20 s to open, then 10 s to say hello |
 | Closed or reloaded page | A random token kept in that tab gives the seat back for 2 minutes |
 
 ## 6. Privacy and cost

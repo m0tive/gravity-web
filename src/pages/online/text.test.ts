@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { parseCode } from '../../net/code.ts';
 import type { RoomProblem, RoomState, SeatState } from '../../net/room.ts';
-import { choices, linkText, missing, PROBLEM_TEXT, roomStatus, showsCode } from './text.ts';
+import {
+  choices,
+  JOIN_FAILED,
+  linkText,
+  missing,
+  PROBLEM_TEXT,
+  roomStatus,
+  showsCode,
+} from './text.ts';
 
 const PROBLEMS: RoomProblem[] = [
   'no-such-room',
   'full',
   'started',
   'version',
+  'no-answer',
   'cannot-connect',
   'broker',
   'lost',
@@ -32,6 +41,7 @@ const room = (seats: SeatState[], more: Partial<RoomState> = {}): RoomState => (
   seat: 0,
   seats,
   problem: null,
+  joinFailed: false,
   canStart: false,
   ...more,
 });
@@ -68,6 +78,11 @@ describe('what is missing before start', () => {
     );
     expect(missing(room([seat(0), seat(1)]))).toBe('Still connecting...');
     expect(missing(room([seat(0), seat(1)], { canStart: true }))).toBeNull();
+  });
+
+  it('tells the host of a join that failed, while there is room', () => {
+    expect(roomStatus(room([seat(0)], { joinFailed: true }))).toBe(JOIN_FAILED);
+    expect(roomStatus(room([seat(0), seat(1)], { joinFailed: true }))).toBe('Still connecting...');
   });
 
   it('tells a guest what to do', () => {
