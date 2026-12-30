@@ -48,7 +48,7 @@ const solos = sources.filter(([, source]) => source.mode === 'solo');
 describe('levels', () => {
   it('are one-player maps, easiest first, with unique ids', () => {
     expect(LEVELS.every((l) => l.mode === 'solo')).toBe(true);
-    expect(LEVELS.map((l) => l.id)).toEqual(['the-bowl', 'first-descent', 'watchtower']);
+    expect(LEVELS.map((l) => l.id)).toEqual(['snow-hollow', 'first-descent', 'watchtower']);
     expect(new Set(sources.map(([id]) => id)).size).toBe(sources.length);
     for (const source of LEVELS) expect(findLevel(source.id)).toBe(source);
     expect(findLevel('nowhere')).toBeUndefined();

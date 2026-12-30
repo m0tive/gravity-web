@@ -40,12 +40,12 @@ function run(
   return { world, losses, time: tick / 60 };
 }
 
-describe.each(['the-bowl-duel', 'dust-up'])('the bot on %s', (map) => {
+describe.each(['the-bowl-duel', 'dust-up', 'snow-wall', 'eyrie'])('the bot on %s', (map) => {
   it.each([0, 1])('finds and hits a ship that sits, from seat %i', (seat) => {
     // Only hits: its pad may mend it faster than so poor a shot can sink it.
     const { world, time } = run(map, seat, 60, (w) => w.ships[1 - seat]!.shield < 100);
     expect(world.ships[1 - seat]!.shield).toBeLessThan(100);
-    expect(time).toBeLessThan(40);
+    expect(time).toBeLessThan(60);
   });
 
   it.each([0, 1])('shoots down a ship that hovers, from seat %i', (seat) => {

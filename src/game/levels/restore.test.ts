@@ -4,11 +4,11 @@ import { digCircle } from '../sim/terrain.ts';
 import { Material } from '../types.ts';
 import { compileLevel } from './compile.ts';
 import { restoreTerrain } from './restore.ts';
-import { THE_BOWL } from './training.ts';
+import { SNOW_HOLLOW } from './training.ts';
 
 describe('restoreTerrain', () => {
   it('puts every dug cell back and marks where', () => {
-    const { terrain } = compileLevel(THE_BOWL);
+    const { terrain } = compileLevel(SNOW_HOLLOW);
     const pristine = terrain.cells.slice();
     const { width, height, cells } = terrain;
     const dug = [0, 31, 32, width * 33 - 1, cells.length - 1];
@@ -33,9 +33,9 @@ describe('restoreTerrain', () => {
   });
 
   it('starts the list of dug cells again, so that it agrees with the ground', () => {
-    const fresh = createWorld(compileLevel(THE_BOWL));
+    const fresh = createWorld(compileLevel(SNOW_HOLLOW));
     startRecording(fresh);
-    const world = createWorld(compileLevel(THE_BOWL));
+    const world = createWorld(compileLevel(SNOW_HOLLOW));
     startRecording(world);
     const { terrain } = world.level;
     const pristine = terrain.cells.slice();
@@ -47,7 +47,7 @@ describe('restoreTerrain', () => {
   });
 
   it('marks nothing when nothing was dug', () => {
-    const { terrain } = compileLevel(THE_BOWL);
+    const { terrain } = compileLevel(SNOW_HOLLOW);
     restoreTerrain(terrain, terrain.cells.slice());
     expect(terrain.dirty).toEqual([]);
   });
