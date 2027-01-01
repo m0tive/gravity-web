@@ -29,6 +29,9 @@ function pair(clock: Clock, random: () => number, near: string, far: string): [E
       get open() {
         return open && !link.shut;
       },
+      get answered() {
+        return open;
+      },
       listen: (handlers) => void (link.handlers = handlers),
       sendText(data) {
         if (!link.open) return;

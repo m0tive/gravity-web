@@ -62,7 +62,7 @@ export interface PadDef {
   x: number;
   y: number;
   width: number;
-  /** Team that may use it, or null for anyone. */
+  /** Team that starts there and brings its pods there, or null. Any ship is served on any pad. */
   owner: number | null;
 }
 
@@ -160,7 +160,7 @@ export interface Ship {
    */
   wallX: number;
   wallY: number;
-  /** Seconds until ploughing may make itself heard again. */
+  /** Seconds until ploughing or scraping may make itself heard again. */
   grindIn: number;
   /** Seconds spent dry, at rest and off any pad. On the ship so that a copied World keeps it. */
   strandedFor: number;
@@ -214,6 +214,8 @@ export type LossCause =
   | { by: 'shot'; kind: ShotKind; owner: number }
   /** Flew into the ground. `dry` if the tank was empty. */
   | { by: 'crash'; dry: boolean }
+  /** Lay over on hard ground until the shield wore through. */
+  | { by: 'scrape' }
   /** Out of fuel, at rest, nowhere to refuel. */
   | { by: 'stranded' };
 
@@ -227,6 +229,8 @@ export type GameEvent =
   | { type: 'bump'; player: number; x: number; y: number; damage: number; dug: boolean }
   /** The ship is ploughing through dirt. (x, y) is where it digs. A few a second at most. */
   | { type: 'plough'; player: number; x: number; y: number }
+  /** The ship lies over on hard ground, losing shield. (x, y) is under it. A few a second at most. */
+  | { type: 'scrape'; player: number; x: number; y: number }
   | { type: 'shipHit'; player: number; x: number; y: number }
   | { type: 'shipLost'; player: number; x: number; y: number; dug: boolean; cause: LossCause }
   | { type: 'respawn'; player: number; x: number; y: number }

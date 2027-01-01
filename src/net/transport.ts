@@ -16,6 +16,8 @@ export interface Link {
   /** The other end's id. */
   readonly id: string;
   readonly open: boolean;
+  /** The other phone has answered our dial, whether or not the two can reach each other. */
+  readonly answered: boolean;
   /** Bytes waiting on the game channel. */
   readonly buffered: number;
   listen(handlers: LinkHandlers): void;

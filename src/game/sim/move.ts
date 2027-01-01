@@ -1,8 +1,8 @@
 import { CRASH, DT, IMPACT, LANDING, PLOUGH, SHIP } from '../config.ts';
 import { Material, type Ship, type Terrain, type World } from '../types.ts';
 import { deepestContact, isFree, pushOut } from './collide.ts';
-import { stance } from './ground.ts';
-import { hypot, wrapAngle } from './math.ts';
+import { stance, TIP_ANGLE } from './ground.ts';
+import { approach, cos, hypot, sin, wrapAngle } from './math.ts';
 import { embeds, face, plough } from './plough.ts';
 import { fitsPrint, blockedWay, printHits, slide } from './print.ts';
 import { isHard, isSolid } from './terrain.ts';
@@ -17,8 +17,9 @@ const BUMP_MIN = 25;
 const TANGENT_KEEP = 0.9;
 /** An unpowered ship slower than this on ground that would hold it stays put. */
 const REST_SPEED = 6;
-/** How fast a ship lying on its side gets up, radians per second. */
-const RIGHTING_RATE = 1.5;
+/** How fast a ship on one leg falls, radians per second, and how much faster away from balance. */
+const FALL_RATE = 0.5;
+const FALL_GAIN = 2.5;
 /** Friction on ground that would hold the ship, fraction per second. */
 const FRICTION = 2;
 /** Sideways acceleration of a ship toppling off a ledge or sliding down a slope. */
@@ -33,10 +34,14 @@ const SLIP_SPEED = 12;
 /** A touchdown may settle the ship at most this far up or down. */
 const MAX_SETTLE = 4;
 
-/** Upright over ground that could hold it: the legs take the hit, whatever its speed. */
+/** How far the ship is turned from standing square on the ground. */
+const leanOn = (ship: Ship, slope: number): number => wrapAngle(ship.angle - slope);
+
+/** A leg first, over ground that could hold it: the legs take the hit, whatever its speed. */
 function onLegs(world: World, ship: Ship, x: number, y: number): boolean {
-  if (ship.vy < 0 || Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return false;
-  return stance(world, ship.team, x, y).pose !== null;
+  if (ship.vy < 0) return false;
+  const { pose } = stance(world, x, y);
+  return pose !== null && Math.abs(leanOn(ship, pose.angle)) <= TIP_ANGLE;
 }
 
 function land(world: World, ship: Ship, pad: number | null): void {
@@ -46,20 +51,44 @@ function land(world: World, ship: Ship, pad: number | null): void {
   world.events.push({ type: 'land', player: ship.player, pad });
 }
 
-/** Where the ship would settle if touching (x, y) now counts as a landing, else null. */
+/** Where the ship would settle if touching (x, y) now is a touch on its legs, else null. */
 function touchdown(world: World, ship: Ship, x: number, y: number) {
   if (ship.vy < 0 || hypot(ship.vx, ship.vy) > LANDING.maxSpeed) return null;
-  if (Math.abs(wrapAngle(ship.angle)) > LANDING.maxAngle) return null;
-  const { pose } = stance(world, ship.team, x, y);
-  return pose && Math.abs(pose.y - y) <= MAX_SETTLE ? pose : null;
+  const { pose } = stance(world, x, y);
+  if (!pose || Math.abs(pose.y - y) > MAX_SETTLE) return null;
+  return Math.abs(leanOn(ship, pose.angle)) <= TIP_ANGLE ? pose : null;
+}
+
+/**
+ * Turns a ship that isn't standing square about its lower leg: back onto its base while its weight
+ * is between the legs, else over onto its side.
+ */
+function topple(world: World, ship: Ship, lean: number): void {
+  const off = Math.abs(lean);
+  const back = off <= TIP_ANGLE;
+  if (!back && off >= Math.PI / 2) return;
+  const rate = FALL_RATE + (FALL_GAIN * Math.abs(off - TIP_ANGLE)) / TIP_ANGLE;
+  const next = approach(off, back ? 0 : Math.PI / 2, rate * DT);
+  const side = Math.sign(lean);
+  ship.angle -= side * (off - next);
+  // The foot stays where it is: how far it is from under the centre, towards its own side.
+  const foot = (a: number) => (LANDING.legSpan / 2) * cos(a) - SHIP.radius * sin(a);
+  const x = ship.x + side * (foot(off) - foot(next));
+  // On a slope the way there is a little uphill.
+  for (let lift = 0; lift <= 1; lift += 0.25) {
+    if (!isFree(world.level.terrain, x, ship.y - lift, SHIP.radius)) continue;
+    ship.x = x;
+    ship.y -= lift;
+    break;
+  }
 }
 
 /** An unpowered ship touching the ground: hold it, or let it topple. */
-function rest(world: World, ship: Ship, startX: number, startY: number): void {
+function rest(world: World, ship: Ship, startX: number, startY: number, held: boolean): void {
   // In its own print the walls hold it; standing it on them would lift it out.
   if (!isFree(world.level.terrain, ship.x, ship.y, SHIP.radius)) return;
   if (isFree(world.level.terrain, ship.x, ship.y + 0.5, SHIP.radius)) return;
-  const { pose, tip } = stance(world, ship.team, ship.x, ship.y);
+  const { pose, tip } = stance(world, ship.x, ship.y);
   if (!pose) {
     ship.vx += tip * TIP_ACCEL * DT;
     return;
@@ -71,11 +100,12 @@ function rest(world: World, ship: Ship, startX: number, startY: number): void {
   ship.y = startY;
   ship.vx = 0;
   ship.vy = 0;
-  // At rest on good ground is landed, however softly it was set down. One that came down on its
-  // side rights itself first.
-  const lean = wrapAngle(ship.angle);
-  if (Math.abs(lean) > LANDING.maxAngle) ship.angle -= Math.sign(lean) * RIGHTING_RATE * DT;
-  else if (Math.abs(pose.y - ship.y) <= MAX_SETTLE) land(world, ship, pose.pad);
+  // Square and at rest on good ground is landed, however softly it was set down. Otherwise it
+  // falls, unless the pilot is holding its heading.
+  const lean = leanOn(ship, pose.angle);
+  if (Math.abs(lean) > LANDING.maxAngle) {
+    if (!held) topple(world, ship, lean);
+  } else if (Math.abs(pose.y - ship.y) <= MAX_SETTLE) land(world, ship, pose.pad);
 }
 
 /** What one step of flying did to the ship and the ground. */
@@ -129,9 +159,9 @@ function holdInPrint(terrain: Terrain, ship: Ship, x: number, y: number): void {
 /**
  * Flies the ship through the terrain for one step. It is only ever placed where its circle is
  * free or, in dirt it has dug, where its outline is (see print.ts). Returns the shield lost to the
- * worst impact and to ploughing.
+ * worst impact and to ploughing. `held` is true while the pilot is turning it or holding a heading.
  */
-export function moveShip(world: World, ship: Ship): Knock {
+export function moveShip(world: World, ship: Ship, held: boolean): Knock {
   const terrain = world.level.terrain;
   const r = SHIP.radius;
   const startX = ship.x;
@@ -208,9 +238,11 @@ export function moveShip(world: World, ship: Ship): Knock {
       ship.y = pose.y;
       ship.vx = 0;
       ship.vy = 0;
-      // Under power the legs just take the knock; it is a landing once the engine is off.
-      if (!ship.thrusting) land(world, ship, pose.pad);
-      settled = true;
+      // Under power, or on one leg, the legs just take the knock; it may be a landing yet.
+      const square = Math.abs(leanOn(ship, pose.angle)) <= LANDING.maxAngle;
+      if (square && !ship.thrusting) land(world, ship, pose.pad);
+      // On one leg it is not settled yet: rest() sees to its fall.
+      settled = square;
       impact = 0;
       damage = 0;
       break;
@@ -281,7 +313,7 @@ export function moveShip(world: World, ship: Ship): Knock {
     }
   }
 
-  if (!settled && !ship.thrusting) rest(world, ship, startX, startY);
+  if (!settled && !ship.thrusting) rest(world, ship, startX, startY, held);
 
   let crater: Knock['crater'] = null;
   if (impact >= CRASH.minSpeed) {

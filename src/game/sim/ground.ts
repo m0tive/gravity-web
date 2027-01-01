@@ -9,6 +9,11 @@ const FOOT_REACH = 5;
 /** How far a bump under the belly may lift the ship off its feet. */
 const MAX_BELLY_LIFT = 4;
 
+/**
+ * A ship on one leg leaning further than this has its weight, at its centre, beyond that leg.
+ */
+export const TIP_ANGLE = atan2(LANDING.legSpan / 2, SHIP.radius);
+
 /** Surface height under a foot, 'wall' if the foot is buried, or null over a drop. */
 type Foot = number | 'wall' | null;
 
@@ -55,19 +60,15 @@ function awayFrom(terrain: Terrain, x: number, y: number): number {
   return Math.sign(weight);
 }
 
-/** Index of a pad this team may use whose top is just under the ship, or -1. */
-function padUnder(world: World, team: number, x: number, y: number): number {
+/** Index of the pad, anyone's, whose top is just under the ship, or -1. */
+function padUnder(world: World, x: number, y: number): number {
   return world.level.pads.findIndex(
-    (pad) =>
-      (pad.owner === null || pad.owner === team) &&
-      x >= pad.x &&
-      x <= pad.x + pad.width &&
-      Math.abs(pad.y - y - SHIP.radius) <= 3,
+    (pad) => x >= pad.x && x <= pad.x + pad.width && Math.abs(pad.y - y - SHIP.radius) <= 3,
   );
 }
 
 /** Looks at the ground under both feet of a ship centred at (x, y). */
-export function stance(world: World, team: number, x: number, y: number): Stance {
+export function stance(world: World, x: number, y: number): Stance {
   const terrain = world.level.terrain;
   const half = LANDING.legSpan / 2;
   const left = probeFoot(terrain, x - half, y);
@@ -79,7 +80,7 @@ export function stance(world: World, team: number, x: number, y: number): Stance
     return { pose: null, tip };
   }
 
-  const pad = padUnder(world, team, x, y);
+  const pad = padUnder(world, x, y);
   const def = world.level.pads[pad];
   if (def && isFree(terrain, x, def.y - SHIP.radius, SHIP.radius)) {
     return { pose: { y: def.y - SHIP.radius, angle: 0, pad }, tip: 0 };

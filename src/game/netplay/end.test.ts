@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createRig } from './rig.testing.ts';
 
-const options = { link: { lat: 40, jitter: 20, loss: 0.05 }, seed: 6 };
+const options = { link: { lat: 40, jitter: 20, loss: 0.05 }, seed: 2 };
 
 /** The same match up to when the first phone has its result, and which phone that is. */
 function find(): { at: number; seat: number } {

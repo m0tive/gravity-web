@@ -3,12 +3,20 @@ import type { RoomProblem, RoomState, SeatState } from '../../net/room.ts';
 
 export const ADDRESS_NOTE = "The other player's phone can see your internet address.";
 
+const PATH_HINT =
+  'Try the same Wi-Fi (not guest) or a hotspot, VPN off. iPhone: allow Local Network in Settings > Privacy & Security.';
+
+/** For the host, after somebody tried and failed. */
+export const JOIN_FAILED = `Someone tried to join but couldn't connect. ${PATH_HINT}`;
+
 export const PROBLEM_TEXT: Record<RoomProblem, string> = {
   'no-such-room': "No game with that code. Is it still open on your friend's screen?",
   full: 'That game is full. If you were just in it, try again in a few seconds.',
   started: 'That game has already started.',
   version: 'You have different versions of the game. Reload the page on both phones.',
-  'cannot-connect': "Your networks won't let you connect. Try a hotspot or mobile data.",
+  'no-answer':
+    "Found the game, but it didn't answer. Ask your friend to keep their screen on with the game open.",
+  'cannot-connect': `The phones can't reach each other. ${PATH_HINT}`,
   broker: "Couldn't reach the matchmaking service. Check your connection.",
   lost: 'Lost the connection to the host.',
 };
@@ -62,7 +70,10 @@ export const named = (text: string, bot: boolean): string =>
 
 /** The line that says what is going on in the waiting room. */
 export function roomStatus(state: RoomState, bot = false): string {
-  if (state.role === 'host') return named(missing(state) ?? 'Ready to go. Press Start.', bot);
+  if (state.role === 'host') {
+    if (state.joinFailed && state.seats.length < state.capacity) return JOIN_FAILED;
+    return named(missing(state) ?? 'Ready to go. Press Start.', bot);
+  }
   const me = state.seats.find((s) => s.you);
   return me?.ready ? 'Waiting for the host to start.' : 'Press Ready when you are.';
 }

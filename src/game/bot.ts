@@ -3,7 +3,7 @@
  * looks for the nearest enemy and shoots in short bursts. Pure: its luck comes from the world.
  */
 import { clearLine, planRoute, reach, watched, type Route } from './botRoute.ts';
-import { GUN, IMPACT, SHIP } from './config.ts';
+import { GUN, IMPACT, LANDING, SHIP } from './config.ts';
 import { generator } from './sim/bits.ts';
 import { startOf } from './sim/spawn.ts';
 import { NO_INPUT, type Point, type Ship, type ShipInput, type World } from './types.ts';
@@ -56,7 +56,7 @@ const HOP = 45;
 /** How close it cares to come, beside, above and below (where gravity is taking it). */
 const MARGIN = { side: 3, up: 3, down: 8 };
 
-/** Where to rest on the nearest pad that serves this ship: its own side's, or a neutral one. */
+/** Where to rest on the nearest of its own side's pads, or a neutral one. Any pad would serve it. */
 function nearestPad(world: World, ship: Ship): Point {
   let best = startOf(world.level, ship.team);
   let least = Infinity;
@@ -328,7 +328,7 @@ export function createBot(seat: number): (world: World) => ShipInput {
       vy = Math.min(vy, 0) - (ship.vy > 0 ? 10 : 0);
     }
     // Upright enough to land on its legs.
-    const tilt = landing && base.y - ship.y < 40 ? 0.3 : 1.4;
+    const tilt = landing && base.y - ship.y < 40 ? LANDING.maxAngle - 0.04 : 1.4;
     return steer(world, ship, vx, vy, tilt);
   };
 }

@@ -38,6 +38,9 @@ export class GuestRoom extends RoomCore {
   private strikes = 0;
   /** When we first found nobody under the code. */
   private searching: number | null = null;
+  private hostLink: Link | null = null;
+  /** The host answered one of our tries. */
+  private answered = false;
   private deadline = 0;
   private retryAt: number | null = null;
   private brokerReady = false;
@@ -65,6 +68,7 @@ export class GuestRoom extends RoomCore {
     this.join = -1;
     this.epoch = this.saidLinked = -1;
     this.early.clear();
+    this.hostLink = null;
     this.phase = 'opening';
     this.id = guestId(this.random);
     this.deadline = this.clock.now() + this.timing.connectMs;
@@ -102,9 +106,12 @@ export class GuestRoom extends RoomCore {
         this.close(problem);
         return;
       }
-    } else if (++this.strikes > 1) {
-      this.close(problem);
-      return;
+    } else {
+      this.answered ||= !!(this.hostLink?.answered || this.hostLink?.open);
+      if (++this.strikes > 1) {
+        this.close(problem === 'cannot-connect' && !this.answered ? 'no-answer' : problem);
+        return;
+      }
     }
     this.retryAt = this.clock.now() + RETRY_MS;
     for (const m of this.members) m.link?.close();
@@ -118,6 +125,7 @@ export class GuestRoom extends RoomCore {
     this.phase = 'joining';
     this.brokerReady = true;
     const link = this.endpoint!.dial(hostId(this.code));
+    this.hostLink = link;
     // The host is a member from the start, in the host's seat.
     this.attach(this.member(0, hostId(this.code), 0, 'connecting'), link);
     this.publish();

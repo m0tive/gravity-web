@@ -3,10 +3,11 @@ import { expect, test } from 'vitest';
 import { FRAGMENT, SHIP } from '../config.ts';
 import { findArena } from '../levels/arenas.ts';
 import { compileLevel } from '../levels/compile.ts';
-import type { Level, Ship, ShipInput, World } from '../types.ts';
+import { Material, type Level, type Ship, type ShipInput, type World } from '../types.ts';
 import { generator } from './bits.ts';
 import { createWorld, hashWorld, startRecording, stepWorld } from './index.ts';
 import { randomPilots } from './known.ts';
+import { box, fill } from './testing.ts';
 
 const compiled = compileLevel(findArena('the-bowl-duel')!);
 // The Bowl is not a mirror image of itself, so the sides are tried on arenas made so.
@@ -169,4 +170,43 @@ test.each([
     Object.assign(FRAGMENT, { max });
   }
   expect(lost).toBeGreaterThan(8);
+});
+
+test.each([
+  ['dirt', Material.Dirt],
+  ['rock', Material.Rock],
+])('sides: leaning landings on %s slopes stay mirrored, whichever seat', (_, material) => {
+  // A shallow valley, the same from both ends.
+  const level = box(300, 300);
+  for (let x = 0; x < 300; x++) {
+    const top = Math.round(230 - Math.abs(x + 0.5 - 150) * 0.2);
+    fill(level, x, top, 1, 300 - top, material);
+  }
+  for (let degrees = 0; degrees <= 180; degrees += 9) {
+    for (const speed of [5, 30, 55]) {
+      const worlds = [1, -1].map((side) => {
+        const world = createWorld(structuredClone(level), 3, 2);
+        world.ships.forEach((ship, i) => {
+          const way = (i === 0) === (side === 1) ? 1 : -1;
+          const x = 150 - way * 60;
+          Object.assign(ship, { x, y: 202, vx: 0, vy: speed, grace: 0, landed: false });
+          Object.assign(ship, { landedOn: null, angle: (way * degrees * Math.PI) / 180 });
+        });
+        return world;
+      });
+      const [a, b] = worlds as [World, World];
+      for (let tick = 0; tick < 200; tick++) {
+        stepWorld(a, []);
+        stepWorld(b, []);
+        const [s, t] = a.ships as [Ship, Ship];
+        const at = `lean ${degrees} speed ${speed} tick ${tick}`;
+        expect(Math.abs(s.x + t.x - 300), at).toBeLessThan(0.01);
+        expect(Math.abs(s.y - t.y), at).toBeLessThan(0.01);
+        expect([t.shield, t.landed], at).toEqual([s.shield, s.landed]);
+        expect(s.angle + t.angle, at).toBeCloseTo(0, 6);
+        expect(b.ships[1]!.x, at).toBeCloseTo(s.x, 2);
+        expect(b.ships[1]!.shield, at).toBe(s.shield);
+      }
+    }
+  }
 });

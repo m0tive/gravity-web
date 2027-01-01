@@ -17,11 +17,20 @@ export interface HostOptions {
 
 const MAX_NEWCOMERS = 8;
 const MAX_CODES = 5;
+/** On top of what a guest allows: its offer took a while to get here. */
+const OFFER_MARGIN_MS = 5000;
+
+interface Newcomer {
+  since: number;
+  /** When its link opened, or null. */
+  opened: number | null;
+}
 
 export class HostRoom extends RoomCore {
   private readonly build: string;
   private readonly knows: (levelId: string) => boolean;
-  private newcomers = new Map<Link, number>();
+  private newcomers = new Map<Link, Newcomer>();
+  private admitted = -Infinity;
   /** Guests whose links to each other are settled. */
   private linked = new Set<Member>();
   private epoch = 0;
@@ -91,17 +100,32 @@ export class HostRoom extends RoomCore {
       link.close();
       return;
     }
-    this.newcomers.set(link, this.clock.now());
+    const newcomer: Newcomer = { since: this.clock.now(), opened: null };
+    this.newcomers.set(link, newcomer);
+    const opened = () => {
+      newcomer.opened ??= this.clock.now();
+    };
     link.listen({
-      open: () => {},
+      open: opened,
       packet: () => {},
-      down: () => this.newcomers.delete(link),
+      down: () => {
+        if (this.newcomers.delete(link)) this.lost(newcomer);
+      },
       text: (data) => {
         const message = parseMessage(data);
         if (message?.t !== 'hello' || !this.newcomers.delete(link)) return;
         this.admit(link, message);
       },
     });
+    if (link.open) opened();
+  }
+
+  /** A newcomer was given up. One that never got through is worth telling the host of. */
+  private lost({ since, opened }: Newcomer): void {
+    // Not a first try that is given up after the second one has got in.
+    if (opened !== null || this.phase !== 'lobby' || since <= this.admitted) return;
+    this.joinFailed = true;
+    this.publish();
   }
 
   private admit(link: Link, hello: Extract<Message, { t: 'hello' }>): void {
@@ -115,6 +139,8 @@ export class HostRoom extends RoomCore {
       this.clock.after(FLUSH_MS * 5, () => link.close());
       return;
     }
+    this.admitted = this.clock.now();
+    this.joinFailed = false;
     const m = this.member(++this.joins, link.id, seat, 'direct');
     this.attach(m, link);
     this.tell(m, { t: 'welcome', join: m.join, capacity: this.capacity, levelId: this.levelId });
@@ -249,10 +275,14 @@ export class HostRoom extends RoomCore {
 
   protected override deadlines(now: number): void {
     if (this.phase === 'opening' && now >= this.deadline) this.retry();
-    for (const [link, since] of this.newcomers) {
-      if (now - since < this.timing.helloMs) continue;
+    const { connectMs, helloMs } = this.timing;
+    for (const [link, newcomer] of this.newcomers) {
+      const { since, opened } = newcomer;
+      const due = opened === null ? since + connectMs + OFFER_MARGIN_MS : opened + helloMs;
+      if (now < due) continue;
       this.newcomers.delete(link);
       link.close();
+      this.lost(newcomer);
     }
   }
 }

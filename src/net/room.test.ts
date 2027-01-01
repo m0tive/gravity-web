@@ -11,6 +11,16 @@ import {
 } from './room.helpers.testing.ts';
 import { hostRoom, joinRoom } from './room.ts';
 
+/** For a bare dialer on the fake network. */
+const NOBODY = {
+  ready() {},
+  incoming() {},
+  idTaken() {},
+  noPeer() {},
+  failed() {},
+  broker() {},
+};
+
 /** Everybody sends a packet and a message to everybody, and one of each to the next seat. */
 function exchange(net: FakeNet, players: Player[]): void {
   for (const p of players) p.packets.length = p.apps.length = 0;
@@ -144,13 +154,90 @@ describe('getting in', () => {
   it('gives up after two tries of 15 s', () => {
     const net = new FakeNet();
     const first = host(net, 2);
-    net.refuseAll(first.id);
+    net.noPath(first.id);
     const refused = guest(net, first.room.state().code);
     net.clock.advance(20_000);
     expect(refused.room.state().phase).not.toBe('closed');
     net.clock.advance(12_000);
     expect(refused.room.state()).toMatchObject({ phase: 'closed', problem: 'cannot-connect' });
     expect(first.room.state().seats).toHaveLength(1);
+  });
+
+  it('tells a host that never answered from one that cannot be reached', () => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    net.refuseAll(first.id);
+    const refused = guest(net, first.room.state().code);
+    net.clock.advance(32_000);
+    expect(refused.room.state()).toMatchObject({ phase: 'closed', problem: 'no-answer' });
+    expect(first.room.state().joinFailed).toBe(false);
+  });
+
+  it.each([11_000, 13_000, 14_500])('waits for a link that takes %i ms to open', (ms) => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    net.openMs = ms;
+    const slow = guest(net, first.room.state().code);
+    net.clock.advance(ms);
+    expect(slow.room.state().phase).toBe('lobby');
+    expect(first.room.state()).toMatchObject({ joinFailed: false });
+    expect(first.room.state().seats).toHaveLength(2);
+  });
+
+  it('tells the host of a join that failed, until somebody gets in', () => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    const code = first.room.state().code;
+    net.noPath(first.id);
+    const failing = guest(net, code);
+    net.clock.advance(18_000);
+    expect(first.room.state().joinFailed).toBe(false);
+    net.clock.advance(2000);
+    expect(first.room.state()).toMatchObject({ phase: 'lobby', joinFailed: true });
+    failing.room.leave();
+    // The next try is not blocked.
+    const other = host(net, 2);
+    net.clock.advance(100);
+    expect(guest(net, other.room.state().code).room.state().phase).toBe('lobby');
+  });
+
+  it('clears it, and a try given up afterwards does not bring it back', () => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    const stranger = () => net.transport.open(`s${net.chance()}`, NOBODY).dial(first.id);
+    net.openMs = 60_000;
+    stranger();
+    net.clock.advance(21_000);
+    expect(first.room.state().joinFailed).toBe(true);
+    stranger();
+    net.clock.advance(1000);
+    net.openMs = null;
+    guest(net, first.room.state().code);
+    expect(first.room.state().joinFailed).toBe(false);
+    net.clock.advance(30_000);
+    expect(first.room.state().joinFailed).toBe(false);
+  });
+
+  it('closes newcomers that never open or never say hello, and holds no more than eight', () => {
+    const net = new FakeNet();
+    const first = host(net, 2);
+    const down: number[] = [];
+    const dial = (i: number) => {
+      const node = net.transport.open(`s${i}`, NOBODY);
+      const link = node.dial(first.id);
+      link.listen({ open() {}, text() {}, packet() {}, down: () => down.push(i) });
+    };
+    dial(0);
+    net.clock.advance(200);
+    net.openMs = 60_000;
+    for (let i = 1; i < 10; i++) dial(i);
+    net.clock.advance(200);
+    // One that opened, seven that wait: no room for two more.
+    expect(down).toEqual([8, 9]);
+    net.clock.advance(10_000);
+    expect(down).toEqual([8, 9, 0]);
+    net.clock.advance(10_000);
+    expect(down).toHaveLength(10);
   });
 
   it('says when the matchmaking service is away', () => {

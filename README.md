@@ -28,7 +28,7 @@ The touch scheme can be changed on the front page and in the pause menu: buttons
 
 P or Escape pauses. R restarts from the pause and end screens. Enter or Space starts.
 
-To land, come down slowly and upright. The speed read-out in the panel says when you are slow enough: "safe" or "ok to land".
+To land, come down slowly and upright, on your base. A ship lying on its side on rock, metal or a pad loses shield: turn it up or lift off. The speed read-out in the panel says when you are slow enough: "safe" or "ok to land".
 
 ## Development
 
@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-Add `?debug` to the address for `window.__gravity` for automated testing, and on the dev server for a console on the phone. The published page's security policy does not allow that console.
+Add `?debug` to the address for `window.__gravity`, for automated testing. "Share log" on the title screen gives a log of what happened, on a phone too.
 
 The design is in [DESIGN.md](DESIGN.md) and the open threads are in [TODO.md](TODO.md).
 

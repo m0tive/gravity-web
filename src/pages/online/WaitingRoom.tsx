@@ -7,7 +7,7 @@ import Line from './Line.tsx';
 import Page from './Page.tsx';
 import Qr from './Qr.tsx';
 import Seats from './Seats.tsx';
-import { ADDRESS_NOTE, PROBLEM_TEXT, roomStatus } from './text.ts';
+import { ADDRESS_NOTE, JOIN_FAILED, PROBLEM_TEXT, roomStatus } from './text.ts';
 import { useInvite } from './useInvite.ts';
 import { useBotSeat, useHasBot } from './useRoom.ts';
 
@@ -22,6 +22,7 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
   const inviting = host && state.seats.length < state.capacity && !isOffline();
   const alone = host && state.capacity === 2 && state.seats.length === 1;
   const ready = state.seats.find((s) => s.you)?.ready ?? false;
+  const status = roomStatus(state, botSeat !== null);
 
   return (
     <Page title="Waiting room" wide>
@@ -45,7 +46,7 @@ export default function WaitingRoom({ state }: { state: RoomState }) {
         <div className="room-side">
           <div role="status" className="room-status">
             {state.problem && <p>{PROBLEM_TEXT[state.problem]}</p>}
-            <p>{roomStatus(state, botSeat !== null)}</p>
+            <p className={status === JOIN_FAILED ? 'online-fine' : undefined}>{status}</p>
             {!host && <p className="room-map">Map: {mapName(state.levelId)}</p>}
             {invite.copied && <p>Copied the link.</p>}
           </div>

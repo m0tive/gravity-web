@@ -82,6 +82,8 @@ export function lossReason(cause: LossCause, player: number): string {
   switch (cause.by) {
     case 'shot':
       return SHOT_LOSS[cause.kind](cause.owner === player);
+    case 'scrape':
+      return 'Left lying on its side too long.';
     case 'crash':
       return cause.dry ? 'Ran out of fuel and fell.' : 'The impact was too hard.';
     case 'stranded':
