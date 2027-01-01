@@ -2,30 +2,28 @@
 
 https://m0tive.github.io/gravity-web/
 
-Gravity Web is a recreation of the Amiga cave flyer Gravity Power for the web browser, on a phone or a laptop. A small ship, too much gravity and not enough cave.
-
-It keeps to the feel of the original, and of its relative Gravity Force, then builds on it with what a modern browser and phone allow, such as online play and much bigger maps. It is an unofficial fan project with its own code, art and maps, and is not affiliated with the makers of either game.
+Gravity Web is a hobby project recreating the Amiga cave flyer Gravity Power in the web browser, for phones and laptops. It also takes things from its relative Gravity Force, and adds some of its own, such as online play and bigger maps. It is unofficial, with its own code, art and maps, and is not affiliated with the makers of either game.
 
 It is also an experiment in making a game with AI coding tools: first ChatGPT, with GitHub on a phone, and later Claude Code.
 
 ## Features
 
-**From the classics**
+**From the originals**
 
-- Thrust, turn and fall, with gravity that never lets go
-- Destructible ground: shoot, bomb or grind your way through (blue blocks and girders stay put)
+- Thrust, turn and gravity
+- Destructible ground: shoot, bomb or grind through it (blue blocks and girders stay)
 - Collision damage in proportion to how hard you hit
-- Safe landings on pads or any flat, stable ground; pads refuel, repair and rearm
-- Missions with pods to bring home, turrets, fuel to watch and best times
+- Landing on pads or any flat, stable ground; pads refuel, repair and rearm
+- Missions with pods to bring home, turrets, limited fuel and best times
 
-**Added for the web**
+**Added**
 
-- Online one against one: share a code, link or QR, and the phones connect directly
-- A computer opponent, for when there is nobody to play
-- Big, deep maps that scroll both ways, made for finding each other
-- Thumb controls on a phone, keyboard on a laptop
+- Online one against one, joined by a code, link or QR, with a direct connection between the two devices
+- A computer opponent
+- Large maps that scroll both ways
+- Touch controls for phones
 
-Ideas for what comes next, such as race mode and special weapons, are in the [issues](https://github.com/m0tive/gravity-web/issues).
+Ideas for later, such as race mode and special weapons, are in the [issues](https://github.com/m0tive/gravity-web/issues).
 
 ## Controls
 
