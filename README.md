@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-Add `?debug` to the address for `window.__gravity` for automated testing, and on the dev server for a console on the phone. The published page's security policy does not allow that console.
+Add `?debug` to the address for `window.__gravity`, for automated testing. "Share log" on the title screen gives a log of what happened, on a phone too.
 
 The design is in [DESIGN.md](DESIGN.md) and the open threads are in [TODO.md](TODO.md).
 

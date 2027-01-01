@@ -52,6 +52,9 @@ class FakeLink implements Link {
   other!: FakeLink;
   open = false;
   dead = false;
+  answered = false;
+  /** A pair with no way between them: closing one end is not heard at the other. */
+  noPath = false;
   buffered = 0;
   private handlers: LinkHandlers | null = null;
   private textDue = 0;
@@ -105,7 +108,8 @@ class FakeLink implements Link {
     if (this.dead) return;
     this.dead = true;
     this.open = false;
-    if (!this.cut()) this.net.clock.after(this.net.delay, () => this.other.failed());
+    if (!this.cut() && !this.noPath)
+      this.net.clock.after(this.net.delay, () => this.other.failed());
   }
 }
 
@@ -123,8 +127,11 @@ export class FakeNet {
   brokerDown = false;
   /** Every id is taken this many times over. */
   takenIds = 0;
+  /** How long a new link takes to open, if not as long as two messages. */
+  openMs: number | null = null;
   private nodes = new Map<string, Node>();
   private refused: ((a: string, b: string) => boolean)[] = [];
+  private unreachable = new Set<string>();
   private cuts: ((a: string, b: string) => boolean)[] = [];
   private seed = 1;
 
@@ -161,6 +168,11 @@ export class FakeNet {
   /** Nobody will manage to connect to this one. */
   refuseAll(id: string): void {
     this.refused.push((_, to) => to === id);
+  }
+
+  /** This one answers whoever dials it, and no link to it ever opens. */
+  noPath(id: string): void {
+    this.unreachable.add(id);
   }
 
   /** No two guests will manage to connect. */
@@ -224,8 +236,11 @@ export class FakeNet {
       // A refused pair just never opens.
       if (near.dead || this.refused.some((match) => match(id, remote))) return;
       target.links.push(far);
+      near.noPath = far.noPath = this.unreachable.has(remote);
       target.handlers.incoming(far);
-      this.clock.after(this.delay * 2, () => {
+      near.answered = true;
+      if (near.noPath) return;
+      this.clock.after(this.openMs ?? this.delay * 2, () => {
         near.opened();
         far.opened();
       });

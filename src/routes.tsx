@@ -32,6 +32,13 @@ export const routes: RouteObject[] = pages([
   online('/join/:code', 'JoinPage'),
   online('/check', 'CheckPage'),
   // Where the first prototype lived.
+  // The connection test: thrown away with `net/netlab/`.
+  {
+    path: '/netlab/:code?',
+    lazy: async () => ({
+      Component: (await import('./pages/online/netlab/LabPage.tsx')).default,
+    }),
+  },
   { path: '/game', element: <Navigate to="/maps" replace /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

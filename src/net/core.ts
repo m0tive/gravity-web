@@ -38,7 +38,7 @@ export interface Timing {
   /** Silence after which a player is gone, in a match and in the lobby. */
   silenceMs: number;
   lobbySilenceMs: number;
-  /** Time a newcomer gets to say hello. */
+  /** Time a newcomer gets to say hello once its link is open. */
   helloMs: number;
   pingMs: number;
 }
@@ -119,6 +119,7 @@ export abstract class RoomCore implements Room {
   protected code = '';
   protected capacity: 2 | 4 = 2;
   protected levelId = '';
+  protected joinFailed = false;
 
   private snapshot!: RoomState;
   private key = '';
@@ -185,6 +186,7 @@ export abstract class RoomCore implements Room {
       seat: this.me?.seat ?? null,
       seats,
       problem: this.problem,
+      joinFailed: this.joinFailed,
       canStart: this.canStart(),
     };
     const key = JSON.stringify(next);
