@@ -1,4 +1,7 @@
 import type { LevelSource } from '../types.ts';
+import { BURROWS } from './burrows.ts';
+import { ROCK_BOTTOM } from './rockBottom.ts';
+import { VISE } from './vise.ts';
 
 /** Solo missions, easiest first. */
 export const MISSIONS: readonly LevelSource[] = [
@@ -144,6 +147,7 @@ export const MISSIONS: readonly LevelSource[] = [
       '################################################',
     ],
   },
+  BURROWS,
   {
     id: 'watchtower',
     name: 'Watchtower',
@@ -287,4 +291,6 @@ export const MISSIONS: readonly LevelSource[] = [
       '################################################',
     ],
   },
+  VISE,
+  ROCK_BOTTOM,
 ];

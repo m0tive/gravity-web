@@ -203,10 +203,15 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
       const pod = world.pods[i]!;
       if (pod.state !== 'waiting') continue;
       const frame = Math.floor(time * 2 + i * 0.5) % 2 === 0 ? 0 : 1;
+      // A heavy one is half as big again, and stands on the same floor.
+      const heavy = world.level.pods[i]?.heavy;
+      const size = heavy ? POD_SIZE * 1.5 : POD_SIZE;
       ctx.drawImage(
-        sprites.pods[frame],
-        Math.round(pod.x) - POD_SIZE / 2,
-        Math.round(pod.y) - POD_SIZE / 2,
+        (heavy ? sprites.heavyPods : sprites.pods)[frame],
+        Math.round(pod.x) - size / 2,
+        Math.round(pod.y) + POD_SIZE / 2 - size,
+        size,
+        size,
       );
     }
   }
@@ -267,15 +272,20 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World, own?: Ow
     const { angle } = at;
     const heading = headingIndex(angle);
 
-    // Pods on board are slung beside the hull, clear of the flame.
-    for (let i = 0; i < ship.cargo; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const px = x + side * (9 + Math.floor(i / 2) * 5);
+    // Pods on board are slung beside the hull, clear of the flame. A heavy one is bigger.
+    let slung = 0;
+    world.pods.forEach((pod, i) => {
+      if (pod.state !== 'carried' || pod.carrier !== ship.player) return;
+      const heavy = world.level.pods[i]?.heavy;
+      const size = heavy ? 6 : 4;
+      const side = slung % 2 === 0 ? -1 : 1;
+      const px = x + side * (9 + Math.floor(slung / 2) * 5);
+      slung++;
       ctx.fillStyle = C.silver;
-      ctx.fillRect(px - 2, y, 4, 4);
-      ctx.fillStyle = C.cyanDark;
-      ctx.fillRect(px - 1, y + 1, 2, 2);
-    }
+      ctx.fillRect(px - size / 2, y, size, size);
+      ctx.fillStyle = heavy ? C.orange : C.cyanDark;
+      ctx.fillRect(px - size / 2 + 1, y + 1, size - 2, size - 2);
+    });
 
     if (ship.thrusting) {
       const fx = Math.sin(angle);

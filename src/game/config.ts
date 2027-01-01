@@ -122,6 +122,8 @@ export const FRAGMENT = {
 } as const;
 
 export const POD_RADIUS = 6;
+/** How many ordinary pods a heavy one weighs, for `SHIP.podMass`. */
+export const HEAVY_POD = 3;
 export const SOLO_LIVES = 3;
 /** Points that win a duel, with two ships and with four. */
 export const DUEL_KILLS = 5;

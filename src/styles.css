@@ -269,6 +269,13 @@ h2 {
   color: var(--yellow);
 }
 
+/* A phone on its side: the six missions and Back in one screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .maps h1 {
+    margin-bottom: 8px;
+  }
+}
+
 /* The smallest phones, held upright: tighter, so that the whole list shows. */
 @media (orientation: portrait) and (max-height: 600px) {
   .home .title {

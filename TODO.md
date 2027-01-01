@@ -17,7 +17,8 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   - **To check on a phone:** tap on through the end of a match and of a mission; does the menu feel dead once you stop? Swipe Back from each edge while flying, on Android and on iPhone (Safari shows the page sliding before it stays), in the Claude viewer too, and in full screen. A match joined from the QR: does Back still open the menu?
 - **Full screen** (menu line, iPhone home screen note, manifest and icons) is built, and works in Firefox on a phone.
   - **To check on a phone:** Chrome and Firefox on Android: does "Full screen: on" hide both bars, and do Start, Resume and Restart go back in? Turn the phone while in it. With thumbs on the controls, does an edge swipe leave by accident, and is the game then paused? iPad: the same, with the swipe down and the close button. iPhone, Safari and Chrome: add to the Home Screen from the note, open it there: no bars, gauges and buttons clear of the notch, icon right. A laptop: one Escape press ends up paused.
-- **M1**: one playable mission: digging, collision damage, landing on pads and open ground, controls. Playable; being tuned.
+- **Six missions** on a ladder (DESIGN.md §6), all playable; being tuned.
+  - **To fly by hand:** does each one feel harder than the one before? The Burrows: is digging to the pods fun or a grind, and is it clear where to start? The Vise: are the tunnels too tight on a phone, can the crossing guns be got past, can the heavy pod be flown home? Rock Bottom: is the fuel enough, and is it too long for one sitting (the autopilot takes nine minutes)?
   - **To feel for on a phone (the ship digs):** does a stray pixel still annoy when met slowly? Does a crash into dirt read as a crash (a thud and shake, no crater)? Do scrapes along walls feel gentle? Is half a second of BURN into a wall (about 15 shield) forgivable? Is the crawl right? Is the grinding too much? Do turret misses wear cover away too fast?
   - **To check on a phone:** buttons, stick left or stick right (switch on the front page or in the in-game menu); is the ship too floaty or too heavy; is it clear which ground can be landed on; do the controls hide too much, either way up; sound levels.
   - **To feel for on a phone (landing):** is 0.22 rad square enough to hit; is falling back off one leg clear and quick enough; is 2.5 s on your side time enough to get up.
@@ -28,25 +29,27 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 
 ## Next
 - **Repository settings for security** (owner, on GitHub): require the `ci` and `security-lint` checks on `main`, turn on secret scanning with push protection and Dependabot alerts, require actions pinned to a full commit SHA.
-- **Race mode** (next feature, after the first pull request is merged). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
+- **Race mode** (next feature). As in Gravity Power: fly through numbered gates in order, three laps, against the clock.
   1. A `race` mode for levels: gates, lap count, best total and best lap. Dying costs time (20 seconds in the original), not a ship.
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
   3. Two maps, one per world, tall and 48 tiles wide like `first-descent`, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
   4. Later, with gamepads: two players at once, and a tournament of duels.
-- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. The arenas and Green Hollow already mark one or two crate spots (`level.crates`); a crate there gives a semi-random weapon. In this order:
+- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. The arenas, Green Hollow, The Burrows, The Vise and Rock Bottom already mark one or two crate spots (`level.crates`); a crate there gives a semi-random weapon. In this order:
   1. The slot itself, with its gauge, and crates drawn and picked up at the marked spots; the bomb moved into the slot.
   2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
 - Smaller review points: one `dig()` that also drops turrets (the online work brings this); a browser smoke test for the session, renderer and pages; key bindings listed once.
 - More worlds, one palette and a few decorations each.
-- Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.
+- Nobody has flown `watchtower`, `the-burrows`, `the-vise` or `rock-bottom` by hand yet; only the autopilot has. The guns of `watchtower` may be too kind: an autopilot that ignores them still wins about three flights in four.
+- The sloppy autopilot does badly on the last two maps: on The Vise it loses all three ships in one flight of three, on Rock Bottom in two of three, partly by grinding itself away while digging.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
   - Teams of two (2v2) on the arenas, whose pads are long enough for two ships each.
   - Level editor (M3), online duel (M4).
 
 ## Done (recent)
+- Three more missions, `the-burrows`, `the-vise` and `rock-bottom`, each with a playtest; heavy pods; missions numbered in the menu.
 - `watchtower` redrawn at 48 by 132 tiles: towers of snow, five guns, four pods and two fuel pads, with its own playtest.
 - Explosion fragments that chip the terrain: ragged pits around craters and under girder pads.
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.

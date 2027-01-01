@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { clearance, findPath } from '../playtest/plan.ts';
+import { raycast } from '../sim/terrain.ts';
 import { LANDING, POD_RADIUS, SHIP, TILE, TURRET } from '../config.ts';
 import { Material } from '../types.ts';
 import type { Level, LevelSource, Point } from '../types.ts';
@@ -20,6 +22,9 @@ const LEDGES: Readonly<Record<string, Readonly<Record<string, [number, number, n
     'bottom floor': [10, 127, 8],
   },
 };
+
+/** How many pods of each map lie sealed in soil, so that only a shot opens the way. */
+const SEALED: Readonly<Record<string, number>> = { 'the-burrows': 3, 'rock-bottom': 2 };
 
 /** How many pods, and which neutral pads, a circle of `radius` can get to from the start. */
 function explore(level: Level, radius: number, digging: boolean) {
@@ -48,7 +53,14 @@ const solos = sources.filter(([, source]) => source.mode === 'solo');
 describe('levels', () => {
   it('are one-player maps, easiest first, with unique ids', () => {
     expect(LEVELS.every((l) => l.mode === 'solo')).toBe(true);
-    expect(LEVELS.map((l) => l.id)).toEqual(['green-hollow', 'first-descent', 'watchtower']);
+    expect(LEVELS.map((l) => l.id)).toEqual([
+      'green-hollow',
+      'first-descent',
+      'the-burrows',
+      'watchtower',
+      'the-vise',
+      'rock-bottom',
+    ]);
     expect(new Set(sources.map(([id]) => id)).size).toBe(sources.length);
     for (const source of LEVELS) expect(findLevel(source.id)).toBe(source);
     expect(findLevel('nowhere')).toBeUndefined();
@@ -120,13 +132,46 @@ describe('levels', () => {
 
   // Radius SHIP.radius + 3 is the ship with a little slack; 19 means no passage under 2.5 tiles.
   describe.each([SHIP.radius + 3, 19])('flying with radius %i', (radius) => {
-    it.each(solos)('%s reaches every pod and neutral pad without digging', (_, source) => {
+    it.each(solos)('%s reaches all but the sealed pods without digging', (id, source) => {
       const level = compileLevel(source);
       const open = explore(level, radius, false);
-      expect(open.pods).toBe(level.pods.length);
+      expect(open.pods).toBe(level.pods.length - (SEALED[id] ?? 0));
       expect(open.pads).toBe(true);
     });
+
+    it.each(Object.keys(SEALED))('%s reaches every pod by digging', (id) => {
+      const level = compileLevel(findLevel(id)!);
+      expect(explore(level, radius, true).pods).toBe(level.pods.length);
+    });
   });
+
+  // Not even the ship itself, without a shot or a scratch, gets to a sealed pod.
+  it.each(Object.entries(SEALED))('%s seals %i pods in soil', (id, sealed) => {
+    const level = compileLevel(findLevel(id)!);
+    expect(explore(level, SHIP.radius, false).pods).toBe(level.pods.length - sealed);
+  });
+
+  it.each(['the-burrows', 'the-vise', 'rock-bottom'])(
+    '%s has no turret that watches nothing on the way to the pods',
+    (id) => {
+      const level = compileLevel(findLevel(id)!);
+      const field = clearance(level.terrain);
+      const way = level.pods.flatMap((pod) => findPath(field, level.starts[0]!, pod, 3)!.points);
+      for (const turret of level.turrets) {
+        const sees = way.some((p) => {
+          const dx = p.x - turret.x;
+          const dy = p.y - turret.y;
+          const d = Math.hypot(dx, dy);
+          const ahead = dx * Math.sin(turret.angle) - dy * Math.cos(turret.angle) > 0;
+          if (d > TURRET.range || d <= TURRET.radius + 1 || !ahead) return false;
+          const mx = turret.x + (dx / d) * (TURRET.radius + 1);
+          const my = turret.y + (dy / d) * (TURRET.radius + 1);
+          return raycast(level.terrain, mx, my, p.x, p.y) === null;
+        });
+        expect(sees, `turret at ${turret.x},${turret.y}`).toBe(true);
+      }
+    },
+  );
 
   it.each(Object.entries(LEDGES))('%s keeps its ledges flat enough to land on', (id, ledges) => {
     const source = sources.find(([name]) => name === id)?.[1];
@@ -152,11 +197,21 @@ describe('levels', () => {
     }
   });
 
-  it.each(['first-descent', 'watchtower'])('%s is a tall map, 48 tiles wide', (id) => {
-    const source = findLevel(id);
-    expect(source?.rows[0]).toHaveLength(48);
-    expect(source?.rows.length).toBeGreaterThanOrEqual(128);
-    expect(source?.rows.length).toBeLessThanOrEqual(136);
+  it.each(['first-descent', 'the-burrows', 'watchtower', 'the-vise', 'rock-bottom'])(
+    '%s is a tall map, 48 tiles wide, that fits on one canvas',
+    (id) => {
+      const source = findLevel(id);
+      expect(source?.rows[0]).toHaveLength(48);
+      expect(source?.rows.length).toBeGreaterThanOrEqual(128);
+      expect(source?.rows.length).toBeLessThanOrEqual(255);
+    },
+  );
+
+  it('marks one or two crate spots on every mission', () => {
+    for (const source of LEVELS.slice(2)) {
+      if (source.id === 'watchtower') continue;
+      expect([1, 2]).toContain(compileLevel(source).crates.length);
+    }
   });
 
   it('first-descent has a dirt plug short enough to blow through', () => {

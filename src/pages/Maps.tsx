@@ -25,7 +25,7 @@ export default function Maps() {
             return (
               <li key={level.id} className={TONES[index % TONES.length]}>
                 <Link {...itemProps} to={`/play/${level.id}`}>
-                  {level.name}
+                  {index + 1}. {level.name}
                 </Link>
                 {best !== null && <span className="level-note">Best {clockText(best)}</span>}
               </li>

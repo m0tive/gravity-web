@@ -112,7 +112,10 @@ export function createHudWriter(
         const delivered = world.pods.filter((pod) => pod.state === 'delivered').length;
         put(p, 'lives', String(Math.max(0, ship.lives)));
         put(p, 'pods', `${delivered}/${world.pods.length}`);
-        put(p, 'cargo', ship.cargo > 0 ? `${ship.cargo} aboard` : '');
+        const aboard = world.pods.filter((pod) => pod.state === 'carried');
+        const heavy = ship.cargo > aboard.length;
+        const load = heavy ? 'Heavy' : `${aboard.length} aboard`;
+        put(p, 'cargo', ship.cargo > 0 ? load : '');
         put(p, 'clock', clockText(seconds));
       }
     }

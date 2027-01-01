@@ -1,4 +1,4 @@
-import { POD_RADIUS, SHIP } from '../config.ts';
+import { HEAVY_POD, POD_RADIUS, SHIP } from '../config.ts';
 import type { Ship, World } from '../types.ts';
 import { endGame } from './damage.ts';
 import { hypot } from './math.ts';
@@ -7,7 +7,7 @@ import { hypot } from './math.ts';
 export function pickUpPods(world: World, ships: readonly Ship[]): void {
   if (world.status !== 'playing') return;
   const reach = SHIP.radius + POD_RADIUS;
-  for (const pod of world.pods) {
+  for (const [i, pod] of world.pods.entries()) {
     if (pod.state !== 'waiting') continue;
     let best = reach;
     let nearest: Ship[] = [];
@@ -22,7 +22,7 @@ export function pickUpPods(world: World, ships: readonly Ship[]): void {
     if (!ship) continue;
     pod.state = 'carried';
     pod.carrier = ship.player;
-    ship.cargo += 1;
+    ship.cargo += world.level.pods[i]?.heavy ? HEAVY_POD : 1;
     world.events.push({ type: 'pickup', player: ship.player, x: pod.x, y: pod.y });
   }
 }

@@ -53,6 +53,12 @@ describe('validateLevel', () => {
     expect(validateLevel(source).join('\n')).toContain(message);
   });
 
+  it('takes a heavy pod for a pod', () => {
+    const heavy = withTile(9, 5, 'O');
+    expect(validateLevel(heavy)).toEqual([]);
+    expect(compileLevel(heavy).pods).toEqual([{ ...compileLevel(level()).pods[0], heavy: true }]);
+  });
+
   it('makes compileLevel throw the same message', () => {
     expect(() => compileLevel(withTile(2, 1, 'x'))).toThrow('row 2, column 3');
   });

@@ -1,14 +1,23 @@
 /** Turns level text into terrain and objects. The format is described in DESIGN.md §6. */
 import { GRAVITY, PAD_SLAB, SHIP, POD_RADIUS, TILE, TURRET } from '../config.ts';
 import { Material } from '../types.ts';
-import type { Level, LevelSource, PadDef, Point, Rect, Terrain, TurretDef } from '../types.ts';
+import type {
+  Level,
+  LevelSource,
+  PadDef,
+  PodDef,
+  Point,
+  Rect,
+  Terrain,
+  TurretDef,
+} from '../types.ts';
 import { valueNoise } from './noise.ts';
 
 export const MIN_PAD_TILES = 3;
 /** Tiles of empty space a pad needs above every one of its tiles. */
 export const PAD_HEADROOM = 2;
 
-const KNOWN = '#+.=-12To';
+const KNOWN = '#+.=-12ToO';
 const PAD_CHARS = '=-12';
 /** Pixels of wall kept exact behind a turret, and of floor under a pod. */
 const TURRET_MOUNT = 6;
@@ -87,7 +96,7 @@ export function validateLevel(source: LevelSource): string[] {
       if (!KNOWN.includes(char)) errors.push(`${at(col, row)}: unknown character '${char}'`);
       const edge = row === 0 || col === 0 || row === rows.length - 1 || col === width - 1;
       if (edge && char !== '#') errors.push(`${at(col, row)}: the outer border must be rock '#'`);
-      if (char === 'o') pods++;
+      if (char === 'o' || char === 'O') pods++;
       if (char === 'T' && !findMount(rows, col, row)) {
         errors.push(`${at(col, row)}: turret has no rock or dirt beside it`);
       }
@@ -264,7 +273,7 @@ export function compileLevel(source: LevelSource): Level {
   const { rows, seed, mode } = source;
   const terrain = shape(rows, seed);
   const turrets: TurretDef[] = [];
-  const pods: Point[] = [];
+  const pods: PodDef[] = [];
   /** Kept exactly as written: air first, then the walls that must be there. */
   const air: Rect[] = [];
   const walls: { rect: Rect; material: Material }[] = [];
@@ -274,7 +283,7 @@ export function compileLevel(source: LevelSource): Level {
   rows.forEach((line, row) => {
     for (let col = 0; col < line.length; col++) {
       const char = line.charAt(col);
-      if (char !== 'T' && char !== 'o') continue;
+      if (char !== 'T' && char !== 'o' && char !== 'O') continue;
       const x = col * TILE + TILE / 2;
       const y = row * TILE + TILE / 2;
       air.push({ x: col * TILE, y: row * TILE, w: TILE, h: TILE });
@@ -289,14 +298,15 @@ export function compileLevel(source: LevelSource): Level {
         });
       } else {
         const floor = MOUNTS[0];
+        const heavy = char === 'O' ? { heavy: true } : {};
         if (floor && isWall(charAt(rows, col, row + 1))) {
-          pods.push({ x, y: (row + 1) * TILE - POD_RADIUS });
+          pods.push({ x, y: (row + 1) * TILE - POD_RADIUS, ...heavy });
           walls.push({
             rect: strip(col, row, floor, POD_FLOOR),
             material: wallMaterial(col, row + 1),
           });
         } else {
-          pods.push({ x, y });
+          pods.push({ x, y, ...heavy });
         }
       }
     }
