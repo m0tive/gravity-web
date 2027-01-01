@@ -3,7 +3,7 @@ import { decideDuel, newAftermath, settleAftermath } from './damage.ts';
 import { stepFragments } from './fragments.ts';
 import { pickUpPods } from './pods.ts';
 import { collideShips } from './shipCollisions.ts';
-import { applyKnocks, checkStranded, fire, flyShip, respawn, service } from './ship.ts';
+import { applyKnocks, checkStranded, fire, flyShip, respawn, scrape, service } from './ship.ts';
 import { stepShots } from './shots.ts';
 import { stepTurrets } from './turrets.ts';
 
@@ -41,6 +41,7 @@ function stepShips(world: World, inputs: readonly ShipInput[]) {
   const after = newAftermath();
   for (const ship of acting) {
     if (ship.alive && ship.landedOn !== null) service(world, ship);
+    else if (ship.alive) scrape(world, ship, after);
     if (ship.alive) checkStranded(world, ship, after);
   }
   settleAftermath(world, after);

@@ -3,7 +3,7 @@
  * looks for the nearest enemy and shoots in short bursts. Pure: its luck comes from the world.
  */
 import { clearLine, planRoute, type Route } from './botRoute.ts';
-import { GUN, SHIP } from './config.ts';
+import { GUN, LANDING, SHIP } from './config.ts';
 import { generator } from './sim/bits.ts';
 import { raycast } from './sim/terrain.ts';
 import { startOf } from './sim/spawn.ts';
@@ -226,7 +226,7 @@ export function createBot(seat: number): (world: World) => ShipInput {
       vy = Math.min(vy, 0) - (ship.vy > 0 ? 10 : 0);
     }
     // Upright enough to land on its legs.
-    const tilt = landing && base.y - ship.y < 40 ? 0.3 : 1.4;
+    const tilt = landing && base.y - ship.y < 40 ? LANDING.maxAngle - 0.04 : 1.4;
     return steer(world, ship, vx, vy, tilt);
   };
 }

@@ -20,7 +20,7 @@ From the original README, in order:
 ## 4. Flight and fighting
 - Turning is direct (no angular momentum); velocity is not. That is where the skill is.
 - Slow bumps are forgiven, fast ones cost shield in proportion to the speed above a safe limit. The limit is higher when the legs take the hit, so a slightly hard landing costs slightly, not suddenly a lot. No instant death from a graze: phones are less precise than an Amiga joystick. (Gravity Force seems to have killed on contact; Gravity Force 2 had a shield.)
-- **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Pads also refuel, repair and rearm; open ground is only a place to rest and take stock.
+- **Landing works on any stable ground,** not only pads: low speed, roughly upright, and ground under both feet that is close to level. The legs absorb a harder touch than the hull does. Any pad, the enemy's too, also refuels, repairs and rearms whoever rests on it, as in Gravity Force 2, and turrets hold their fire at a ship there; pods are only delivered at your own. Open ground is only a place to rest and take stock.
 - **Ground can stop being stable.** Dig it away under a landed ship and the ship drops. Bombing a ledge flat makes a landing spot.
 - Hard hits on rock or metal knock a hole in the dirt around them, and a lost ship leaves a crater.
 - **The ship digs: one law for dirt** (`PLOUGH` in the config, after Gravity Force 2 but gentler), whatever the size of the dirt:
@@ -33,10 +33,12 @@ From the original README, in order:
   - Rock, metal and pads bounce and hurt it, also where it touches them and dirt at once. The gun is the better digger.
 - **Explosions throw fragments** (a lost ship, a turret, a bomb; not bullets). They are part of the sim: each digs a tiny ragged pit where it lands in dirt, rock and steel stop it, and it falls through the slab of a pad, so a bare girder lets it past. They hurt nobody. Pits are small enough that flat ground can still be landed on, and a test holds that.
 - Turrets fire the same kind of shot: a miss digs the same hole, so they wear the cave away too. A shot flies out from its own wall, so a turret does not undermine itself (it can undermine another).
+- A turret leads by half, which catches a slow or drifting ship. Over 40 px/s it reacts too late and shoots behind, so a full-speed pass across it is rarely hit, while flying straight at it is as dangerous as ever.
 - Gun: quick, light, and each shot digs a hole just wider than the ship, so you can tunnel. Bomb: few, falls under gravity, digs a big hole. No bombs while landed: they would only hurt you.
-- A ship that comes to rest on its side on good ground rights itself, slowly, and is then landed.
+- **Only the base is a landing.** Within 0.22 rad (a heading step and a little) of the ground's slope a touch within the speed limit lands. Further over, the ship is on one leg: it stops as before, then pivots about that leg. Up to about 40 degrees (where its weight, at its centre 7 px above feet 12 px apart, is over the leg) it falls back onto its base and is landed; beyond that it falls onto its side. Holding a turn or a stick heading holds the attitude.
+- **Lying over on anything hard** (rock, metal, pads; side, nose or back, on something beneath) wears the shield away at `LYING_DRAIN`, a full one in 2.5 s, with sparks and a scrape. Turning past the tipping point back, or an engine that holds the ship up, ends it. Not in spawn grace, and a pad serves only a landed ship. On soft dirt the ship just lies there until the pilot turns or lifts it.
 - The engine must be off to land. A soft touch under power costs nothing, unless the engine points into dirt.
-- **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad that can refuel you, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
+- **Stranded ships are lost,** solo and duel alike: no fuel, at rest, and not on a pad, for 2.5 seconds. In a duel the other player scores, as for any loss. A duel is decided after everything in a step has happened; if both reach the target together it is a draw.
 - **A low bomb hurts its owner.** It can't hit you directly for the first 0.3 seconds, but its blast still reaches you.
 - Rock and metal can't be destroyed; dirt can. Tools for the player: shortcuts, cover removed from turrets.
 - **Teams.** A duel is one against one or two against two; seats 0 and 2 are the left team, 1 and 3 the right. The score is the team's: a ship lost, however it was lost, is a point for the other. First to 5, or 10 with four ships; level at the target in the same step is a draw. A team's two ships share its pad and start side by side. Bullets pass through a team-mate; bomb blasts hurt everyone near. A player who leaves is out for good and scores nobody a point.
@@ -75,8 +77,8 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 | `+` | dirt: blurred into rounded blobs that fill into any block they touch; stray specks are tidied away |
 | `.` | empty |
 | `=` | home pad, a horizontal run of at least 3 (solo: player 1's). The pad surface is the top of the tile |
-| `-` | neutral pad, anyone may refuel |
-| `1` `2` | duel pads: a run of the owner's digit instead of `=` |
+| `-` | neutral pad: nobody starts there |
+| `1` `2` | duel pads: a run of the digit of the team that starts there, instead of `=` |
 | `T` | turret; attaches to the solid neighbour, preferring the floor, then ceiling, then sides |
 | `o` | pod |
 

@@ -90,7 +90,8 @@ export default function Controls({ mode, touch, scheme, starting = false }: Prop
         </tbody>
       </table>
       <p className="note">
-        Land slow and upright on a pad or flat ground. Pads refuel and repair.
+        Land slow and upright on a pad or flat ground: lying on its side on anything hard wears the
+        ship down. Pads refuel and repair.
         {starting && !touch && ' Enter or Space starts.'}
       </p>
     </>

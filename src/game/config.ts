@@ -45,11 +45,15 @@ export const GRAVITY = 42;
 export const IMPACT = { safeSpeed: 38, damagePerSpeed: 1, bounce: 0.35 } as const;
 
 /**
- * Coming down on the legs: slower and more upright than this is a landing, and costs nothing.
- * `maxSlope` is how far from level the ground may be, measured between the two feet, which are
- * `legSpan` apart. Pads are always level.
+ * Coming down on the legs: slower than this is a landing, and costs nothing, if the ship is within
+ * `maxAngle` of the ground's slope: a heading step or so. Further over it is on one leg, and falls
+ * back or tips over (ground.ts: TIP_ANGLE). `maxSlope` is how far from level the ground may be,
+ * measured between the two feet, which are `legSpan` apart. Pads are always level.
  */
-export const LANDING = { maxSpeed: 60, maxAngle: 0.5, maxSlope: 0.3, legSpan: 12 } as const;
+export const LANDING = { maxSpeed: 60, maxAngle: 0.22, maxSlope: 0.3, legSpan: 12 } as const;
+
+/** Shield lost per second by a ship lying over on rock, metal or a pad. */
+export const LYING_DRAIN = SHIP.shield / 2.5;
 
 /**
  * Dirt stops a ship free of charge if met gently: into it slower than `IMPACT.safeSpeed` (on its

@@ -15,7 +15,7 @@ test('starts landed, lifts off with thrust, lands again without harm', () => {
   expect(ship.y).toBeLessThan(243);
 
   place(world, 124, 230, 0, 45).angle = 0.4;
-  const events = run(world, 30);
+  const events = run(world, 40);
   expect(events.filter((e) => e.type === 'land')).toHaveLength(1);
   expect(events.some((e) => e.type === 'bump')).toBe(false);
   expect([ship.y, ship.vy, ship.shield]).toEqual([243, 0, SHIP.shield]);

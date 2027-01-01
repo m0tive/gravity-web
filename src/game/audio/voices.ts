@@ -307,6 +307,27 @@ export function voicesFor(event: GameEvent, world: Pick<World, 'level'>): Voice[
           pan,
         ),
       ];
+    // The grind of digging, higher and thinner: metal on rock.
+    case 'scrape':
+      return [
+        voice(
+          'grind',
+          [
+            {
+              wave: 'noise',
+              at: 0,
+              dur: 0.25,
+              gain: 0.24,
+              freq: 4200,
+              to: 2600,
+              hold: 0.5,
+              filter: { type: 'lowpass', freq: 3200 },
+            },
+            { wave: 'square', at: 0, dur: 0.1, gain: 0.05, freq: 210, to: 160 },
+          ],
+          pan,
+        ),
+      ];
     case 'shipHit':
       return [
         voice(

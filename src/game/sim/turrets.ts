@@ -12,6 +12,12 @@ const AIM_LIMIT = 1.45;
 const FIRE_TOLERANCE = 0.15;
 /** Fraction of the full lead: less than 1 so a moving ship can dodge. */
 const LEAD = 0.5;
+/**
+ * A ship up to this fast is judged well. Over that the turret reacts too late: it aims as if the
+ * ship were LAG seconds further back for every px/s over, so it shoots behind.
+ */
+const KEEN_SPEED = 40;
+const LAG = 0.0025;
 const MUZZLE = TURRET.radius + 1;
 
 function canSee(terrain: Terrain, turret: Turret, ship: Ship): number | null {
@@ -51,7 +57,12 @@ export function stepTurrets(world: World): void {
       continue;
     }
     const { target } = seen;
-    const lead = (seen.dist / TURRET.speed) * LEAD;
+    const lag = Math.max(0, hypot(target.vx, target.vy) - KEEN_SPEED) * LAG;
+    // Held back so that the point aimed at never passes behind the turret.
+    const lead = Math.max(
+      (seen.dist / TURRET.speed) * LEAD - lag,
+      -seen.dist / (2 * SHIP.maxSpeed),
+    );
     const tx = target.x + target.vx * lead - turret.x;
     const ty = target.y + target.vy * lead - turret.y;
     const off = wrapAngle(atan2(tx, -ty) - turret.angle);
