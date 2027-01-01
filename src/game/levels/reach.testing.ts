@@ -47,3 +47,47 @@ export function flood(t: Terrain, start: Point, radius: number, digging: boolean
   }
   return reached;
 }
+
+/**
+ * How far it is from a to b for a circle of `radius` flying round everything, or Infinity if it
+ * can't: a search on a grid of 4 px, straight and diagonal steps.
+ */
+export function shortestWay(t: Terrain, a: Point, b: Point, radius: number): number {
+  const cell = 4;
+  const cols = Math.floor(t.width / cell);
+  const offsets = disc(radius);
+  const nodeAt = (p: Point) => Math.round(p.y / cell) * cols + Math.round(p.x / cell);
+  const known = new Map<number, boolean>();
+  const open = (node: number) => {
+    let free = known.get(node);
+    if (free === undefined) {
+      const x = (node % cols) * cell;
+      const y = Math.floor(node / cols) * cell;
+      free = offsets.every(([dx, dy]) => cellAt(t, x + dx, y + dy) === Material.Empty);
+      known.set(node, free);
+    }
+    return free;
+  };
+  const goal = nodeAt(b);
+  const best = new Map([[nodeAt(a), 0]]);
+  /** Nodes to visit, in buckets of one pixel of distance. */
+  const queue: number[][] = [[nodeAt(a)]];
+  for (let d = 0; d < queue.length; d++) {
+    for (const node of queue[d] ?? []) {
+      const here = best.get(node)!;
+      if (Math.floor(here) !== d) continue;
+      if (node === goal) return here;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const next = node + dy * cols + dx;
+          if ((!dx && !dy) || !open(next)) continue;
+          const way = here + cell * Math.hypot(dx, dy);
+          if (way >= (best.get(next) ?? Infinity)) continue;
+          best.set(next, way);
+          (queue[Math.floor(way)] ??= []).push(next);
+        }
+      }
+    }
+  }
+  return Infinity;
+}

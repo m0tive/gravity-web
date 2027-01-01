@@ -7,7 +7,7 @@ Marks used below: **[M]** measured now, **[D]** read in documentation or code, *
 These decisions came after the plan below and win where they differ.
 
 - **Two players (1v1) first.** It is what the first version offers and what gets tried on real phones. The sim, rooms and rollback also handle 2v2, which is the same thing with four seats; the menu offers it once 1v1 has proved itself.
-- **Screens.** The title screen has Single player, Host game and Join game; there is no page in between. Host game opens the room at once. The host picks the map in the waiting room (The Bowl or Dust Up), with or without a guest, and changes it between matches with "Change map". A `level` message tells the guests; `welcome` tells a newcomer; `start` is what counts.
+- **Screens.** The title screen has Single player, Host game and Join game; there is no page in between. Host game opens the room at once. The host picks the map in the waiting room (one of the arenas), with or without a guest, and changes it between matches with "Change map". A `level` message tells the guests; `welcome` tells a newcomer; `start` is what counts.
 - **A bot to test against.** A host alone in the waiting room can add one. It is a real guest in the same page over an in-memory link, so the whole protocol is exercised. See DESIGN.md §7.
 - **No relay and no server of our own for now.** Phones meet through the public PeerJS broker, for the introduction only, then connect straight to each other. Some pairs of networks won't connect; the game says so and suggests a hotspot or mobile data. The list of connection servers sits in one place (`src/net/ice.ts`), so a relay can be added later.
 - When two guests can't reach each other but both reach the host, the host passes their inputs on.

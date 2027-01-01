@@ -48,8 +48,13 @@ export interface LevelSource {
   /** The right half is the left half seen in a mirror, rough edges and all (compile.ts). */
   mirror?: boolean;
   /** Defaults to 'alien'. */
-  theme?: 'alien' | 'arctic';
+  theme?: 'alien' | 'arctic' | 'meadow';
   rows: string[];
+  /**
+   * Spots for weapon crates, in tiles (x is the column, y the row, from 0). Nothing uses them
+   * yet: special weapons come later.
+   */
+  crates?: Point[];
 }
 
 export interface PadDef {
@@ -81,13 +86,15 @@ export interface Level {
   brief: string;
   mode: Mode;
   gravity: number;
-  theme: 'alien' | 'arctic';
+  theme: 'alien' | 'arctic' | 'meadow';
   terrain: Terrain;
   pads: PadDef[];
   /** Start position (ship centre, resting on a pad) per team. Two ships of a team start beside it. */
   starts: Point[];
   turrets: TurretDef[];
   pods: Point[];
+  /** Middles of the weapon crate spots, in pixels. Not drawn, and nothing uses them yet. */
+  crates: Point[];
 }
 
 export interface ShipInput {

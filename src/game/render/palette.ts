@@ -25,6 +25,10 @@ export const C = {
   snow: '#aaa2c6',
   snowLight: '#c8c2e0',
   snowRim: '#eeeaff',
+  // Red-brown earth, dark to the orange of its speckles.
+  earthDark: '#3a1004',
+  earth: '#571c06',
+  clay: '#aa4c18',
   violet: '#9955dd',
   green: '#33bb33',
   greenDark: '#116633',

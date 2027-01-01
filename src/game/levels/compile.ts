@@ -344,6 +344,7 @@ export function compileLevel(source: LevelSource): Level {
     starts,
     turrets,
     pods,
+    crates: (source.crates ?? []).map((c) => ({ x: (c.x + 0.5) * TILE, y: (c.y + 0.5) * TILE })),
   };
   if (source.mirror) mirror(level);
   return level;
@@ -374,6 +375,11 @@ function mirror(level: Level): void {
     ...middle,
   ];
   level.pods = [...left(level.pods), ...left(level.pods).map(flip)];
+  level.crates = [
+    ...left(level.crates),
+    ...left(level.crates).map(flip),
+    ...level.crates.filter((crate) => crate.x === half),
+  ];
   level.turrets = [
     ...left(level.turrets),
     ...left(level.turrets).map((t) => ({ ...flip(t), angle: -t.angle })),

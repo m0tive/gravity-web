@@ -5,10 +5,10 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 ## In progress
 - **Less heat, battery and memory** (see DESIGN.md §7) is built; tried only in headless Chromium.
   - **To check on a phone:** fly for ten minutes: is it cooler, and does the battery last longer? On a 90 or 120 Hz screen, is the scrolling even enough at 60? In Low Power Mode (iPhone) or Energy Saver (Chrome), is the game at full speed? Pause, turn the phone, resume. In a match between a 120 Hz phone and a 60 Hz one, is it as smooth as before on both. Mute and unmute in flight and from the pause menu: does the sound come back, also on iPhone after a call or another app? Restart many times: does the page stay alive?
-- **Online 1v1** is playable: host from the title screen, choose a map (The Bowl, Dust Up), share, ready, fly, result, play again or change map. 2v2 waits until two players works well on real phones (hidden by `OFFER_TEAMS`). Plan: [docs/multiplayer.md](docs/multiplayer.md).
-  - **To try on two phones:** on each, "Check this phone" (the codes should match). The QR scanned by the other camera, the share sheet, the code keyboard, a link opened from a chat app. A match on the same Wi-Fi, one with mobile data, one through a hotspot. Do your own controls feel as quick as solo; does the other ship jump; is "You" and the arrow enough to find both ships; sound from the other ship. Play again from both sides. Change map after a match. Are both sides of Dust Up as good to fly, and can its pads be landed on by hand. Lock one phone for a few seconds, then for longer than ten; take a call; turn a phone on its side mid match. Does the screen stay on.
+- **Online 1v1** is playable: host from the title screen, choose a map (The Bowl, Dust Up, Snow Wall, Eyrie), share, ready, fly, result, play again or change map. 2v2 waits until two players works well on real phones (hidden by `OFFER_TEAMS`). Plan: [docs/multiplayer.md](docs/multiplayer.md).
+  - **To try on two phones:** on each, "Check this phone" (the codes should match). The QR scanned by the other camera, the share sheet, the code keyboard, a link opened from a chat app. A match on the same Wi-Fi, one with mobile data, one through a hotspot. Do your own controls feel as quick as solo; does the other ship jump; is "You" and the arrow enough to find both ships; sound from the other ship. Play again from both sides. Change map after a match. Can the pads of Dust Up be landed on by hand. Lock one phone for a few seconds, then for longer than ten; take a call; turn a phone on its side mid match. Does the screen stay on.
   - **To check on a phone, for battery and heat:** leave a phone on the end screen: does it go dark after a minute or so; does "Play again" still feel quick, and is there sound in the next match (iPhone above all); is a match on mobile data as smooth as before.
-  - **Testing alone:** "Play against a bot" in the waiting room. The first one was better than a new player; the gentler one scores about a third as often. Is it right now? Its settings are at the top of `src/game/bot.ts`.
+  - **Testing alone:** "Play against a bot" in the waiting room. The first one was better than a new player; the gentler one scores about a third as often. Is it right now? Its settings are at the top of `src/game/bot.ts`. It now flies through crumbs, gets about far better and keeps moving round its enemy; its pauses are longer to make up for being harder to hit. Does it still feel beatable?
   - **Phones that won't connect** (some mesh Wi-Fi): the host now waits longer, the messages say more and "Share log" records how the attempt went. To try on the two phones that failed: press "Share log" on both afterwards. 
     - **Connection test** (`#/netlab`, linked from "Check this phone"), about five minutes with both phones on the Wi-Fi that failed: press Start on one, type its code (or scan it) on the other, keep both screens on and wait for the automatic tests (up to a minute). If they fail, press in turn, on one phone: "Try that address" (the other phone's last number, from its Wi-Fi settings), "Scan my network", "Use the microphone"; then the same on the other phone if all failed. Press "Copy result" and "Share log" on both.
     - **Then remove it:** `src/net/netlab/`, `src/pages/online/netlab/`, the `/netlab` route in `routes.tsx`, the line on `CheckPage.tsx`, and the notes about it here, in `DESIGN.md` and in `docs/multiplayer.md`.
@@ -33,8 +33,8 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
   2. An arrow to the next gate, and the lap and its time in the gauge strip.
   3. Two maps, one per world, tall and 48 tiles wide like `first-descent`, with soft ground worth blasting: a shortcut dug on lap one is there for laps two and three.
   4. Later, with gamepads: two players at once, and a tournament of duels.
-- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. In this order:
-  1. The slot itself, with its gauge and pickups, and the bomb moved into it.
+- **Special weapons** (after race mode). The bomb button becomes a "special" slot: one weapon at a time, picked up in the cave or chosen at your pad. The free-fall bomb stays the default. The arenas and Green Hollow already mark one or two crate spots (`level.crates`); a crate there gives a semi-random weapon. In this order:
+  1. The slot itself, with its gauge, and crates drawn and picked up at the marked spots; the bomb moved into the slot.
   2. Homing missile: strong against turrets, tense in a duel. As in Gravity Power, it flies straight until a target is close enough, then follows it by itself. It turns slowly enough to dodge or to lure into a wall.
   3. Mines: for blocking tunnels in a duel.
   4. Airburst bomb: clears a wide area of soft ground.
@@ -43,7 +43,7 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Nobody has flown `watchtower` by hand yet; only the autopilot has. Its guns may be too kind: an autopilot that ignores them still wins about three flights in four.
 - Later:
   - **Gamepad support, and with it the two-player duel.** The duel is shelved, not deleted: many keyboards can't send both players' keys at once. Read pads through the browser's Gamepad API, let each player pick a pad or the keys, then add `ARENAS` back in `src/game/levels/index.ts` and fly the arena by hand. A pad should work in solo too.
-  - Teams of two (2v2) on `the-bowl`, whose pads are long enough for two ships each. The sim knows two ships today.
+  - Teams of two (2v2) on the arenas, whose pads are long enough for two ships each.
   - Level editor (M3), online duel (M4).
 
 ## Done (recent)
@@ -52,5 +52,8 @@ Working list of threads. Milestones are in [DESIGN.md §9](DESIGN.md).
 - Architecture and readability review, main findings fixed: tests that can fail for each rule, one table per concern for each kind of shot, events that say who, what and why, stranded ships lost in duels too.
 - Balance pass with an autopilot (`src/game/playtest/`): less fuel, stronger turret, shorter gun range, heavier pods. A careful, a sloppy and a greedy pilot all win, and all feel it.
 - Look and level design after Gravity Power: soft diggable ground in themed worlds, blue blocks and girders for what can't be dug, gauge strip, pixel font, list menus.
-- `the-bowl`: an easy, open first map without guns, with a duel version ready for later.
+- `green-hollow`, the first single player map, drawn for learning to fly, and four arenas of their own, all drawn big and tall (DESIGN.md §6).
+- **To try by hand, on the big maps:** is finding the other player fun or a chore; is Green Hollow still easy for someone who has never flown (the autopilot takes about three minutes and refuels on the way); do players find the places to break through the Snow Wall; do players meet the guns; do both ends of Eyrie feel as good to people as to the bot; how long does a map take to load on an old phone.
+- **The bot does not dig its way through walls,** so it never takes a short cut.
+- **The bot treats left and right alike** since its route search stopped taking the leftmost of two equal ways. It can still weave in one place, for up to a minute in rare cases, where the route sees a way past a ledge that the flying does not.
 - `first-descent` redrawn as a tall map, 48 by 132 tiles, after Gravity Power, with the zoom to match: digging is a real shortcut, a turret guards the third pod.
