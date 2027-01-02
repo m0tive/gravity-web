@@ -159,6 +159,7 @@ export interface Sprites {
   turret(angle: number): HTMLCanvasElement;
   arrow(colour: string, angle: number): HTMLCanvasElement;
   pods: [HTMLCanvasElement, HTMLCanvasElement];
+  heavyPods: [HTMLCanvasElement, HTMLCanvasElement];
   plant: HTMLCanvasElement;
   drips: HTMLCanvasElement[];
 }
@@ -181,13 +182,13 @@ export function createSprites(players: number, theme: Theme): Sprites {
   };
   const upright = fromArt(TURRET, key);
   const turrets = [0, 1, 2, 3].map((turns) => turned(upright, turns));
-  const pod = (core: string) =>
+  const pod = (core: string, light: string = C.cyan, dark: string = C.cyanDark) =>
     // The frame's white and the core share a letter in the art; only the core blinks.
     fromArt(
       POD.map((row, y) =>
         y > 3 && y < 8 ? row.slice(0, 3) + row.slice(3, 9).replace(/w/g, 'x') + row.slice(9) : row,
       ),
-      { k: C.black, w: C.white, g: C.silver, c: C.cyan, d: C.cyanDark, x: core },
+      { k: C.black, w: C.white, g: C.silver, c: light, d: dark, x: core },
     );
   const arrows = new Map<string, HTMLCanvasElement[]>();
   const turn = (angle: number, of: number) =>
@@ -201,6 +202,7 @@ export function createSprites(players: number, theme: Theme): Sprites {
       return set[turn(angle, 8)]!;
     },
     pods: [pod(C.white), pod(C.cyan)],
+    heavyPods: [pod(C.white, C.orange, C.orangeDark), pod(C.yellow, C.orange, C.orangeDark)],
     plant: fromArt(theme.plant, { g: C.green, G: C.greenDark, t: C.orangeDark, w: C.white }),
     drips: theme.drips.map((art) =>
       fromArt(art, { d: theme.dark, m: theme.main, l: theme.light, r: theme.rim }),

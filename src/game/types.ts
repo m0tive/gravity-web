@@ -79,6 +79,11 @@ export interface Point {
   y: number;
 }
 
+export interface PodDef extends Point {
+  /** Weighs as much as HEAVY_POD ordinary pods. */
+  heavy?: boolean;
+}
+
 /** A level turned into terrain. Compile a fresh one per game: the sim digs into `terrain`. */
 export interface Level {
   id: string;
@@ -92,7 +97,7 @@ export interface Level {
   /** Start position (ship centre, resting on a pad) per team. Two ships of a team start beside it. */
   starts: Point[];
   turrets: TurretDef[];
-  pods: Point[];
+  pods: PodDef[];
   /** Middles of the weapon crate spots, in pixels. Not drawn, and nothing uses them yet. */
   crates: Point[];
 }
@@ -143,7 +148,7 @@ export interface Ship {
   fuel: number;
   shield: number;
   bombs: number;
-  /** Pods on board. */
+  /** Weight on board, in ordinary pods: a heavy one counts HEAVY_POD. */
   cargo: number;
   gunCooldown: number;
   bombCooldown: number;

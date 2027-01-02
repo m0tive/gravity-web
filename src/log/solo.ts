@@ -30,7 +30,6 @@ export function watchSession(session: Session, source: LevelSource): () => void 
       tick: session.world().tick,
       ...(state.result && {
         time: Math.round(state.result.time),
-        lost: state.result.reason,
         ...usage(),
       }),
     });

@@ -13,7 +13,7 @@ From the original README, in order:
 4. A level editor.
 
 ## 3. Core loop
-**Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. There is no time limit: a mission ends when every pod is home or no ships are left. The clock counts up and gives a best time to beat.
+**Missions (solo).** Take off from your pad, fly into the cave, pick up every pod and bring them home. Each pod on board makes the ship heavier, so take them one by one (safe, burns fuel) or all at once (quick, sluggish). A heavy pod, drawn big and orange, weighs as much as three (`HEAVY_POD`). Turrets guard the caves. Fuel is short; landing on your pad refuels, repairs and rearms. Three ships per mission. There is no time limit: a mission ends when every pod is home or no ships are left. The clock counts up and gives a best time to beat.
 
 **Duel (two players, split screen): shelved.** Owner's call. Two players on one keyboard can need six keys at once, and many keyboards drop keys beyond two or three, which no code can fix. It comes back with gamepad support. The rules, arena and split screen stay in the code and under test; `src/game/levels/index.ts` leaves the arenas out of the game. Each player has a pad. First to five. The arena is mostly dirt, so it falls apart as you play.
 
@@ -81,6 +81,7 @@ Levels are text (`src/game/levels/`), one character per 16x16 tile, which keeps 
 | `1` `2` | duel pads: a run of the digit of the team that starts there, instead of `=` |
 | `T` | turret; attaches to the solid neighbour, preferring the floor, then ceiling, then sides |
 | `o` | pod |
+| `O` | heavy pod |
 
 A pad over empty tiles is a thin girder, best held by a block at one end; over ground it has that ground beneath it. Ships start resting at the middle of their own pad. Contours get seeded noise, much less of it on floors, so flat floor in the text is ground you can land on. Pads, turret mounts and pods stay exactly where they were written. A level's `theme` (`alien`, the default, `arctic` or `meadow`) only changes how it is painted.
 
@@ -88,7 +89,15 @@ A pad over empty tiles is a thin girder, best held by a block at one end; over g
 
 **First Descent is tall** (48 by 132 tiles), after the upright maps of Gravity Power: you fall in and climb home with the weight. Nearly all of it is soil, with big islands to fly round and passages about 8 to 14 tiles wide; steel is kept for what has a job (short supports, turret mounts, thin beams buried in soil that stop a straight tunnel). Two fuel pads, about a third and two thirds down, make the climbs fair. The top third has no guns. The lower one watches the second fuel pad, so leaving it alive is costly.
 
-**The Watchtower** is the hardest, the same size: towers of snow with guns on their heads, shafts between them, and cross passages, open or plugged, so that you choose between a watched way round and a slow dug one. Four pods, two fuel pads.
+**The Watchtower,** the same size: towers of snow with guns on their heads, shafts between them, and cross passages, open or plugged, so that you choose between a watched way round and a slow dug one. Four pods, two fuel pads.
+
+**The ladder.** Six missions, all open from the start and numbered in the menu, easiest first: Green Hollow, First Descent, The Burrows, Watchtower, The Vise, Rock Bottom. Only the map makes one harder than another: flight, guns and fuel are the same everywhere. All but Green Hollow are 48 tiles wide.
+
+- **The Burrows** (48 by 132): the digging map. All three pods are sealed in pockets inside great mounds of soil, bitten into so that none lies very deep, with steel ribs to the sides. Each can be dug to straight down, with gravity helping: digging sideways is much harder, so no pod asks for it. Three guns, two fuel pads.
+- **The Vise** (48 by 134): slanting steel tunnels about five tiles wide, knotted into loops, so there is always another way round. Soft gaps through every island are short cuts, at least two tiles clear so that they can be steered, and much of the upper two thirds has a face of soil over the steel, which takes the sting out of bad flying. Blind alcoves to wait in, six guns at the junctions, three fuel pads, and the heavy pod at the very bottom.
+- **Rock Bottom** (48 by 192): everything in turn: open islands, a pod buried in a drift, a steel knot, a cavern of towers, and a heavy pod sealed in the floor. Eight guns, three fuel pads far apart; it takes five or six tanks.
+
+The order is checked with the careful autopilot (seconds, seconds of engine burnt, shield taken by guns, ships lost): Green Hollow 169, 67, 0, 0; First Descent 217, 88, 66, 0; The Burrows 266, 102, 44, 0; Watchtower 350, 137, 132, 0; The Vise 396, 179, 232, 1; Rock Bottom 562, 232, 276, 1. These are one flight each and shift with any change of physics, so they show the order, not how hard a map is for a person.
 
 **Arenas** (`arenas.ts`, found with `findArena`; online only) are big: 48 to 64 tiles wide and 96 to 150 tall, where an upright phone shows 24 by about 52. The originals were as large as their machine allowed; we are not bound by that, and tall suits a phone. The cap is 255 rows, since the cave is painted on one canvas and some phones allow no side over 4096 px. A step, a rollback and what a joining player is sent cost about the same on any size; only loading grows with the area.
 
@@ -162,7 +171,7 @@ Retro and flat, in the manner of the Amiga originals, closest to Gravity Power (
 - **HUD and menus:** a flat steel gauge strip under the cave, thin bars in one colour each, a big yellow number for ships left (kills in a duel). Menus are black with a faint emblem, one bright colour per line and a red arrow. Headings and labels use our own pixel font (`src/pages/pixelFont.ts`), built in code; longer text stays monospace. Touch controls are black with 1px borders.
 
 ## 9. Milestones
-- **M1 (now):** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It has to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. The local duel, more missions and further sound work wait.
+- **M1:** one mission, start to finish, that is worth replaying (owner's call: a single playable loop first). It had to prove four things: digging through scenery, collision damage, landing on pads and open ground, and controls on a laptop and in a phone browser. More missions have followed (§6); the local duel waits.
 - **M2:** feel, tuned on real phones and by playing: gravity, thrust, touch stick, difficulty.
 - **M3:** level editor in the browser, sharing levels by link.
 - **M4:** online duel (WebRTC, built on Two Beat's research and documentation for WebRTC, PeerJS and TURN; don't repeat that research here).

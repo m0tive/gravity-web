@@ -211,7 +211,11 @@ export function createPilot(style: PilotStyle): Pilot {
   function fly(world: World, me: Snapshot, vx: number, vy: number, aim: Aim | null, tilt: number) {
     const ax = (vx - me.vx) * 2.6 + SHIP.drag * me.vx;
     const ay = (vy - me.vy) * 2.6 + SHIP.drag * me.vy - world.level.gravity;
-    steer(me, ax, ay, aim, tilt);
+    // A person soon learns to lean on the engine under a heavy pod: ask it for that much more.
+    const { cargo } = world.ships[0]!;
+    const load = world.level.pods.some((pod, i) => pod.heavy && world.pods[i]!.state === 'carried');
+    const push = load ? 1 + SHIP.podMass * cargo : 1;
+    steer(me, ax * push, ay * push, aim, tilt);
   }
 
   const hover = (world: World, me: Snapshot, spot: Point, aim: Aim | null) => {

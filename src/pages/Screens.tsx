@@ -129,7 +129,6 @@ function Dialog(props: Props & { state: SessionState }) {
         restart={session.restart}
         intro={
           <>
-            <p>{result.reason}</p>
             <p className="note">No ships left.{!touch && ' Press R to try again.'}</p>
           </>
         }

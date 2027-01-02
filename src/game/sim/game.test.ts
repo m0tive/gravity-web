@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DUEL_KILLS, SHIP, SOLO_LIVES } from '../config.ts';
+import { DUEL_KILLS, HEAVY_POD, SHIP, SOLO_LIVES } from '../config.ts';
 import { Material, type Level, type Shot, type ShotKind, type World } from '../types.ts';
 import { createWorld, digCircle, materialAt } from './index.ts';
 import { box, fill, padLevel, place, run } from './testing.ts';
@@ -65,6 +65,24 @@ test('pods: pickup, delivery wins, loss returns them', () => {
   const events = run(world, 30);
   expect(events).toContainEqual(expect.objectContaining({ type: 'deliver', count: 1 }));
   expect(world.status).toBe('won');
+});
+
+test('a heavy pod weighs as much as several, until it is delivered or lost', () => {
+  const pods = [
+    { x: 200, y: 100, heavy: true },
+    { x: 260, y: 100 },
+  ];
+  const world = createWorld(padLevel({ pods }));
+  place(world, 200, 100);
+  run(world, 1);
+  expect(world.ships[0]!.cargo).toBe(HEAVY_POD);
+  place(world, 260, 100);
+  run(world, 1);
+  expect(world.ships[0]!.cargo).toBe(HEAVY_POD + 1);
+  place(world, 124, 240, 0, 20);
+  const events = run(world, 30);
+  expect(events).toContainEqual(expect.objectContaining({ type: 'deliver', count: 2 }));
+  expect(world.ships[0]!.cargo).toBe(0);
 });
 
 test('neutral pads do not take deliveries', () => {
