@@ -236,3 +236,103 @@ describe('levels', () => {
     expect(open.pads).toBe(true);
   });
 });
+
+/** The Vise's soft short cuts, each as the line it follows, in tiles. */
+const VISE_CUTS: [number, number][][] = [
+  [
+    [14.1, 14.8],
+    [13.4, 17],
+    [13.5, 20.1],
+  ],
+  [
+    [7.3, 49.6],
+    [11, 49.2],
+    [15, 48.2],
+    [17, 47.3],
+  ],
+  [
+    [37.2, 66.8],
+    [40, 63],
+    [41.5, 60.5],
+    [43.7, 58.5],
+  ],
+  [
+    [6, 82.6],
+    [6.6, 86],
+    [7.3, 91.2],
+  ],
+  [
+    [29.5, 8.7],
+    [28.2, 9.7],
+    [27.9, 14.7],
+    [27.8, 20.4],
+  ],
+  [
+    [22.1, 33.0],
+    [25.5, 36.5],
+    [25.8, 38.5],
+    [23.1, 41.9],
+    [21.1, 45.2],
+    [20.8, 47.3],
+    [21.6, 49.5],
+  ],
+  [
+    [31.2, 64.9],
+    [26.8, 68.7],
+    [23.5, 73.4],
+    [19.8, 76.1],
+  ],
+  [
+    [34.7, 76.1],
+    [35.0, 79.1],
+    [35.9, 83.8],
+    [37.3, 88.8],
+    [36.7, 92.7],
+  ],
+  [
+    [28.3, 90.6],
+    [25.1, 93.5],
+    [22.8, 96.5],
+    [23.3, 99.5],
+    [24.1, 102.2],
+    [26.3, 103.9],
+  ],
+  [
+    [15.9, 102.8],
+    [13.4, 103.9],
+    [9.7, 107.6],
+    [5.4, 107.6],
+  ],
+  [
+    [38.5, 108.2],
+    [34.5, 110.3],
+    [31.8, 113.3],
+    [30.8, 116.3],
+    [31.8, 119.0],
+    [34.5, 119.2],
+  ],
+];
+
+it('leaves room to steer through every short cut of The Vise', () => {
+  const { terrain } = compileLevel(findLevel('the-vise')!);
+  // Twice the ship's radius and more, free of anything that can't be dug.
+  const room = disc(16);
+  const fits = (x: number, y: number) =>
+    room.every(([dx, dy]) => {
+      const m = cellAt(terrain, x + dx, y + dy);
+      return m === Material.Empty || m === Material.Dirt;
+    });
+  const near = [-16, -12, -8, -4, 0, 4, 8, 12, 16];
+  for (const line of VISE_CUTS) {
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1]!;
+      const [bx, by] = line[i]!;
+      for (let u = 0; u < 1; u += 0.1) {
+        const x = Math.round((ax + (bx - ax) * u) * TILE);
+        const y = Math.round((ay + (by - ay) * u) * TILE);
+        const ok = near.some((ox) => near.some((oy) => fits(x + ox, y + oy)));
+        expect(ok, `tile ${x / TILE}, ${y / TILE}`).toBe(true);
+      }
+    }
+  }
+});
