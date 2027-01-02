@@ -8,14 +8,7 @@ import { startLoop } from './loop.ts';
 import { createRenderer } from './render/index.ts';
 import { createControls, watchSize } from './shared.ts';
 import { createWorld, stepWorld } from './sim/index.ts';
-import {
-  NO_INPUT,
-  type LevelSource,
-  type LossCause,
-  type ShipInput,
-  type ShotKind,
-  type World,
-} from './types.ts';
+import { NO_INPUT, type LevelSource, type ShipInput, type World } from './types.ts';
 
 export type Phase = 'briefing' | 'playing' | 'paused' | 'won' | 'lost';
 
@@ -32,8 +25,6 @@ export interface Result {
   isBest: boolean;
   /** The team that won a duel: in this split screen one, the player index. */
   winner: number | null;
-  /** Solo: what finished off the last ship. */
-  reason: string | null;
 }
 
 export interface SessionState {
@@ -70,27 +61,6 @@ export interface Session {
   dispose: () => void;
 }
 
-const SHOT_LOSS: Record<ShotKind, (own: boolean) => string> = {
-  bullet: () => 'Shot down by the other ship.',
-  bomb: (own) =>
-    own ? 'Caught in your own bomb blast.' : "Caught in the other ship's bomb blast.",
-  turret: () => 'Shot down by a turret.',
-};
-
-/** The end screen's words for what destroyed a player's ship. */
-export function lossReason(cause: LossCause, player: number): string {
-  switch (cause.by) {
-    case 'shot':
-      return SHOT_LOSS[cause.kind](cause.owner === player);
-    case 'scrape':
-      return 'Left lying on its side too long.';
-    case 'crash':
-      return cause.dry ? 'Ran out of fuel and fell.' : 'The impact was too hard.';
-    case 'stranded':
-      return 'Stranded without fuel.';
-  }
-}
-
 export function createSession(canvas: HTMLCanvasElement, source: LevelSource): Session {
   const uncount = count('sessions');
   const level = compileLevel(source);
@@ -107,7 +77,6 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
   /** Steps since the game ended, and the tick on which it did. */
   let endSteps = 0;
   let endTick: number | null = null;
-  let reason: string | null = null;
   let disposed = false;
   let soundTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -140,7 +109,7 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
     set({
       // A finished duel is a win for someone.
       phase: solo && !won ? 'lost' : 'won',
-      result: { time, best: solo ? getBest(level.id) : null, isBest, winner: world.winner, reason },
+      result: { time, best: solo ? getBest(level.id) : null, isBest, winner: world.winner },
     });
     soundTimer = setTimeout(() => sound.setPaused(true), END_SOUND_MS);
   };
@@ -153,9 +122,6 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       renderer.onEvents(world);
       sound.onStep(world);
       stepListeners.forEach((listener) => listener(world));
-      for (const event of world.events) {
-        if (event.type === 'shipLost') reason = lossReason(event.cause, event.player);
-      }
     }
     if (world.status === 'playing') return;
     endTick ??= world.tick;
@@ -222,7 +188,6 @@ export function createSession(canvas: HTMLCanvasElement, source: LevelSource): S
       renderer.restart(world);
       endSteps = 0;
       endTick = null;
-      reason = null;
       sound.unlock();
       sound.setPaused(false);
       set({ phase: 'playing', result: null });
