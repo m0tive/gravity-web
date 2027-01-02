@@ -2,18 +2,28 @@
 
 https://m0tive.github.io/gravity-web/
 
-Gravity Web is a web-based game inspired by the classic Amiga cave flyers, above all Gravity Force and Gravity Power. A small ship, too much gravity and not enough cave. It runs in the browser on a laptop or a phone.
+Gravity Web is a hobby project recreating the Amiga cave flyer Gravity Power in the web browser, for phones and laptops. It also takes things from its relative Gravity Force, and adds some of its own, such as online play and bigger maps. It is unofficial, with its own code, art and maps, and is not affiliated with the makers of either game.
 
-This is an experiment in making a game with AI coding tools: first ChatGPT, with GitHub on a phone, and later Claude Code.
+It is also an experiment in making a game with AI coding tools: first ChatGPT, with GitHub on a phone, and later Claude Code.
 
 ## Features
 
-- Thrust, turn and fall, with gravity that never lets go
-- Destructible ground: shoot or bomb your way through (blue blocks and girders stay put)
+**From the originals**
+
+- Thrust, turn and gravity
+- Destructible ground: shoot, bomb or grind through it (blue blocks and girders stay)
 - Collision damage in proportion to how hard you hit
-- Safe landings on pads or any flat, stable ground; pads refuel, repair and rearm
-- Missions with pods to bring home, turrets, fuel to watch and best times
-- Keyboard controls on a laptop, thumb controls on a phone
+- Landing on pads or any flat, stable ground; pads refuel, repair and rearm
+- Missions with pods to bring home, turrets, limited fuel and best times
+
+**Added**
+
+- Online one against one, joined by a code, link or QR, with a direct connection between the two devices
+- A computer opponent
+- Large maps that scroll both ways
+- Touch controls for phones
+
+Ideas for later, such as race mode and special weapons, are in the [issues](https://github.com/m0tive/gravity-web/issues).
 
 ## Controls
 
