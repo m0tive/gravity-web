@@ -3,7 +3,7 @@
 *Living document. Record design decisions here; day-to-day threads are in [TODO.md](TODO.md).*
 
 ## 1. Pitch
-A small ship, too much gravity and not enough cave. Gravity Web is a browser game in the spirit of the Amiga cave flyers (Gravity Force, Gravity Force 2, Thrust): turn, burn, and try not to touch the walls. It runs from a link on a phone or a desktop, with nothing to install.
+Gravity Web is a browser game in the spirit of the Amiga cave flyers (Gravity Force, Gravity Force 2, Thrust): turn, burn, and try not to touch the walls. It runs from a link on a phone or a desktop, with nothing to install.
 
 ## 2. Goals
 From the original README, in order:
